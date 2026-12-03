@@ -44,4 +44,6 @@ emcc -O2 ${A2_WEB_CFLAGS:-} -DA2_WEB -std=gnu99 \
     -sENVIRONMENT=web \
     --shell-file "$HERE/shell.html" \
     -o "$OUT/a2racer2.html"
+# the page's stylesheet, fonts, favicons and box cover (shell.html links them)
+cp -R "$HERE/site/." "$OUT/"
 echo "built $OUT/a2racer2.html"

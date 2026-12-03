@@ -3,64 +3,98 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>A2 Racer II</title>
+<title>A2 Racer II · play in your browser</title>
+<meta name="description" content="A2 Racer II (Davilex, 1998) in your browser, on a new engine in C. Bring your own CD or installed game.">
+<link rel="preload" href="fonts/bungee.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="fonts/barlow.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="icon" href="favicon-32.png" sizes="32x32" type="image/png">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<link rel="stylesheet" href="port.css">
 <style>
-  :root {
-    --bg: #111317; --panel: #1b1e24; --text: #e8e8ea; --muted: #9aa0aa;
-    --accent: #e8452c; --border: #2c3038;
-  }
-  * { box-sizing: border-box; }
-  html, body { margin: 0; height: 100%; background: var(--bg); color: var(--text);
-               font: 15px/1.5 system-ui, -apple-system, "Segoe UI", sans-serif; }
-  main { min-height: 100%; display: flex; flex-direction: column; align-items: center;
-         justify-content: center; gap: 16px; padding: 16px; }
   /* SDL sizes its (resizable) window to the canvas's size on the page, so the
      canvas gets a definite one: 4:3, as large as fits */
-  #canvas { display: none; background: #000; outline: none;
-            width: min(calc(100vw - 32px), calc((100vh - 32px) * 4 / 3));
+  #canvas { width: min(calc(100vw - 32px), calc((100vh - 32px) * 4 / 3));
             height: min(calc(100vh - 32px), calc((100vw - 32px) * 3 / 4)); }
-  #panel { width: min(520px, 100%); background: var(--panel); border: 1px solid var(--border);
-           border-radius: 10px; padding: 24px; }
-  h1 { margin: 0 0 4px; font-size: 22px; letter-spacing: .02em; }
-  p { margin: 8px 0; color: var(--muted); }
-  .row { display: flex; gap: 10px; flex-wrap: wrap; margin-top: 16px; }
-  button, label.btn { appearance: none; border: 0; border-radius: 6px; padding: 10px 16px;
-           font: inherit; font-weight: 600; cursor: pointer; background: var(--accent); color: #fff; }
-  button.ghost { background: transparent; color: var(--muted); border: 1px solid var(--border); }
-  button:disabled { opacity: .5; cursor: default; }
-  input[type=file] { display: none; }
-  progress { width: 100%; height: 8px; margin-top: 12px; accent-color: var(--accent); }
-  #log { font: 12px/1.4 ui-monospace, monospace; color: var(--muted); white-space: pre-wrap;
-         max-height: 120px; overflow: auto; margin-top: 12px; }
-  a { color: var(--text); }
-  code { font: 13px ui-monospace, monospace; }
-  .hidden { display: none !important; }
 </style>
 </head>
 <body>
-<main>
-  <div id="panel">
-    <h1>A2 Racer II</h1>
-    <p id="status">Starting…</p>
-    <p id="get" class="hidden">
-      Don't have it? The Redump disc image is on the Internet Archive:
-      <a href="https://archive.org/download/Redump.org14618/A2%20Racer%20II%20%28Netherlands%29%20%28v1.01%29.7z">A2&nbsp;Racer&nbsp;II&nbsp;(Netherlands)&nbsp;(v1.01).7z</a>.
-      Unpack it, mount the .cue/.bin (or turn it into an ISO, e.g. with bchunk), and choose the disc's <code>data</code> folder.
-    </p>
-    <progress id="progress" class="hidden" max="100" value="0"></progress>
-    <div id="pick" class="row hidden">
-      <label class="btn" for="folder">Choose the game folder…</label>
-      <input id="folder" type="file" webkitdirectory multiple>
+<a class="skip" href="#setup">Skip to the game</a>
+
+<header class="band">
+  <div class="band-row">
+    <img class="cover" src="cover-240.jpg" srcset="cover-240.jpg 240w, cover-480.jpg 480w" sizes="(max-width: 34rem) 64px, 96px"
+         width="240" height="339" alt="Box cover of A2 Racer II">
+    <div>
+      <h1 class="title">A2 Racer II</h1>
+      <p class="sub"><span class="part">Davilex, 1998 ·</span> <span class="part">Windows ·</span> <span class="part">plays in your browser</span></p>
     </div>
-    <div id="ready" class="row hidden">
-      <button id="play">Play</button>
-      <button id="fullscreen" class="ghost">Play full screen</button>
-      <button id="forget" class="ghost">Forget the game files</button>
-    </div>
-    <div id="log"></div>
   </div>
-  <canvas id="canvas" tabindex="-1" oncontextmenu="event.preventDefault()"></canvas>
+  <!-- Numbered like a CD menu; the number keys follow the links -->
+  <nav class="tabs" aria-label="Main">
+    <a href="#setup" data-key="1" aria-current="page"><span class="key" aria-hidden="true">1</span>Play</a>
+    <a href="https://github.com/berobloom/a2racer2-re" data-key="2"><span class="key" aria-hidden="true">2</span>Source on GitHub</a>
+    <a href="https://retrodecomps.nl/" data-key="3"><span class="key" aria-hidden="true">3</span>NL Retro Decomps</a>
+    <a href="https://status.retrodecomps.nl/" data-key="4"><span class="key" aria-hidden="true">4</span>Site status</a>
+  </nav>
+  <svg class="scene" viewBox="0 0 1600 96" preserveAspectRatio="xMidYMax slice" aria-hidden="true" focusable="false">
+    <path class="far" d="M0,80 L520,77 L1600,79 L1600,96 L0,96 Z"/>
+    <path class="trees" d="M40,80 q8,-50 16,0 Z M76,80 q9,-58 18,0 Z M114,80 q8,-46 16,0 Z M150,80 q9,-54 18,0 Z M1440,79 q9,-52 18,0 Z M1478,79 q10,-60 20,0 Z M1518,79 q8,-48 16,0 Z"/>
+    <!-- lamp posts -->
+    <path class="metal" d="M300,96 V30 h3 V96 Z M303,30 h22 v3 h-22 Z M318,33 h12 v4 h-12 Z
+                           M620,96 V30 h3 V96 Z M623,30 h22 v3 h-22 Z M638,33 h12 v4 h-12 Z
+                           M1300,96 V30 h3 V96 Z M1303,30 h22 v3 h-22 Z M1318,33 h12 v4 h-12 Z"/>
+    <!-- the gantry over the lanes -->
+    <path class="metal" d="M840,96 V10 h8 V96 Z M1172,96 V10 h8 V96 Z M840,10 H1180 V18 H840 Z"/>
+    <rect class="board" x="890" y="22" width="240" height="46"/>
+    <rect class="shield" x="904" y="31" width="50" height="28" rx="4"/>
+    <text class="sign-ink" x="929" y="51" text-anchor="middle">A2</text>
+    <path class="arrow" d="M1040,30 h8 v20 h9 l-13,14 l-13,-14 h9 Z"/>
+    <!-- the guardrail -->
+    <path class="rail" d="M0,88 H1600"/>
+    <path class="metal" d="M20,96 V86 h3 V96 Z M100,96 V86 h3 V96 Z M180,96 V86 h3 V96 Z M260,96 V86 h3 V96 Z M340,96 V86 h3 V96 Z M420,96 V86 h3 V96 Z M500,96 V86 h3 V96 Z M580,96 V86 h3 V96 Z M660,96 V86 h3 V96 Z M740,96 V86 h3 V96 Z M820,96 V86 h3 V96 Z M900,96 V86 h3 V96 Z M980,96 V86 h3 V96 Z M1060,96 V86 h3 V96 Z M1140,96 V86 h3 V96 Z M1220,96 V86 h3 V96 Z M1300,96 V86 h3 V96 Z M1380,96 V86 h3 V96 Z M1460,96 V86 h3 V96 Z M1540,96 V86 h3 V96 Z"/>
+  </svg>
+  <div class="ground" aria-hidden="true"></div>
+</header>
+
+<main>
+  <div class="columns">
+    <section class="setup" id="setup" aria-labelledby="h-setup" tabindex="-1">
+      <h2 id="h-setup">Play in this browser</h2>
+      <p id="status" role="status">Loading the game engine…</p>
+      <p id="get" class="get hidden">
+        No copy at hand? The Redump disc image is on the Internet Archive:
+        <a href="https://archive.org/download/Redump.org14618/A2%20Racer%20II%20%28Netherlands%29%20%28v1.01%29.7z">A2&nbsp;Racer&nbsp;II&nbsp;(Netherlands)&nbsp;(v1.01).7z</a>.
+        Unpack it, mount the .cue/.bin (or turn it into an ISO, for example with bchunk), and choose the disc's <code>data</code> folder.
+      </p>
+      <progress id="progress" class="hidden" max="100" value="0" aria-label="Copying the game files"></progress>
+      <div id="pick" class="row hidden">
+        <button id="choose" class="big" type="button">Choose the game folder</button>
+        <input id="folder" type="file" webkitdirectory multiple tabindex="-1" aria-hidden="true">
+      </div>
+      <div id="ready" class="row hidden">
+        <button id="play" class="big" type="button">Play</button>
+        <button id="fullscreen" type="button">Play full screen</button>
+        <button id="forget" class="ghost" type="button">Forget the game files</button>
+      </div>
+      <pre id="log" aria-label="Log"></pre>
+    </section>
+
+    <section class="about" aria-labelledby="h-about">
+      <h2 id="h-about">About this port</h2>
+      <p>Racing on the Dutch motorway, police and all. A new engine in C plays the original game, from the intro video to the ending, on Linux and in your browser.</p>
+      <p class="muted">This page holds no game files. It reads them from your CD or installed game once and keeps them in this browser, together with your careers and settings.</p>
+    </section>
+  </div>
 </main>
+
+<footer>
+  <p>Not affiliated with Davilex. No game files are hosted here: the game runs on your own copy. The box cover is Davilex's artwork, shown to identify the game.</p>
+  <p><a href="https://github.com/berobloom/a2racer2-re">Source code</a> · <a href="https://retrodecomps.nl/">More Dutch games at NL Retro Decomps</a> · Type: Bungee and Barlow, <a href="fonts/Bungee-OFL.txt">SIL Open Font License</a></p>
+</footer>
+
+<div id="stage">
+  <canvas id="canvas" tabindex="-1" oncontextmenu="event.preventDefault()"></canvas>
+</div>
 <script>
   const $ = (id) => document.getElementById(id);
   const DATA = '/data';
@@ -68,6 +102,7 @@
   const SKIP = /(^debug\.txt$)|(\.(exe|dll|ico|bak[^/]*)$)|(\.bak_)/i;
   const status = (t) => { $('status').textContent = t; };
   const log = (t) => { const l = $('log'); l.textContent += t + '\n'; l.scrollTop = l.scrollHeight; };
+  const playing = () => document.body.classList.contains('playing');
 
   function sync(populate) {
     return new Promise((ok, fail) => Module.FS.syncfs(populate, (e) => (e ? fail(e) : ok())));
@@ -106,14 +141,13 @@
   }
 
   function showReady() {
-    status('The game files are in this browser. Saves are kept here too.');
+    status('The game files are in this browser. Your careers and settings are saved here too.');
     $('ready').classList.remove('hidden');
   }
 
   function start(full) {
-    $('panel').classList.add('hidden');
+    document.body.classList.add('playing');
     const c = $('canvas');
-    c.style.display = 'block';
     c.focus();
     if (full && c.requestFullscreen) c.requestFullscreen().catch(() => {});
     // careers and settings: write them back now and then, and when leaving
@@ -131,6 +165,12 @@
     print: (t) => console.log((performance.now() / 1000).toFixed(2) + ' ' + t),
     printErr: (t) => console.log((performance.now() / 1000).toFixed(2) + ' ' + t),
     setStatus: (t) => { if (t) status(t); },
+    onAbort: (what) => {
+      document.body.classList.remove('playing');
+      $('pick').classList.add('hidden');
+      $('ready').classList.add('hidden');
+      status('The game engine stopped (' + what + '). Reload the page to try again.');
+    },
     onRuntimeInitialized: async () => {
       try {
         Module.FS.mkdir(DATA);
@@ -142,7 +182,7 @@
       if (haveData()) {
         showReady();
       } else {
-        status('This port needs the original game\'s files, which it does not include. ' +
+        status('This port needs the files of the original game, which it does not include. ' +
                'Choose your A2 Racer II folder once; the files are copied into this browser.');
         $('pick').classList.remove('hidden');
         $('get').classList.remove('hidden');
@@ -150,19 +190,31 @@
     },
   };
 
+  $('choose').addEventListener('click', () => $('folder').click());
   $('folder').addEventListener('change', (e) => importFolder(e.target.files));
   $('play').addEventListener('click', () => start(false));
   $('fullscreen').addEventListener('click', () => start(true));
   $('forget').addEventListener('click', async () => {
+    // careers and settings live next to the game files, so they go too
+    if (!confirm('Remove the game files from this browser? Your careers and settings are removed with them.')) return;
     for (const n of Module.FS.readdir(DATA))
       if (n !== '.' && n !== '..') Module.FS.unlink(DATA + '/' + n);
     await sync(false);
     location.reload();
   });
   window.addEventListener('keydown', (e) => {
-    // the arrows and space drive the car, they should not scroll the page
-    if ($('canvas').style.display === 'block' && [32, 37, 38, 39, 40].includes(e.keyCode))
-      e.preventDefault();
+    if (playing()) {
+      // the arrows and space drive the car, they should not scroll the page
+      if ([32, 37, 38, 39, 40].includes(e.keyCode)) e.preventDefault();
+      return;
+    }
+    // the number keys follow the numbered menu, like the shortcuts on a CD menu
+    if (e.altKey || e.ctrlKey || e.metaKey || e.shiftKey || e.defaultPrevented) return;
+    const link = document.querySelector(`.tabs a[data-key="${CSS.escape(e.key)}"]`);
+    if (!link) return;
+    e.preventDefault();
+    if (link.getAttribute('aria-current') === 'page') $('setup').focus();
+    else link.click();
   }, { passive: false });
 </script>
 {{{ SCRIPT }}}

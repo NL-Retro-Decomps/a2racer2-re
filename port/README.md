@@ -95,6 +95,12 @@ copies the files the port reads into the browser's storage, leaving out
 settings the game saves, until "Forget the game files". Play needs a click,
 because browsers only start sound after one.
 
+The page wears the look of retrodecomps.nl and the Grachten Racer site: the
+same colours, Bungee and Barlow type and bevelled buttons, in light and dark.
+Its stylesheet, fonts (SIL Open Font License), favicons and box cover are in
+`port/web/site/`; `build.sh` copies them into `out/`. `port.css` is the same
+file in both web ports except for the scene under the title.
+
 What differs from the desktop build, all behind `A2_WEB` / `__EMSCRIPTEN__` or
 in `port/web/`:
 
