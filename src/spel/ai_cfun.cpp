@@ -30,10 +30,10 @@ int ai_target_caught(int idx)
     float lateral = vehicles.data[target].lateral;
     float moving = fabs(speed) + fabs(lateral);
     if (moving < 7) {
-        float dx = d3d_objects.data[vehicles.data[ai_records[idx].object].d3d].x
-                   - d3d_objects.data[vehicles.data[ai_records[idx].target].d3d].x;
-        float dz = d3d_objects.data[vehicles.data[ai_records[idx].object].d3d].z
-                   - d3d_objects.data[vehicles.data[ai_records[idx].target].d3d].z;
+        float dx = d3d_objects.data[vehicles.data[ai_records[idx].object].d3d].pos.x
+                   - d3d_objects.data[vehicles.data[ai_records[idx].target].d3d].pos.x;
+        float dz = d3d_objects.data[vehicles.data[ai_records[idx].object].d3d].pos.z
+                   - d3d_objects.data[vehicles.data[ai_records[idx].target].d3d].pos.z;
         if (dx * dx + dz * dz < 5000)
             return 1;
     }
@@ -65,20 +65,20 @@ int ai_too_far(int idx)
 #line 418
         fatal_error("%s (%d) Invalid racer index (%d).", __FILE__, __LINE__, idx);
     if (idx < 3) {
-        float dx = d3d_objects.data[vehicles.data[ai_records[idx].object].d3d].x
-                   - d3d_objects.data[vehicles.data[player_object].d3d].x;
-        float dz = d3d_objects.data[vehicles.data[ai_records[idx].object].d3d].z
-                   - d3d_objects.data[vehicles.data[player_object].d3d].z;
+        float dx = d3d_objects.data[vehicles.data[ai_records[idx].object].d3d].pos.x
+                   - d3d_objects.data[vehicles.data[player_object].d3d].pos.x;
+        float dz = d3d_objects.data[vehicles.data[ai_records[idx].object].d3d].pos.z
+                   - d3d_objects.data[vehicles.data[player_object].d3d].pos.z;
         if (dx * dx + dz * dz > range[racer_slots[idx].position]) {
             if (racer_slots[idx].position < player_position)
                 return 2;
             return difficulty ? 3 : 1;
         }
     } else {
-        float dx = d3d_objects.data[vehicles.data[ai_records[idx].object].d3d].x
-                   - d3d_objects.data[vehicles.data[ai_records[idx].target].d3d].x;
-        float dz = d3d_objects.data[vehicles.data[ai_records[idx].object].d3d].z
-                   - d3d_objects.data[vehicles.data[ai_records[idx].target].d3d].z;
+        float dx = d3d_objects.data[vehicles.data[ai_records[idx].object].d3d].pos.x
+                   - d3d_objects.data[vehicles.data[ai_records[idx].target].d3d].pos.x;
+        float dz = d3d_objects.data[vehicles.data[ai_records[idx].object].d3d].pos.z
+                   - d3d_objects.data[vehicles.data[ai_records[idx].target].d3d].pos.z;
         if (dx * dx + dz * dz > 2.0e7f) {
             siren(ai_records[idx].object, 0);
             return 1;
@@ -91,10 +91,10 @@ int ai_too_far(int idx)
 // FUNCTION: SPEL 0x401cf0
 int ai_near_player(int idx)
 {
-    float dx = d3d_objects.data[vehicles.data[ai_records[idx].object].d3d].x
-               - d3d_objects.data[vehicles.data[player_object].d3d].x;
-    float dz = d3d_objects.data[vehicles.data[ai_records[idx].object].d3d].z
-               - d3d_objects.data[vehicles.data[player_object].d3d].z;
+    float dx = d3d_objects.data[vehicles.data[ai_records[idx].object].d3d].pos.x
+               - d3d_objects.data[vehicles.data[player_object].d3d].pos.x;
+    float dz = d3d_objects.data[vehicles.data[ai_records[idx].object].d3d].pos.z
+               - d3d_objects.data[vehicles.data[player_object].d3d].pos.z;
     if (dx * dx + dz * dz < 1.5e7f)
         return 1;
     return 0;

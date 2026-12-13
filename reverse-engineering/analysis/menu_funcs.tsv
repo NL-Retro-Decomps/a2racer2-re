@@ -252,7 +252,8 @@
 0x40fde0	112	call
 0x40fe50	32	call,pad
 0x40fe70	32	call,pad
-0x40fe90	96	call,pad
+0x40fe90	48	call,pad
+0x40fec0	48	ret
 0x40fef0	80	call,pad
 0x40ff40	288	call,pad
 0x410060	64	call,pad

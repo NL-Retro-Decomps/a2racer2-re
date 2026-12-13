@@ -50,8 +50,7 @@
 0x404510	240	call,pad
 0x404600	288	call,pad
 0x404720	576	call,pad
-0x404960	1264	call,pad
-0x404e50	144	pad
+0x404960	1408	call,pad
 0x404ee0	784	call
 0x4051f0	512	call,pad
 0x4053f0	464	call
@@ -674,7 +673,8 @@
 0x435cc0	150	pad
 0x435d56	42	call
 0x435d80	160	call,pad
-0x435e20	192	pad
+0x435e20	160	pad
+0x435ec0	32	ret
 0x435ee0	144	pad
 0x435f70	144	call,pad
 0x436000	112	pad
@@ -691,7 +691,8 @@
 0x436390	16	call,pad
 0x4363a0	16	pad
 0x4363b0	16	imm,pad
-0x4363c0	32	call,pad
+0x4363c0	16	call,pad
+0x4363d0	16	ret
 0x4363e0	240	pad
 0x4364d0	160	pad
 0x436570	304	call,pad
@@ -779,7 +780,8 @@
 0x43c250	32	call,pad
 0x43c270	96	call,pad
 0x43c2d0	48	pad,ptr
-0x43c300	160	call,pad
+0x43c300	64	call,pad
+0x43c340	96	ret
 0x43c3a0	48	call,pad
 0x43c3d0	64	call,pad
 0x43c410	144	call,pad
@@ -821,7 +823,8 @@
 0x43f570	224	call,pad
 0x43f650	16	pad
 0x43f660	128	imm,pad
-0x43f6e0	144	call,pad
+0x43f6e0	16	call,pad
+0x43f6f0	128	ret
 0x43f770	304	call,pad
 0x43f8a0	96	call,pad
 0x43f900	80	call,pad
@@ -920,7 +923,8 @@
 0x443940	224	call,pad
 0x443a20	16	pad
 0x443a30	128	imm,pad
-0x443ab0	144	call,pad
+0x443ab0	16	call,pad
+0x443ac0	128	ret
 0x443b40	240	call,pad
 0x443c30	16	pad
 0x443c40	352	call,pad
@@ -990,7 +994,8 @@
 0x447310	272	imm,pad
 0x447420	16	call,pad
 0x447430	192	call,pad
-0x4474f0	176	call,pad
+0x4474f0	80	call,pad
+0x447540	96	ret
 0x4475a0	176	call,pad
 0x447650	64	pad
 0x447690	64	pad
@@ -1002,7 +1007,8 @@
 0x4477f0	48	call
 0x447820	80	call,pad
 0x447870	80	pad
-0x4478c0	272	call,pad
+0x4478c0	48	call,pad
+0x4478f0	224	ret
 0x4479d0	80	pad
 0x447a20	80	pad
 0x447a70	64	pad
@@ -1082,7 +1088,8 @@
 0x44bff0	224	call,pad
 0x44c0d0	16	pad
 0x44c0e0	128	imm,pad
-0x44c160	144	call,pad
+0x44c160	16	call,pad
+0x44c170	128	ret
 0x44c1f0	240	call,pad
 0x44c2e0	16	pad
 0x44c2f0	288	call,pad
@@ -1201,12 +1208,14 @@
 0x452130	224	call,pad
 0x452210	16	pad
 0x452220	128	imm,pad
-0x4522a0	144	call,pad
+0x4522a0	16	call,pad
+0x4522b0	128	ret
 0x452330	320	pad
 0x452470	336	pad
 0x4525c0	160	call,pad
 0x452660	336	call,pad
-0x4527b0	1104	call,pad
+0x4527b0	624	call,pad
+0x452a20	480	ret
 0x452c00	960	pad
 0x452fc0	976	pad
 0x453390	1056	pad
@@ -1354,7 +1363,8 @@
 0x45e2b0	32	call,pad
 0x45e2d0	80	pad
 0x45e320	80	pad
-0x45e370	144	pad
+0x45e370	64	pad
+0x45e3b0	80	ret
 0x45e400	80	pad
 0x45e450	144	call,pad
 0x45e4e0	112	call,pad
@@ -1415,7 +1425,8 @@
 0x45f1a0	192	call
 0x45f260	240	pad
 0x45f350	96	pad
-0x45f3b0	800	pad
+0x45f3b0	416	pad
+0x45f550	384	ret
 0x45f6d0	16	pad,ptr
 0x45f6e0	16	call,pad
 0x45f6f0	16	pad
@@ -1424,7 +1435,8 @@
 0x45f720	32	call
 0x45f740	16	call,pad
 0x45f750	400	pad
-0x45f8e0	480	pad
+0x45f8e0	400	pad
+0x45fa70	80	ret
 0x45fac0	1200	call,pad
 0x45ff70	240	call
 0x460060	384	pad

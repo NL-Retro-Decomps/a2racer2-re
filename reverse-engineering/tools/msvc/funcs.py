@@ -11,7 +11,11 @@ A start is any of:
           tables of callbacks filled in code, like the AI state machine's (0x409447),
           found by a linear disassembly of the code
   pad     a 16-byte-aligned address right after 0x90 padding that follows a ret or a jmp:
-          VC 5.0 /O2 pads only between functions
+          VC 5.0 /O2 pads only between functions; not when its first dword is a code address
+          (a switch's jump table, 0x404e50)
+  ret     a 16-byte-aligned address where a function's ret ends exactly, with no jump before
+          it in that function going past it, and not a switch's jump table (a first dword
+          that is a code address): no padding was needed (0x43c340, 0x447540)
   entry   the program's entry point, and the first byte of .text
 Each function runs to the next start. Writes 'address<TAB>size<TAB>evidence' rows.
 """
@@ -82,7 +86,27 @@ def starts(prog, end=None):
         # the byte before the padding ends a ret (c3), ret n (c2 xx xx) or jmp (eb xx / e9 rel32)
         if text[j] == 0xc3 or (j >= 2 and text[j - 2] == 0xc2) or (j >= 1 and text[j - 1] == 0xeb) \
                 or (j >= 4 and text[j - 4] == 0xe9) or (j >= 5 and text[j - 5:j - 3] == b'\xff\x25'):
-            add(tva + i, 'pad')
+            # not a switch's jump table placed after the function (0x404e50)
+            if not tva <= struct.unpack_from('<I', text, i)[0] < end:
+                add(tva + i, 'pad')
+    # a function that ends exactly on a 16-byte boundary leaves no padding behind it
+    for _ in range(2):
+        out = sorted(ev)
+        for k, a in enumerate(out):
+            b = out[k + 1] if k + 1 < len(out) else end
+            far = 0
+            for ins in md.disasm(code[a - tva:b - tva], a):
+                e = ins.address + ins.size
+                if ins.mnemonic[0] == 'j' or ins.mnemonic.startswith('loop'):
+                    try:
+                        far = max(far, int(ins.op_str, 16))
+                    except ValueError:
+                        pass
+                if ins.mnemonic == 'ret' and e % 16 == 0 and e < b and far < e:
+                    first = struct.unpack_from('<I', code, e - tva)[0]
+                    if not tva <= first < end:
+                        add(e, 'ret')
+                    far = 0
     out = sorted(ev)
     return [(a, (out[k + 1] if k + 1 < len(out) else end) - a, ','.join(sorted(ev[a])))
             for k, a in enumerate(out)]

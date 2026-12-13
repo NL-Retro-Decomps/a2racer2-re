@@ -4,6 +4,7 @@
 //                              a prototype only tells the check where the function is)
 //   // GLOBAL: SPEL 0xADDR     before a global variable
 // The evidence for names and layouts is in research/discoveries.md.
+#include <math.h>
 #include <array.hpp>
 #ifndef SPEL_H
 #define SPEL_H
@@ -116,7 +117,10 @@ struct AIBehaviour {
     float acceleration;      // +0x10
     float preferred_speed;   // +0x14 bh_preferred_speed
     float deceleration;      // +0x18
-    char pad1c[0x10];
+    float f1c;               // +0x1c race_lane: the room a car behind must leave
+    float f20;               // +0x20 adjust_speed: closer than this to the car ahead, brake
+    float f24;               // +0x24 race_lane: the room a car ahead must leave
+    char pad28[4];
 };
 
 struct AIBehaviourArray {
@@ -276,7 +280,12 @@ struct Waypoint {
     int lane_up;             // +0x18 L2: lane + 1
     int lane_down;           // +0x1c L1: lane - 1
     int prev;                // +0x20 L3: the previous chunk
-    char pad24[0x2c];
+    int obstacle_count;      // +0x24 the objects on this waypoint
+    int obstacles[10];       // +0x28
+    // Bounds-checked read of obstacles[i] (rd_drmap.cpp: "obstacle (%d) waypoint overflow
+    // (max %d)"). The name is ours.
+    // FUNCTION: SPEL 0x444260
+    int obstacle(int i);
 };
 
 struct WaypointArray {
@@ -348,14 +357,48 @@ struct VehicleArray {
 // GLOBAL: SPEL 0x4e48e0
 extern VehicleArray vehicles;
 
+// Direct3D's vector with the DirectX 5 SDK's D3D_OVERLOADS helpers (D3DTYPES.H, D3DVEC.INL),
+// written out here because VC 5.0 ships the DirectX 3 headers, which have no overloads. Only
+// the members the matched code uses. LIKELY the game's: Magnitude(a - b), with operator-
+// building its result through the three-float constructor, gives find_obstacle's (0x404600)
+// code where plain float arithmetic does not.
+struct D3DVECTOR {
+    float x, y, z;
+    D3DVECTOR() {}
+    D3DVECTOR(float _x, float _y, float _z)
+    {
+        x = _x;
+        y = _y;
+        z = _z;
+    }
+};
+
+inline D3DVECTOR operator-(const D3DVECTOR &v1, const D3DVECTOR &v2)
+{
+    return D3DVECTOR(v1.x - v2.x, v1.y - v2.y, v1.z - v2.z);
+}
+
+inline float SquareMagnitude(const D3DVECTOR &v)
+{
+    return v.x * v.x + v.y * v.y + v.z * v.z;
+}
+
+inline float Magnitude(const D3DVECTOR &v)
+{
+    return (float)sqrt(SquareMagnitude(v));
+}
+
+// Row 2 of a 4x4 matrix (+0x20), returned by value: the forward vector of C3dObject::matrix.
+// FUNCTION: SPEL 0x45e230
+D3DVECTOR matrix_row2(const float *m);
+
 // dplib's c_3dobject, 153 bytes each (the T_ARRAY "_d3d_objects" at 0x4ea9e0; its constructor
 // names the type, discoveries "CARS.DAT A[29]"). 153 is not a multiple of 4: packed.
 #pragma pack(push, 1)
 struct C3dObject {
-    char pad00[0x50];
-    float x;                 // +0x50
-    float y;                 // +0x54
-    float z;                 // +0x58
+    char pad00[0x10];
+    float matrix[16];        // +0x10 its orientation; row 2 (+0x30) is the forward vector
+    D3DVECTOR pos;           // +0x50
     char pad5c[0x1c];
     float yaw;               // +0x78 0..4096 = one turn
     char pad7c[0x1d];
@@ -444,6 +487,14 @@ int waypoint_lane(int object, int waypoint);
 // The distance from one chunk to another, signed (discoveries, 0x409540).
 // FUNCTION: SPEL 0x442700
 int chunk_distance(int from, int to);
+
+// A lane of `side` (0 or 1) in chunk's road, clamped to the lanes there; the name is the
+// game's own (its error message "(rceng_get_valid_lane) illegal side: %d").
+// FUNCTION: SPEL 0x442730
+int rceng_get_valid_lane(int chunk, int side, int lane);
+
+// FUNCTION: SPEL 0x402520
+void waypoint_side(int chunk, int waypoint, int *side, int *index);
 
 // The police radio's "opgev" (give up) line (discoveries, session 12).
 // FUNCTION: SPEL 0x415170

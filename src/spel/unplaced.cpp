@@ -54,7 +54,7 @@ int handle_adac_ai(int object)
         trace("\tCalling sndfx_play_object_sample.\n");
         sndfx_play_object_sample(object, ai_instances.data[ai].sample_loop);
         C3dObject *o = &d3d_objects.data[vehicles.data[object].d3d];
-        o->y = fn_40ede0(object);
+        o->pos.y = fn_40ede0(object);
     }
     return 1;
 }
@@ -182,8 +182,8 @@ float ai_rubber_band(int idx)
 // FUNCTION: SPEL 0x401690
 int bearing(int object, const float *point)
 {
-    float dx = point[0] - d3d_objects.data[vehicles.data[object].d3d].x;
-    float dz = point[2] - d3d_objects.data[vehicles.data[object].d3d].z;
+    float dx = point[0] - d3d_objects.data[vehicles.data[object].d3d].pos.x;
+    float dz = point[2] - d3d_objects.data[vehicles.data[object].d3d].pos.z;
     C3dObject *o = &d3d_objects.data[vehicles.data[object].d3d];
     if (dx > 0 && dx < 0.1f)
         dx = 0.1f;
@@ -215,11 +215,11 @@ int ai_player_behind(int idx)
     }
     int object = ai_records[idx].object;
     float p[3];
-    p[0] = d3d_objects.data[vehicles.data[player_object].d3d].x;
-    p[1] = d3d_objects.data[vehicles.data[player_object].d3d].y;
-    p[2] = d3d_objects.data[vehicles.data[player_object].d3d].z;
-    float dx = d3d_objects.data[vehicles.data[object].d3d].x - p[0];
-    float dz = d3d_objects.data[vehicles.data[object].d3d].z - p[2];
+    p[0] = d3d_objects.data[vehicles.data[player_object].d3d].pos.x;
+    p[1] = d3d_objects.data[vehicles.data[player_object].d3d].pos.y;
+    p[2] = d3d_objects.data[vehicles.data[player_object].d3d].pos.z;
+    float dx = d3d_objects.data[vehicles.data[object].d3d].pos.x - p[0];
+    float dz = d3d_objects.data[vehicles.data[object].d3d].pos.z - p[2];
     if (dx * dx + dz * dz < 10000) {
         int b = bearing(object, p);
         if (b > 1500 && b < 2500) {
@@ -250,8 +250,8 @@ int ai_lead_chance(int idx)
 int ai_target_behind(int idx)
 {
     float p[3];
-    p[0] = d3d_objects.data[vehicles.data[ai_records[idx].target].d3d].x;
-    p[2] = d3d_objects.data[vehicles.data[ai_records[idx].target].d3d].z;
+    p[0] = d3d_objects.data[vehicles.data[ai_records[idx].target].d3d].pos.x;
+    p[2] = d3d_objects.data[vehicles.data[ai_records[idx].target].d3d].pos.z;
     int b = bearing(ai_records[idx].object, p);
     if (b > 1700 && b < 2300)
         return 1;

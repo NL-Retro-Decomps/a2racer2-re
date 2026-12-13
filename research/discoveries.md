@@ -127,6 +127,10 @@ DOS stub of each file (`.work/game`).
   together. Other files need `/Ob2` (`/Ob1` breaks ai_drive, HANDLE_COP_AI, cop_pursuit, ...).
   So automatic inlining is off for ai_lane.cpp at least. SPECULATIVE how: `#pragma
   auto_inline(off)` gives scan_lane's bytes exactly (src/spel/ai_lane.cpp).
+- STRONGLY SUPPORTED, the same: T_ARRAY's members are inline everywhere else, but after
+  ai_lane.cpp's last function stand two out-of-line copies for `T_ARRAY<t_lane_info>`,
+  thiscall: 0x405890 (the constructor's tail: free_all, then zero and trace "T_ARRAY : init")
+  and 0x405910 (`free_all`). A compiler that does not inline in that file emits them there.
 - CONFIRMED: the vehicle record's +0x6c is the sideways velocity, not a heading: the cop rules
   add |+0x74| and |+0x6c| (0x4019f0), and 0x401ef0 zeroes +0x74, +0x6c and +0x7c together.
 - CONFIRMED: its out-of-range path (index 15 or more) calls 0x464e50 with "Out of FSM array
@@ -5602,6 +5606,17 @@ with addresses there:
 
   find_obstacle (0x404600) takes the vehicle on that waypoint that is
   nearest in 3D, and the range is that distance in world units.
+- CONFIRMED (matched byte for byte, src/spel/ai_lane.cpp): on the vehicle's **own** waypoint
+  (find_obstacle_here 0x404150) the others are split into ahead and behind by 0x404510 (offset
+  along the other's forward vector, x and z only, >= 0 is ahead), but the "nearest" test is
+  wrong in the original: it compares the distance computed for the **previous** candidate
+  with the best so far, and only then computes the new distance. The first candidate is always
+  taken (the variable starts as the stack slot of the object argument). So on a waypoint with
+  three or more vehicles the one kept is not always the nearest. LIKELY little effect in play.
+  The asserts (lines 572, 580, 651) require the vehicle itself on its own waypoint and not on
+  a neighbouring lane's.
+- CONFIRMED: adjust_speed has no case for status 5 (ghost): it takes the default branch,
+  which traces "ERROR! Returning %f." and returns the preferred speed.
 - CONFIRMED, statuses (0x404720):
 
   | status | meaning |

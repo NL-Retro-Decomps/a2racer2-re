@@ -74,7 +74,10 @@ came from prebuilt `.lib` files built with other options is part of open questio
   function start in the game's own code, with its evidence: `call` (a `call rel32` target), `ptr`
   (a 16-byte-aligned code address in `.rdata`/`.data`: vtables, tables of callbacks), `pad` (a
   16-byte boundary after a `ret`/`jmp` and 0x90 padding; VC 5.0 `/O2` pads only between
-  functions). Each function runs to the next start. All 1,107 starts of the older
+  functions), `ret` (a 16-byte boundary where a `ret` ends exactly, so no padding was
+  needed, and no jump before it in that function goes past it). A `pad` or `ret` start whose
+  first dword is a code address is a switch's jump table, not a function, and is left out.
+  Each function runs to the next start. All 1,107 starts of the older
   `analysis/funcs2.txt` in this range are in it.
 - `reverse-engineering/analysis/spel_modules.tsv` (`tools/msvc/modules.py spel --tsv ...`): the
   source file of each function when it is known. `string`: the function uses that file's
@@ -187,6 +190,22 @@ What the next nine taught (0x401000-0x4019ef, `src/spel/unplaced.cpp`):
 - A member function is reached with `this` in `ecx`: `0x401200` is `AIControl::reset` on the
   record's +0x30, which made the second half of `AIRecord` a nested struct.
 
+What ai_lane.cpp taught (0x404150-0x4058ff):
+
+- Vector code is Direct3D's `D3DVECTOR` with the DirectX 5 SDK's `D3D_OVERLOADS` (LIKELY):
+  `Magnitude(a - b)`, with `operator-` building its result through the three-float
+  constructor, gives find_obstacle's spilled `fst`/`fmul [mem]` squares; plain float
+  arithmetic and hand-written vector structs do not. VC 5.0 ships only DirectX 3's headers, so
+  `spel.h` carries the few members used.
+- A struct returned by value (a hidden pointer) and assigned to a local declared earlier goes
+  through a temporary and is copied; initialising the local in its declaration (with a
+  constructor) builds it in place. The game copies (`is_ahead` 0x404510).
+- `fld a; fld b; fcompp` where `fld a; fcomp [b]` is expected: one side is a double.
+  `f24 > (double)range` gives it (adjust_speed 0x4055c0, pick_lane); which double the original
+  had is not known.
+- Locals are laid out in declaration order, and a chain `a = b = -1` stores `b` first: both
+  matter for the stack offsets.
+
 ## 6. Names, after the match, with their evidence
 
 A name is given when there is evidence for it: the game's own strings ("Function:
@@ -194,7 +213,21 @@ CalculateStearing"), the debug log's messages, or what the code is shown to do (
 `research/discoveries.md`). Names without evidence keep the address (`fn_401000`). A name
 that is ours, not the original's, says so in a comment.
 
-## 7. What is left
+## 7. An outside reference: jaenster/a2racer2-decomp
+
+[github.com/jaenster/a2racer2-decomp](https://github.com/jaenster/a2racer2-decomp) is a Ghidra
+reconstruction of both programs. It does not compile and its function bodies are decompiler
+output, so it is no shortcut to matching bytes. What it is good for is a second reading of the
+same binaries: a source file and a name for many functions, each with its evidence (`name:`
+from a string in the game, `name?:` inferred), and struct layouts recovered from T_ARRAY's
+element-type strings. Its `t_lane_info` agrees with ours field for field, and its source files
+agree with `spel_modules.tsv` wherever both place a function (514 times; the 4 differences
+are header inlines). It also pointed at four functions `funcs.py` had missed, which led to
+its `ret` rule. It carries no licence: take facts from it (with credit, and checked against
+the game's bytes), not its text. Its `winlib/` merges the copies in both programs, so its
+winlib addresses can be menu.dat's.
+
+## 8. What is left
 
 Most of spel.dat and all of menu.dat; the numbers are in PROGRESS.md. Next: a source file at a
 time in address order, starting with the files the module map already places (`ai_cfun.cpp`,

@@ -252,7 +252,8 @@
 0x40fde0	?	
 0x40fe50	?	
 0x40fe70	?	
-0x40fe90	mouse.cpp	string
+0x40fe90	?	
+0x40fec0	mouse.cpp	string
 0x40fef0	mouse.cpp	string
 0x40ff40	mouse.cpp	string
 0x410060	mouse.cpp	between
