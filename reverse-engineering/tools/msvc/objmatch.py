@@ -206,6 +206,12 @@ def compare(img, ob, sec, start, end, addr, where, inferred, path=''):
             probs.append('%s: relocation type 0x%x not handled' % (sym.name, typ))
             continue
         name = key(path, sym.name) if path else plain(sym.name)
+        if sym.name.startswith('$L') and sym.secnum == sec and start <= sym.value < end:
+            # a label of this function (a switch's table and its cases): its place in the function is
+            # known. Its number is the compiler's own, the same in other objects for other labels.
+            if target != addr + sym.value - start:
+                probs.append('%s: the game has 0x%x, ours is at 0x%x' % (sym.name, target, addr + sym.value - start))
+            continue
         lit = const_bytes(ob, sym, addend if typ == coff.REL_DIR32 else 0)
         if name in where:
             if where[name] != target:
