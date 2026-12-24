@@ -530,7 +530,6 @@ void fn_40ece0(int object);
 // FUNCTION: SPEL 0x40ee80
 void fn_40ee80(int object);
 
-
 // The chunks of the road.
 // GLOBAL: SPEL 0x4e5d30
 extern int chunk_count;
@@ -552,5 +551,96 @@ extern int reversed;
 // "FRAME: %06d."
 // GLOBAL: SPEL 0x4d9ab8
 extern int frame;
+
+// The bearing of a point from an object, 0..4096 (0 = dead ahead, 2048 = behind). The x
+// distance is kept 0.1 away from 0 so the division cannot blow up. The name is ours
+// (port/src/ai_car.c a2_ai_bearing).
+// FUNCTION: SPEL 0x401690
+int bearing(int object, const float *point);
+
+// Copies the three numbers at +0x08..+0x0f of a runtime waypoint to out and returns 1;
+// the name is ours.
+// FUNCTION: SPEL 0x40c350
+int get_waypoint_pos(int waypoint, float *out);
+
+// State 0/1/3 handler: drive the road (ai_path.cpp; discoveries, the state table). The
+// name is ours.
+// FUNCTION: SPEL 0x409d10
+void ai_state_drive(int rec_idx);
+
+// State 9 handler: engine off and steering eased out. The name is ours.
+// FUNCTION: SPEL 0x409ed0
+void ai_state_9(int rec_idx);
+
+// Copies the waypoint's obstacle list to out (ending it with -1) and returns its count.
+// The name is ours.
+// FUNCTION: SPEL 0x40c3a0
+int waypoint_obstacles(int waypoint, int *out);
+
+// The obstacle list 0x409c10 copies a waypoint's list to (discoveries, the runtime scan);
+// 12 ints end where the mapper table starts at 0x4a5c08. The name and the size are ours.
+// GLOBAL: SPEL 0x4a5bd8
+extern int obstacle_list[12];
+
+// The position parts of an object's d3d object; each call reads vehicles[object].d3d
+// again, as the game's code does. The names are ours.
+inline float pos_x(int object) { return d3d_objects.data[vehicles.data[object].d3d].pos.x; }
+inline float pos_y(int object) { return d3d_objects.data[vehicles.data[object].d3d].pos.y; }
+inline float pos_z(int object) { return d3d_objects.data[vehicles.data[object].d3d].pos.z; }
+// The road-driving states' parts, defined in unplaced.cpp.
+// FUNCTION: SPEL 0x401230
+void CalculateStearing(int idx, const float *point);
+// FUNCTION: SPEL 0x4012c0
+void ai_speed_control(int idx, const float *point);
+// FUNCTION: SPEL 0x4013c0
+void ai_drive(int idx, const float *point);
+
+// The world mapper (discoveries, "ScanPath"): registers an object and returns its slot
+// (0..7), -1 or -2 on failure. The other arguments are not known yet; the third is the
+// waypoint the mapper starts from (-1 in the driving states). The name is ours.
+// FUNCTION: SPEL 0x40be70
+int init_world_mapper(int object, int p1, int waypoint, int p2, int p3);
+
+// The waypoint the mapper slot follows (what ScanPath starts from). The name is ours.
+// FUNCTION: SPEL 0x40bf70
+int mapper_waypoint(int mapper);
+
+// Clears a mapper slot. The name is ours.
+// FUNCTION: SPEL 0x40bf20
+void release_mapper(int mapper);
+
+// The depth-first path search (discoveries, "ScanPath": five waypoints deep, returning the
+// first waypoint of the path, near = the second and far = the fourth). The name is the
+// game's own (its error message "Illegal waypoint %d. Function ScanPath: %d"). The
+// definition is not written yet.
+// FUNCTION: SPEL 0x409670
+int ScanPath(int rec, int mapper, int depth, int waypoint, float *near_pt, float *far_pt);
+// State 2 handler: cut in front of the player (discoveries, the state table). The name is
+// ours.
+// FUNCTION: SPEL 0x409e00
+void ai_state_cut_in(int rec_idx);
+// State 10 handler: unstick, reverse for a second (discoveries, the state table). The name
+// is ours.
+// FUNCTION: SPEL 0x40a190
+void ai_state_unstick(int rec_idx);
+// State 11 handler: far ahead of the player, the speed pinned to 16.666 (discoveries, the
+// state table). The name is ours.
+// FUNCTION: SPEL 0x40a290
+void ai_state_pinned(int rec_idx);
+
+// State 5 handler: the arrested car ("caught", discoveries, the state table). The name is
+// ours.
+// FUNCTION: SPEL 0x40a390
+void ai_state_caught(int rec_idx);
+
+// State 6 handler: stand still, the velocities zeroed (discoveries, the state table).
+// The name is ours.
+// FUNCTION: SPEL 0x40a480
+void ai_state_6(int rec_idx);
+
+// State 7 handler: stand still, the velocities and the throttle/brake zeroed (discoveries,
+// the state table). The name is ours.
+// FUNCTION: SPEL 0x40a610
+void ai_state_7(int rec_idx);
 
 #endif

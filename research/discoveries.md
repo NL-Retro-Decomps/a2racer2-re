@@ -8228,3 +8228,51 @@ them.
   at overlay detail 0 and with the HUD hidden, so an overtake made then was
   not counted. The position is now counted every frame until the finish,
   as 0x409051 does in the original.
+
+## The AI state handlers, byte-exact (session 20)
+
+The new AI model's state handlers are now written in src/spel/ai_path.cpp
+and match spel.dat byte for byte (check.sh MATCH). What the bytes confirm
+about each:
+
+- CONFIRMED (code): **the world mapper protocol** used by the driving
+  states (0x409d10 states 0/1/3, 0x409e00 state 2, 0x40a290 state 11):
+  - 0x40be70 (object, 1, waypoint, 5, 3) registers the object in a table
+    at 0x4a5c08 (8 slots of 0x18 bytes) and returns its slot, -1 or -2 on
+    failure. The driving states pass -1 as the waypoint, state 2 passes the
+    record's own waypoint and the *target's* object.
+  - On failure, fatal_error with the game's own strings: "Could not
+    initialize the world mapper with twp %d: Error value %d" (0x484318,
+    states 0/1/3 and 11, printing the record's waypoint) and "Could not
+    initialize the world mapper: Error value %d" (0x48435c, state 2).
+  - 0x40bf70 (slot) returns table[slot]+0x8, the waypoint the mapper
+    follows (what ScanPath starts from); 0x40bf20 (slot) clears it.
+- CONFIRMED (code): **ScanPath(rec, mapper, 5, wp, near, far)** — six
+  arguments, the points written into caller buffers; `near` and `far` are
+  not usable as parameter names (obsolete keywords in VC5).
+- CONFIRMED (code): **0x409c10 (slower_car_ahead)**, called by the driving
+  state before ai_speed_control: copies the waypoint's obstacle list with
+  0x40c3a0 into 0x4a5bd8 (12 ints; the list ends where the mapper table
+  starts), skips the asking car, and returns 1 when another obstacle's
+  bearing from the car is outside 0x400..0xc00 (not ahead) and the car is
+  faster (vehicles +0x74).
+- CONFIRMED (code): **state 2 (0x409e00)** adds game_timer.get_dt() to
+  +0x10 every frame, and on a failed path zeroes brake (+0x3c) before
+  throttle (+0x38) and restores the old waypoint. The ai_drive call is
+  spelled in both branches (the compiler tail-merges the call but keeps
+  one lea per branch); the two point buffers are one float[6].
+- CONFIRMED (code): **state 10 (0x40a190, unstick)**: chunk_time (+0x14)
+  >= 2.0f (a float compare — the game tests the carry flag, not ZF) sets
+  steer 0, speed -15.0f, chunk_time 0, reverse_timer 0, then calls
+  0x40ee80, 0x40ece0, 0x40ebd0; otherwise reverse_timer += dt, the same
+  three calls in the order ebd0/ece0/ee80, and above 1.0f the state becomes
+  0 (rec < 3) or 3 and reverse_timer 0.
+- CONFIRMED (code): **state 11 (0x40a290)** pins vehicles +0x74 to
+  16.666f (0x418553f8, exactly) every frame, steers with CalculateStearing
+  (0x401230) toward the near point, and runs fn_40ff90 (gear) plus the
+  three per-frame updates.
+- Codegen lessons from matching these: a value derived from the loop
+  variable (obj*160) kept live across the bearing call changes the whole
+  register allocation — the game's code reloads obstacle_list[i] in the
+  speed check instead; and an `if (x >= c)` whose else is larger inlines
+  the then-branch, which is how the unstick's branch order was found.
