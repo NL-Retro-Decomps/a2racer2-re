@@ -8361,3 +8361,17 @@ spel.dat byte for byte (check.sh MATCH): 0x40aab0 (474 bytes), 0x40a9d0
   `+=` (0x45f3b0, 0x45f550) copies the second string behind the first one's NUL,
   so the text does not get longer. Both `+=` are one byte short of a match, in
   the order of two registers in a sum.
+
+### The global arrays
+
+- CONFIRMED (matched): eighteen `T_ARRAY` globals with their start-up code and their small
+  functions, each in a file of its own in src/spel. Their names and types are strings in the
+  game. Element sizes in bytes: c_obj_main 160, c_chunk 388, c_waypoint 80, c_camera 352,
+  c_plane 140, c_rail 96, c_mesh 188, c_3dobject 153, c_texture 72, anim3d_t 9, light_t 4,
+  triangle_t 8, vertex_t 32, frame3d_t 16, draw_info_t 12.
+- CONFIRMED: `c_mesh`, `c_texture` and `c_damage*` have name and type the wrong way round in the
+  constructor call, so the game's messages about these arrays do too.
+- CONFIRMED (matched, src/spel/rd_plane.cpp): a collision plane is four 32-byte vertices (x, y,
+  z, colour, specular, u, v) and two triangles of three 16-bit indices. The file holds x, y, z,
+  u, v per vertex and the indices as 32-bit numbers.
+- Near miss: `T_ARRAY::get_new(n)`, which finds n free elements in a row (0x45c200, 0x45c6b0).
