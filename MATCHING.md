@@ -182,6 +182,11 @@ What the next nine taught (0x401000-0x4019ef, `src/spel/unplaced.cpp`):
 - Compiler-made functions are annotated `// SYNTHETIC: SPEL 0xADDR` with their symbol on the
   next line as a comment: `$E4` (the file's dynamic initialiser), `$E2` (the destructor it
   hands to `atexit`). They are compared like the others; their names are per file.
+- Functions of the same name (overloads) are annotated the same way, each with its whole symbol
+  (`??0DIMouse@@QAE@XZ`, `??0DIMouse@@QAE@UGUID@@@Z`): the short name cannot tell them apart.
+- The input library's files (`di_*.cpp`) match with `#pragma auto_inline(off)`: they call their
+  own small functions, which `/Ob2` would take in. Their `__FILE__` is the bare name, so they
+  were compiled from their own directory.
 - A base pointer kept across several stores or a call (`lea ecx, [...]` then `[ecx]`,
   `[ecx+4]`, ...) where plain `a.b[i].x = ...` lines give `[reg + disp]` each time: an inline
   member function or inline helper (its `this` or reference): `AIRecord::clear` in

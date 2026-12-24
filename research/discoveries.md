@@ -2263,7 +2263,8 @@ but no consumer found. They are not regions.
   testing the stage number at 0x4d9a74 against 1, then 3, then 5, and otherwise
   raises
   `Illegal trigger called! Trigger is only used for highway tracks! Etappe:%d`
-  at tr_vbord.cpp:51.
+  at tr_vbord.cpp:51 (handlers 0 to 8) or :131 (9 to 17). Matched, src/spel/tr_vbord.cpp: two
+  inline functions, one per set.
 - CONFIRMED by the data: triggers **22-25 and 31-34 occur on etappe 1, 3 and 5
   and nowhere else**: 2 each of 22/23/24 and 31/32/33 per stage, and 1 each of
   25 and 34:
@@ -8326,3 +8327,16 @@ spel.dat byte for byte (check.sh MATCH): 0x40aab0 (474 bytes), 0x40a9d0
   order; a local variable (`float brake = ...; control.brake = brake;
   if (brake > 100) ...`) gives state 9's. The two x87 orders tell the
   two source forms apart.
+
+### The input library (`di_*.cpp`)
+
+- CONFIRMED (matched, src/spel/di_dev.cpp, di_eff.cpp, di_info.cpp): the game's
+  DirectInput code is a small class library, by its `__FILE__` from
+  `c:\libraries\inputlib\vcprog`. A device class (constructor 0x43b940, vtable
+  0x47f9b0) has keyboard, mouse, event-mouse and joystick classes under it
+  (vtables 0x47f9d8, 0x47fa00, 0x47fa28, 0x47fa50); its fields are DirectX 5's
+  own structures (DIDEVCAPS at +0x0c, DIDATAFORMAT at +0x44, the GUID at +0x5c).
+- CONFIRMED: `0x4e4810` is the library's DirectInput object, with its state at
+  0x4e485a; 0x43a420 gives the text of a DirectInput error.
+- LIKELY original bugs: the mouse poll 0x43c020 reads 32 button bytes from a
+  state that has 4; the effect's release 0x4359e0 leaves its "created" flag at 1.

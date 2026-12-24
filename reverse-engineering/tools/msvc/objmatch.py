@@ -10,7 +10,9 @@ Addresses come from the annotations in SRCDIR's .cpp and .h files:
     // $E4                          comment: its symbol in this file's object (`$E4`, the
                                     dynamic initialiser of one of the file's globals, or the
                                     destructor one registers with atexit; or a COMDAT such as
-                                    `??_H@YGXPAXIHP6EX0@Z@Z`, the vector constructor iterator)
+                                    `??_H@YGXPAXIHP6EX0@Z@Z`, the vector constructor iterator).
+                                    Also for one of several functions of the same name, which
+                                    only the whole symbol tells apart: `??0DIMouse@@QAE@XZ`
 Each function the .obj defines and the annotations place is compared with the game:
 
   bytes    equal everywhere except the 4 bytes of each relocation; the game must also have
@@ -114,11 +116,19 @@ def synthetic(path, sym):
     iterator ??_H@..., are global and keep their symbol."""
     if sym.lstrip('_').startswith('$E'):
         return '%s@%s' % (sym.lstrip('_'), os.path.splitext(os.path.basename(path))[0])
+    if sym.startswith('?'):
+        WHOLE.add(sym)
+        return sym
     return plain(sym)
+
+
+WHOLE = set()                # the symbols that are annotated whole
 
 
 def key(path, mname):
     """The annotation key of an object's function symbol."""
+    if mname in WHOLE:
+        return mname
     if mname.lstrip('_').startswith('$E'):
         return synthetic(path, mname)
     return plain(mname)
