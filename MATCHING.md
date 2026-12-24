@@ -37,7 +37,7 @@ comes later; it shares `C:\work\winlib\` with spel.dat.
   111 instructions (discoveries "Build toolchain").
 - **C library: `LIBC.LIB` (`/ML`)**, CONFIRMED by the same start-up code (LIBCMT's has an extra
   `_mtinit` check).
-- **Options: `/Ox /Ob2 /Gy`** (with `/ML`). Each part has its evidence:
+- **Options: `/Ox /Ob2 /Gy`** (with `/ML`, and `/GX`, see below). Each part has its evidence:
   - optimised for speed, frame pointers omitted, `__cdecl`: CONFIRMED. `CalculateStearing`
     (0x401230) does not match with `/O1`, `/Od`, `/Oy-` or `/Gr`.
   - intrinsics on (`/Oi`), no `/Op`: CONFIRMED by `ai_speed_control` (0x4012c0, `abs` inline).
@@ -51,7 +51,8 @@ comes later; it shares `C:\work\winlib\` with spel.dat.
   - `/Gy` (a section per function): CONFIRMED by where the linker put the compiler's vector
     constructor iterator, between `ai_fsm.cpp`'s two initialisers (discoveries). It changes no
     function's bytes, only the layout, which the per-function check does not see.
-  - not told apart yet: `/G3` `/G4` `/G5` `/GB`, `/Zp`, `/GX` (open question 62).
+  - `/GX` (C++ exceptions): CONFIRMED by the frames around `new T[n]` in `T_ARRAY::init`.
+  - not told apart yet: `/G3` `/G4` `/G5` `/GB`, `/Zp` (open question 62).
 - **Set-up and Wine:** `reverse-engineering/msvc5.md`.
 - **Driver:** `reverse-engineering/tools/msvc5.sh cl|link|dumpbin|lib ...` runs a VC 5.0 tool under
   Wine in the current directory, with `INCLUDE` and `LIB` set.
@@ -93,7 +94,7 @@ src/check.sh        # compile src/spel/*.cpp (one object per file), compare ever
 src/check.sh -v     # also the differing offsets, the reference problems and the inferred addresses
 ```
 
-Each `src/spel/*.cpp` is compiled with `cl /nologo /c /Ox /Ob2 /Gy /ML` into `.work/src/spel/`, and
+Each `src/spel/*.cpp` is compiled with `cl /nologo /c /GX /Ox /Ob2 /Gy /ML` into `.work/src/spel/`, and
 `tools/msvc/objmatch.py` compares each function the objects define with the game at the address
 its annotation gives. Annotations are comments in the style of reccmp (isledecomp):
 
@@ -185,6 +186,11 @@ What the next nine taught (0x401000-0x4019ef, `src/spel/unplaced.cpp`):
 - A start-up function that only jumps or calls (`jmp 0x45ecd0`; `call`, then `jmp`) is a
   global's initialiser in a file without `/Ob2`: `$E1` constructs, `$E3` registers `$E2` with
   `atexit`, `$E4` calls both. A type without a destructor has only the first and the jump.
+- The numbers follow the element type of a `T_ARRAY` global: with a constructor the four are
+  `$E6` (calls both), `$E1`, `$E5` and `$E4`; without one `$E4`, `$E1`, `$E3` and `$E2`.
+- C++ exceptions were on (`/GX`): CONFIRMED by the frames the game sets up around `new T[n]` in
+  `T_ARRAY::init` (0x44c600 and seven more), which come out byte for byte with it. Nothing that
+  matched without it changed.
 - Two blocks that differ only in which register holds an index: give the index a local of its own
   in each (`rceng_check_chunk_triggers`). A local that swaps two registers can also come from code
   written twice in two `case`s, which the compiler joins (`String::operator=`).

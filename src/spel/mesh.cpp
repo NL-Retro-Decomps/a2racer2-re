@@ -1,0 +1,48 @@
+// mesh.cpp: the meshes. The file is named by its __FILE__ (MESH.CPP, 0x452330).
+// The names of the functions are ours; the array's and its type's are in the strings of its
+// constructor.
+#define ARRAY_FILE "c:\\visual~1\\dplib\\array.hpp"
+#include <array.hpp>
+
+// Built without /Ob2: the initialisers call their parts.
+#pragma auto_inline(off)
+
+class c_mesh {
+public:
+    c_mesh();
+    ~c_mesh();
+    char pad00[0xbc];
+};
+
+// GLOBAL: SPEL 0x4ea898
+T_ARRAY<c_mesh> d3d_meshes("c_mesh", "_d3d_mesh_ptr");
+
+// SYNTHETIC: SPEL 0x452120
+// $E6
+// SYNTHETIC: SPEL 0x452130
+// $E1
+// SYNTHETIC: SPEL 0x452210
+// $E5
+// SYNTHETIC: SPEL 0x452220
+// $E4
+
+// SYNTHETIC: SPEL 0x464730
+// ?init@?$T_ARRAY@Vc_mesh@@@@QAEXH@Z
+
+// FUNCTION: SPEL 0x4522a0
+void init_meshes(int n)
+{
+    d3d_meshes.init(n);
+}
+
+// FUNCTION: SPEL 0x4522b0
+void exit_meshes()
+{
+    d3d_meshes.exit();
+}
+
+// FUNCTION: SPEL 0x4525c0
+int new_mesh()
+{
+    return d3d_meshes.get_new();
+}

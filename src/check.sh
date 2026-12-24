@@ -13,7 +13,7 @@ cd "$(dirname "$0")/.."
 # The 3D library's headers come from its directory on the original machine (array.hpp's
 # __FILE__ is n:\libraries\a2racerii\win3ddp\versie_1\include\array.hpp): drive n: in the Wine
 # prefix holds that path, linked to .work/src/win3ddp.
-CFLAGS="/nologo /c /Ox /Ob2 /Gy /ML /In:\\libraries\\a2racerii\\win3ddp\\versie_1\\include"
+CFLAGS="/nologo /c /GX /Ox /Ob2 /Gy /ML /In:\\libraries\\a2racerii\\win3ddp\\versie_1\\include"
 top=$(pwd)
 w=.work/src/spel; mkdir -p $w; rm -f $w/*
 cp src/spel/*.h src/spel/*.cpp $w/
@@ -26,11 +26,19 @@ mkdir -p $pfx/drive_n/libraries/a2racerii/win3ddp
 [ -L $pfx/dosdevices/n: ] || ln -sfn ../drive_n $pfx/dosdevices/n:
 [ -L $pfx/drive_n/libraries/a2racerii/win3ddp/versie_1 ] || ln -sfn "$top/$w3" $pfx/drive_n/libraries/a2racerii/win3ddp/versie_1
 cd $w
+# Three compilers at a time; the messages are printed in the files' order afterwards.
+n=0
 for f in *.cpp; do
     m=${f%.cpp}
     as=$(sed -n 's/^\/\/ COMPILED AS: *//p' "$f" | head -1 | tr -d '\r')
     [ -n "$as" ] || as="C:\\work\\A2racII\\Game\\$f"
-    "$top/reverse-engineering/tools/msvc5.sh" cl $CFLAGS /Fo$m.obj "$as" > $m.out 2>&1 || true
+    ("$top/reverse-engineering/tools/msvc5.sh" cl $CFLAGS /Fo$m.obj "$as" > $m.out 2>&1 || true) &
+    n=$((n + 1))
+    [ $((n % 3)) -ne 0 ] || wait
+done
+wait
+for f in *.cpp; do
+    m=${f%.cpp}
     grep -E 'error|warning' $m.out || true
     [ -f $m.obj ] || { echo "src/check.sh: no object for src/spel/$f (see $w/$m.out)"; exit 1; }
 done
