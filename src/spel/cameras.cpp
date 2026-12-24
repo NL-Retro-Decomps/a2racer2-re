@@ -69,7 +69,7 @@ void free_camera(int i)
 void update_cameras()
 {
     for (int i = 0; i < cameras.count; i++)
-        if (cameras.get_used(i))
+        if (cameras.get_used(i) == 1)
             cameras.data[i].update();
 }
 

@@ -8391,3 +8391,28 @@ spel.dat byte for byte (check.sh MATCH): 0x40aab0 (474 bytes), 0x40a9d0
   through, one past the end.
 - Near misses: 0x44b070, 0x450fd0 and 0x451040, in the order the floats are loaded. The order of
   the operands in the source does not change it.
+
+### Drawing, sound and the library's classes
+
+- CONFIRMED (matched, src/spel/snd_main.cpp): a race sample plays at -500 minus the volume setting
+  0x489631, and not at all when that is 0. Twenty objects can hold a sample (0x4da1b0); its
+  volume comes from a table by distance (0..2500, 0x4da254), its panning from one by angle.
+- CONFIRMED (matched, src/spel/gfx_skid.cpp): there are 20 skid marks of 200 vertices (0x4acad0). A
+  mark's alpha is 200 and falls by 16 per step from the fifth step on.
+- CONFIRMED (matched, src/spel/plr_init.cpp): the prizes are 55000, 35000, 15000 and 0 by position,
+  four times as much in stage 6; the last place still gets 5000 on difficulty 0.
+- CONFIRMED (matched, src/spel/tr_objs.cpp): the speed camera 0x42a2e0 flashes when the player is
+  over the posted limit and enters the chunk forwards. Driving into it backwards does nothing.
+- CONFIRMED (matched, src/spel/clipblit.cpp): 0x49e72c is the display's width and 0x49e730 its
+  height; our sources called them height and depth before.
+- CONFIRMED (matched, src/spel/holders.cpp, arrdi.cpp): more sizes of T_ARRAY elements: a Direct3D
+  device's entry 472, a texture format 176, an input device 112, a device's object 328, an effect
+  kind 304 bytes.
+- LIKELY: winlib's surface.cpp uses DirectDraw through the C form of its interfaces: the methods'
+  table is read again for each call (0x4658dd). The classes of the 3D library use the C++ form.
+- LIKELY original bug: 0x45c9c0 deletes the viewport array and then sets the flag "viewports ready"
+  (0x4eabac) to 1 instead of 0.
+- Near misses. One or two rows: 0x45e450 (operand order of a product). Registers only: 0x467800,
+  0x467950, 0x444940, 0x4449c0, 0x444a30, 0x444aa0. The order floats are loaded or stored in:
+  0x450e70, 0x450ef0, 0x450f80, 0x45d860, 0x45e060, 0x45e0d0, 0x45e140. The form of the last return:
+  0x465840, 0x44cec0. An address computed twice: 0x429a20, 0x42a460. The loop: 0x46a900.

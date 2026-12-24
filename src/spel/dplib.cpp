@@ -116,9 +116,9 @@ void set_4eac14(int n)
 }
 
 // GLOBAL: SPEL 0x49e72c
-extern int display_height;
+extern int display_width;
 // GLOBAL: SPEL 0x49e730
-extern int display_bpp;
+extern int display_height;
 // IDirectDrawSurface as C sees it: the virtual table is read again for the second call.
 struct SurfaceC;
 struct SurfaceMethods {
@@ -143,5 +143,5 @@ void restore_surface(SurfaceC *surface)
 // FUNCTION: SPEL 0x465b90
 void fn_465b90(int a, int b)
 {
-    fn_465a20(a, 0, 0, display_height, display_bpp, b);
+    fn_465a20(a, 0, 0, display_width, display_height, b);
 }

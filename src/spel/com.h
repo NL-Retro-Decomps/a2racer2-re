@@ -19,7 +19,7 @@ struct IUnknown_ {
 struct IDirectDrawSurface_ : IUnknown_ {
     virtual void __stdcall m0c() = 0;
     virtual void __stdcall m10() = 0;
-    virtual void __stdcall m14() = 0;
+    virtual long __stdcall Blt(void *to, IDirectDrawSurface_ *from, void *part, unsigned long flags, void *effects) = 0; // +0x14
     virtual void __stdcall m18() = 0;
     virtual void __stdcall m1c() = 0;
     virtual void __stdcall m20() = 0;
@@ -39,9 +39,23 @@ struct IDirectDrawSurface_ : IUnknown_ {
     virtual void __stdcall m58() = 0;
     virtual void __stdcall m5c() = 0;
     virtual long __stdcall IsLost() = 0;                                         // +0x60
-    virtual void __stdcall m64() = 0;
+    virtual long __stdcall Lock(void *part, void *description, unsigned long flags, void *event) = 0; // +0x64
     virtual void __stdcall m68() = 0;
     virtual long __stdcall Restore() = 0;                                        // +0x6c
+    virtual void __stdcall m70() = 0;
+    virtual void __stdcall m74() = 0;
+    virtual void __stdcall m78() = 0;
+    virtual void __stdcall m7c() = 0;
+    virtual long __stdcall Unlock(void *data) = 0;                               // +0x80
+};
+
+struct IDirectDraw_ : IUnknown_ {
+    virtual void __stdcall m0c() = 0;
+    virtual void __stdcall m10() = 0;
+    virtual void __stdcall m14() = 0;
+    virtual long __stdcall CreateSurface(void *description, IDirectDrawSurface_ **surface, void *outer) = 0; // +0x18
+    virtual void __stdcall m1c() = 0;
+    virtual long __stdcall EnumDisplayModes(unsigned long flags, void *description, void *context, void *callback) = 0; // +0x20
 };
 
 struct IDirect3DViewport_ : IUnknown_ {
