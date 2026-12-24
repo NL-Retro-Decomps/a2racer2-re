@@ -575,5 +575,9 @@ void release_mapper(int mapper);
 // definition is not written yet.
 // FUNCTION: SPEL 0x409670
 int ScanPath(int rec, int mapper, int depth, int waypoint, float *near_pt, float *far_pt);
+// State 2 handler: cut in front of the player (discoveries, the state table). The name is
+// ours.
+// FUNCTION: SPEL 0x409e00
+void ai_state_cut_in(int rec_idx);
 
 #endif
