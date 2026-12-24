@@ -234,3 +234,34 @@ void ai_state_caught(int rec_idx)
     fn_40ece0(ai_records[rec_idx].object);
     fn_40ebd0(ai_records[rec_idx].object);
 }
+
+// State 6: stand still. The car's forward speed, its lateral velocity and its yaw rate are
+// zeroed and the three per-frame updates run. (Discoveries: states 6 and 7 are the
+// standstill states; state 5 sends the chasing cops here when the racer is caught.)
+// The name is ours.
+// FUNCTION: SPEL 0x40a480
+void ai_state_6(int rec_idx)
+{
+    vehicles.data[ai_records[rec_idx].object].speed = 0;
+    vehicles.data[ai_records[rec_idx].object].lateral = 0;
+    vehicles.data[ai_records[rec_idx].object].yaw_rate = 0;
+    fn_40ee80(ai_records[rec_idx].object);
+    fn_40ece0(ai_records[rec_idx].object);
+    fn_40ebd0(ai_records[rec_idx].object);
+}
+
+// State 7: stand still, like state 6, but the arrested racer's throttle and brake are
+// released (zeroed) on top of the zeroed velocities. (Discoveries: states 6 and 7 are the
+// standstill states; state 5 sends the arrested racer's record here.) The name is ours.
+// FUNCTION: SPEL 0x40a610
+void ai_state_7(int rec_idx)
+{
+    ai_records[rec_idx].control.throttle = 0;
+    ai_records[rec_idx].control.brake = 0;
+    vehicles.data[ai_records[rec_idx].object].speed = 0;
+    vehicles.data[ai_records[rec_idx].object].lateral = 0;
+    vehicles.data[ai_records[rec_idx].object].yaw_rate = 0;
+    fn_40ee80(ai_records[rec_idx].object);
+    fn_40ece0(ai_records[rec_idx].object);
+    fn_40ebd0(ai_records[rec_idx].object);
+}

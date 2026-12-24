@@ -593,4 +593,14 @@ void ai_state_pinned(int rec_idx);
 // FUNCTION: SPEL 0x40a390
 void ai_state_caught(int rec_idx);
 
+// State 6 handler: stand still, the velocities zeroed (discoveries, the state table).
+// The name is ours.
+// FUNCTION: SPEL 0x40a480
+void ai_state_6(int rec_idx);
+
+// State 7 handler: stand still, the velocities and the throttle/brake zeroed (discoveries,
+// the state table). The name is ours.
+// FUNCTION: SPEL 0x40a610
+void ai_state_7(int rec_idx);
+
 #endif
