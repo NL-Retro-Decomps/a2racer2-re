@@ -216,6 +216,9 @@ What ai_main.cpp taught (0x405960-0x4084a3):
   the comparison the other way round with a getter for the limit (`range > bh_f1c(b)`, not
   `behaviour.f1c < range`). A `(double)` cast that seems to help is a sign of this (`pick_lane`
   0x404960).
+- The game computes an element's address again where ours still has it in a register: the index is
+  another variable there. Two loops that share one counter, the first one's result saved before
+  the second (`int cop = i;`), give this (`ai_start_chase` 0x4034a0).
 - An argument that is in a register for the first switch and is read from the stack again for a
   later one: the later part is an inline function (`ai_trigger` 0x407ba0).
 - `D3DVECTOR wp = a.pos; D3DVECTOR d = wp - b;` copies the position to the stack first, as the game
