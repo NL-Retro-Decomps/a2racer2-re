@@ -202,3 +202,35 @@ void ai_state_pinned(int rec_idx)
     vehicles.data[ai_records[rec_idx].object].speed = 16.666f;
     release_mapper(mapper);
 }
+
+// State 5 ("caught", discoveries: the arrest): the siren goes off and the timer is cleared.
+// When the target is the player the arrest sequence (game mode 8) starts, but only while
+// racing (mode 0). Otherwise the target must be one of the three racers (records 0-2): its
+// record goes to state 7, and every other record (the cops, 3-14) that targets the same car
+// goes to state 6. A target that is no racer is the "illegal racer" fatal error. The name is
+// ours.
+// FUNCTION: SPEL 0x40a390
+void ai_state_caught(int rec_idx)
+{
+    int found = -1;
+    int i;
+    ai_records[rec_idx].timer = 0;
+    siren(ai_records[rec_idx].object, 0);
+    if (ai_records[rec_idx].target == player_object) {
+        if (game_mode == 0)
+            set_game_mode(8);
+    } else {
+        for (i = 0; i < 3; i++)
+            if (ai_records[i].object == ai_records[rec_idx].target)
+                found = i;
+        if (found == -1)
+            fatal_error("An illegal racer was arrested in %s %d", __FILE__, 1089);
+        ai_records[found].state = 7;
+    }
+    for (i = 3; i < 15; i++)
+        if (ai_records[i].target == ai_records[rec_idx].target)
+            ai_records[i].state = 6;
+    fn_40ee80(ai_records[rec_idx].object);
+    fn_40ece0(ai_records[rec_idx].object);
+    fn_40ebd0(ai_records[rec_idx].object);
+}

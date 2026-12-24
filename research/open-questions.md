@@ -1013,3 +1013,21 @@ phrasing may not be the original's.)*
     from prebuilt `.lib` files with other options. Next: with the toolchain from
     reverse-engineering/msvc5.md, compile a small leaf function (a `winlib` one that appears in
     both games) with each candidate set and compare the bytes.
+
+63. **Why does the state 4 handler 0x409f60 resist a byte-exact reconstruction?**
+    The semantics are read straight off the bytes (this session): `init_world_mapper`
+    (object, 1, record.waypoint, 5, 3), then `ScanPath` from the car's own waypoint
+    (`vehicles +0x20`, not `mapper_waypoint`); if the ScanPath result is <= -1 the
+    brakes/throttle go to 0 and record.waypoint is restored. Otherwise, when the
+    target is slower (`vehicles[target] +0x74` < `vehicles[object] +0x74`) it brakes
+    at 50 and cuts the throttle; when the target is no slower it runs `ai_speed_control`
+    on the far point and brakes at 100 when the bearing from the car to the target's
+    3D position falls in 1800..2200 (target right behind). The best reconstruction is
+    7 of 120 instructions off: the game pushes the near point (`lea [esp+0x1c]; push`)
+    separately in each of the three branches and tail-merges them into the one
+    `ai_drive` call, but VC 5.0 either merges the three pushes into one (right
+    registers, wrong shape) or, with `ai_drive` written into each branch, reassigns
+    registers in the drive branch (it folds the `lea`+`mov` of the d3d lookup the game
+    keeps unfolded by reusing the address). Saved attempt: `.work/cop_ahead_attempt_v13.cpp`
+    (13/120 off, right shape). Next: a spelling that keeps the d3d address live across
+    the three position reads while still pushing `near` per branch.
