@@ -219,6 +219,10 @@ What ai_main.cpp taught (0x405960-0x4084a3):
 - An array index kept in a local (`int o = vehicles.data[object].d3d;`), not a pointer to the
   element, gives the game's order of loads (`yaw_rate_to` 0x406fd0).
 - `x = (8 - d) / 8; x = 1 - x * -0.5f;` keeps two multiplies; one expression folds them into one.
+- A global used twice, read into a local first (`int n = chunk_count;`): the first jump then skips
+  a compare it has already made (`chunk_after` 0x407660).
+- `if (a) { if (b) ...; else i++; } else i++;` is not the same as `if (a && b) ...; else i++;`: the
+  two `i++` become one again, but the registers differ (`ai_fsm_step` 0x403380).
 - A block that several places jump to after the function's normal `return`, is a `goto` to a label
   at the end (`backtrack_speed_trigger` 0x408080).
 

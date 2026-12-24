@@ -74,6 +74,7 @@ void ai_fsm_update()
 // FUNCTION: SPEL 0x403380
 void ai_fsm_step(int idx)
 {
+    int i = 0;
     if (idx < 3)
         sndfx_play_object_sample(ai_records[idx].object, 1);
     else if (ai_records[idx].state == 9)
@@ -81,11 +82,13 @@ void ai_fsm_step(int idx)
     else
         sndfx_play_object_sample(ai_records[idx].object, 1);
     FSMRule *rules = idx < 3 ? racer_rules : cop_rules;
-    int i = 0;
     while (i < 25) {
-        if (rules[i].from == ai_records[idx].state && rules[i].result == rules[i].test(idx)) {
-            ai_records[idx].state = rules[i].to;
-            i = 25;
+        if (rules[i].from == ai_records[idx].state) {
+            if (rules[i].result == rules[i].test(idx)) {
+                ai_records[idx].state = rules[i].to;
+                i = 25;
+            } else
+                i++;
         } else
             i++;
     }
