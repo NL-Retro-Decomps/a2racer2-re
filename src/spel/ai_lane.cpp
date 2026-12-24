@@ -257,12 +257,23 @@ void calc_lane_status(t_lane_info *p_lane_info, int object, int *oncoming)
     }
 }
 
+// The distance a car ahead in another lane must have before an AI moves there. The name is ours.
+inline float bh_f24(int p_behavior)
+{
+    return ai_behaviours.data[p_behavior].f24;
+}
+
+// The same for a car behind.
+inline float bh_f1c(int p_behavior)
+{
+    return ai_behaviours.data[p_behavior].f1c;
+}
+
 // A traffic car's lane choice (lane 0 is the fastest, lanes - 1 the slowest). In an illegal
 // lane it moves left when that lane allows; in the slowest lane it stays while that lane is
 // free or faster, else looks left; elsewhere it looks left when its own lane is blocked and
 // then right. A lane allows a move when nobody is close behind (f1c) and, with a car ahead,
-// that car is far enough (f24). The name is the game's own (its trace). A near miss: the
-// illegal-lane switch's first three cases differ in register choice only.
+// that car is far enough (f24). The name is the game's own (its trace).
 // FUNCTION: SPEL 0x404960
 int pick_lane(int object, int lanes, T_ARRAY<t_lane_info> *p_lane_info, int lane, int illegal)
 {
@@ -275,7 +286,7 @@ int pick_lane(int object, int lanes, T_ARRAY<t_lane_info> *p_lane_info, int lane
         switch (p_lane_info->data[lane - 1].m_front_status) {
         case 1:
             trace("Lane is faster.\n");
-            if (ai_behaviours.data[behaviour].f24 > p_lane_info->data[lane - 1].m_front_range)
+            if (p_lane_info->data[lane - 1].m_front_range < bh_f24(behaviour))
                 return lane;
         case 0:
             trace("Lane is free.\n");
@@ -286,11 +297,11 @@ int pick_lane(int object, int lanes, T_ARRAY<t_lane_info> *p_lane_info, int lane
             return lane;
         case 2:
             trace("Lane is slower.\n");
-            if (ai_behaviours.data[behaviour].f24 > p_lane_info->data[lane - 1].m_front_range)
+            if (p_lane_info->data[lane - 1].m_front_range < bh_f24(behaviour))
                 return lane;
             if (p_lane_info->data[lane - 1].m_rear_status == 0)
                 return lane - 1;
-            if (ai_behaviours.data[behaviour].f1c < (double)p_lane_info->data[lane - 1].m_rear_range)
+            if (p_lane_info->data[lane - 1].m_rear_range > bh_f1c(behaviour))
                 return lane - 1;
             return lane;
         case 3:
@@ -340,7 +351,7 @@ int pick_lane(int object, int lanes, T_ARRAY<t_lane_info> *p_lane_info, int lane
                     return lane;
                 if (p_lane_info->data[lane - 1].m_rear_status == 0)
                     return lane - 1;
-                if (ai_behaviours.data[behaviour].f1c < (double)p_lane_info->data[lane - 1].m_rear_range)
+                if (p_lane_info->data[lane - 1].m_rear_range > bh_f1c(behaviour))
                     return lane - 1;
                 return lane;
             case 3:
@@ -371,7 +382,7 @@ int pick_lane(int object, int lanes, T_ARRAY<t_lane_info> *p_lane_info, int lane
                     return lane;
                 if (p_lane_info->data[lane - 1].m_rear_status == 0)
                     return lane - 1;
-                if (ai_behaviours.data[behaviour].f1c < (double)p_lane_info->data[lane - 1].m_rear_range)
+                if (p_lane_info->data[lane - 1].m_rear_range > bh_f1c(behaviour))
                     return lane - 1;
                 return lane;
             case 3:
