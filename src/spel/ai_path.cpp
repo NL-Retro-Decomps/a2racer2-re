@@ -63,6 +63,33 @@ void ai_state_3(int rec_idx)
     ai_state_drive(rec_idx);
 }
 
+// State 2 (discoveries: cut in front of the player): ScanPath from the target's mapper, so
+// the racer steers into the path just ahead of the player; the time in the state counts in
+// +0x10, and a failed path brakes and keeps the old waypoint. The name is ours.
+// FUNCTION: SPEL 0x409e00
+void ai_state_cut_in(int rec_idx)
+{
+    int mapper = init_world_mapper(ai_records[rec_idx].target, 1, ai_records[rec_idx].waypoint, 5, 3);
+    if (mapper < 0)
+        fatal_error("Could not initialize the world mapper: Error value %d", mapper);
+    int wp = mapper_waypoint(mapper);
+    float pts[6];
+    int old_waypoint = ai_records[rec_idx].waypoint;
+    int result = ScanPath(rec_idx, mapper, 5, wp, &pts[0], &pts[3]);
+    ai_records[rec_idx].waypoint = result;
+    if (result > -1) {
+        ai_speed_control(rec_idx, &pts[3]);
+        ai_drive(rec_idx, &pts[0]);
+    } else {
+        ai_records[rec_idx].control.brake = 0;
+        ai_records[rec_idx].control.throttle = 0;
+        ai_records[rec_idx].waypoint = old_waypoint;
+        ai_drive(rec_idx, &pts[0]);
+    }
+    ai_records[rec_idx].timer += game_timer.get_dt();
+    release_mapper(mapper);
+}
+
 // State 9 (discoveries: finished racers and retired cops end here): engine off (coast); the
 // steering moves up at 75 a second, clamped at 100; throttle and brake cleared; then the
 // four per-frame updates the driving states call. The game's fmul with -75.0f followed by
