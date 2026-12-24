@@ -173,3 +173,32 @@ void ai_state_unstick(int rec_idx)
         }
     }
 }
+
+// State 11 (discoveries: far ahead of the player): drives the road but its speed is pinned
+// to 16.666 (60 km/h); the steering goes to the near point through CalculateStearing and
+// the gear through fn_40ff90. The name is ours.
+// FUNCTION: SPEL 0x40a290
+void ai_state_pinned(int rec_idx)
+{
+    int mapper = init_world_mapper(ai_records[rec_idx].object, 1, -1, 5, 3);
+    if (mapper < 0)
+        fatal_error("Could not initialize the world mapper with twp %d: Error value %d",
+                    ai_records[rec_idx].waypoint, mapper);
+    int wp = mapper_waypoint(mapper);
+    float near_pt[3], far_pt[3];
+    int old_waypoint = ai_records[rec_idx].waypoint;
+    int result = ScanPath(rec_idx, mapper, 5, wp, near_pt, far_pt);
+    ai_records[rec_idx].waypoint = result;
+    if (result > -1) {
+        CalculateStearing(rec_idx, near_pt);
+    } else {
+        ai_records[rec_idx].waypoint = old_waypoint;
+    }
+    fn_40ff90(rec_idx);
+    fn_410280(rec_idx);
+    fn_40ee80(ai_records[rec_idx].object);
+    fn_40ebd0(ai_records[rec_idx].object);
+    fn_40ece0(ai_records[rec_idx].object);
+    vehicles.data[ai_records[rec_idx].object].speed = 16.666f;
+    release_mapper(mapper);
+}

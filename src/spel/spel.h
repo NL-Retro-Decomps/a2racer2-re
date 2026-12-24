@@ -583,5 +583,9 @@ void ai_state_cut_in(int rec_idx);
 // is ours.
 // FUNCTION: SPEL 0x40a190
 void ai_state_unstick(int rec_idx);
+// State 11 handler: far ahead of the player, the speed pinned to 16.666 (discoveries, the
+// state table). The name is ours.
+// FUNCTION: SPEL 0x40a290
+void ai_state_pinned(int rec_idx);
 
 #endif
