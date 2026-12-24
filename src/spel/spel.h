@@ -547,5 +547,33 @@ extern int obstacle_list[12];
 inline float pos_x(int object) { return d3d_objects.data[vehicles.data[object].d3d].pos.x; }
 inline float pos_y(int object) { return d3d_objects.data[vehicles.data[object].d3d].pos.y; }
 inline float pos_z(int object) { return d3d_objects.data[vehicles.data[object].d3d].pos.z; }
+// The road-driving states' parts, defined in unplaced.cpp.
+// FUNCTION: SPEL 0x401230
+void CalculateStearing(int idx, const float *point);
+// FUNCTION: SPEL 0x4012c0
+void ai_speed_control(int idx, const float *point);
+// FUNCTION: SPEL 0x4013c0
+void ai_drive(int idx, const float *point);
+
+// The world mapper (discoveries, "ScanPath"): registers an object and returns its slot
+// (0..7), -1 or -2 on failure. The other arguments are not known yet; the third is the
+// waypoint the mapper starts from (-1 in the driving states). The name is ours.
+// FUNCTION: SPEL 0x40be70
+int init_world_mapper(int object, int p1, int waypoint, int p2, int p3);
+
+// The waypoint the mapper slot follows (what ScanPath starts from). The name is ours.
+// FUNCTION: SPEL 0x40bf70
+int mapper_waypoint(int mapper);
+
+// Clears a mapper slot. The name is ours.
+// FUNCTION: SPEL 0x40bf20
+void release_mapper(int mapper);
+
+// The depth-first path search (discoveries, "ScanPath": five waypoints deep, returning the
+// first waypoint of the path, near = the second and far = the fourth). The name is the
+// game's own (its error message "Illegal waypoint %d. Function ScanPath: %d"). The
+// definition is not written yet.
+// FUNCTION: SPEL 0x409670
+int ScanPath(int rec, int mapper, int depth, int waypoint, float *near_pt, float *far_pt);
 
 #endif
