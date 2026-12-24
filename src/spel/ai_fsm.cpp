@@ -138,15 +138,16 @@ int ai_start_chase(int object, int target)
         if (ai_records[i].object == -1)
             break;
     if (ai_records[i].object == -1) {
+        int cop = i;
         int n = 0;
-        for (int j = 3; j < 15; j++)
-            if (ai_records[j].target == target)
+        for (i = 3; i < 15; i++)
+            if (ai_records[i].target == target)
                 n++;
         if (n < max) {
-            ai_records[i].object = object;
-            ai_records[i].state = 3;
-            ai_records[i].target = target;
-            ai_records[i].control.car_type = player_car;
+            ai_records[cop].object = object;
+            ai_records[cop].state = 3;
+            ai_records[cop].target = target;
+            ai_records[cop].control.car_type = player_car;
             radio_pursuit(target);
             siren(object, 1);
             return 1;
