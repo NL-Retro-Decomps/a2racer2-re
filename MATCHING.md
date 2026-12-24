@@ -206,6 +206,22 @@ What ai_lane.cpp taught (0x404150-0x4058ff):
 - Locals are laid out in declaration order, and a chain `a = b = -1` stores `b` first: both
   matter for the stack offsets.
 
+What ai_main.cpp taught (0x405960-0x4084a3):
+
+- Small inline getters are everywhere, and the traces name some of them (`bh_top_speed(p_behavior)`,
+  `ai_chosen_speed(l_ai)`, `ai_max_speed_allowed`). A float that comes back from one is copied with
+  `fld`/`fstp`, a plain read with an integer `mov` (`ai_reset_triggers` 0x406bf0), and as an argument
+  it is loaded before the others (`ai_read_triggers` 0x407fc0).
+- An argument that is in a register for the first switch and is read from the stack again for a
+  later one: the later part is an inline function (`ai_trigger` 0x407ba0).
+- `D3DVECTOR wp = a.pos; D3DVECTOR d = wp - b;` copies the position to the stack first, as the game
+  does; `a.pos - b` reads it in place (`check_for_new_target_waypoint` 0x406e10).
+- An array index kept in a local (`int o = vehicles.data[object].d3d;`), not a pointer to the
+  element, gives the game's order of loads (`yaw_rate_to` 0x406fd0).
+- `x = (8 - d) / 8; x = 1 - x * -0.5f;` keeps two multiplies; one expression folds them into one.
+- A block that several places jump to after the function's normal `return`, is a `goto` to a label
+  at the end (`backtrack_speed_trigger` 0x408080).
+
 ## 6. Names, after the match, with their evidence
 
 A name is given when there is evidence for it: the game's own strings ("Function:

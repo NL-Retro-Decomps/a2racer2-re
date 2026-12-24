@@ -28,12 +28,66 @@ int slower_car_ahead(int waypoint, int object)
     return 0;
 }
 
+// States 0 and 1 (and state 3 through the wrapper below): drive the road - ScanPath from
+// the car's own waypoint, the speed toward the far point unless a slower car sits ahead on
+// the waypoint, the steering toward the near point (discoveries, the state table). The
+// name is ours.
+// FUNCTION: SPEL 0x409d10
+void ai_state_drive(int rec_idx)
+{
+    int mapper = init_world_mapper(ai_records[rec_idx].object, 1, -1, 5, 3);
+    if (mapper < 0)
+        fatal_error("Could not initialize the world mapper with twp %d: Error value %d",
+                    ai_records[rec_idx].waypoint, mapper);
+    int wp = mapper_waypoint(mapper);
+    float far_pt[3], near_pt[3];
+    ai_records[rec_idx].control.coast = 0;
+    int old_waypoint = ai_records[rec_idx].waypoint;
+    int result = ScanPath(rec_idx, mapper, 5, wp, near_pt, far_pt);
+    ai_records[rec_idx].waypoint = result;
+    if (result > -1) {
+        if (!slower_car_ahead(wp, ai_records[rec_idx].object))
+            ai_speed_control(rec_idx, far_pt);
+    } else {
+        ai_records[rec_idx].waypoint = old_waypoint;
+    }
+    ai_drive(rec_idx, near_pt);
+    release_mapper(mapper);
+}
+
 // State 3 runs the same handler as states 0 and 1, the drive-the-road state. The name is
 // ours.
 // FUNCTION: SPEL 0x409df0
 void ai_state_3(int rec_idx)
 {
     ai_state_drive(rec_idx);
+}
+
+// State 2 (discoveries: cut in front of the player): ScanPath from the target's mapper, so
+// the racer steers into the path just ahead of the player; the time in the state counts in
+// +0x10, and a failed path brakes and keeps the old waypoint. The name is ours.
+// FUNCTION: SPEL 0x409e00
+void ai_state_cut_in(int rec_idx)
+{
+    int mapper = init_world_mapper(ai_records[rec_idx].target, 1, ai_records[rec_idx].waypoint, 5, 3);
+    if (mapper < 0)
+        fatal_error("Could not initialize the world mapper: Error value %d", mapper);
+    int wp = mapper_waypoint(mapper);
+    float pts[6];
+    int old_waypoint = ai_records[rec_idx].waypoint;
+    int result = ScanPath(rec_idx, mapper, 5, wp, &pts[0], &pts[3]);
+    ai_records[rec_idx].waypoint = result;
+    if (result > -1) {
+        ai_speed_control(rec_idx, &pts[3]);
+        ai_drive(rec_idx, &pts[0]);
+    } else {
+        ai_records[rec_idx].control.brake = 0;
+        ai_records[rec_idx].control.throttle = 0;
+        ai_records[rec_idx].waypoint = old_waypoint;
+        ai_drive(rec_idx, &pts[0]);
+    }
+    ai_records[rec_idx].timer += game_timer.get_dt();
+    release_mapper(mapper);
 }
 
 // State 9 (discoveries: finished racers and retired cops end here): engine off (coast); the
@@ -88,4 +142,126 @@ int waypoint_lane(int object, int waypoint)
     if (b >= 0x400 && b <= 0xc00)
         return -1;
     return 1;
+}
+
+// State 10 (discoveries: unstick): while the car has spent less than 2 s on its chunk the
+// reversing timer counts and the state ends after a second at state 0 (racer) or 3 (cop);
+// at 2 s on one chunk it sets the speed to -15 (reverse), eases the steering to 0 and
+// restarts the chunk's clock. The name is ours.
+// FUNCTION: SPEL 0x40a190
+void ai_state_unstick(int rec_idx)
+{
+    if (ai_records[rec_idx].chunk_time >= 2.0f) {
+        ai_records[rec_idx].control.steer = 0;
+        vehicles.data[ai_records[rec_idx].object].speed = -15.0f;
+        ai_records[rec_idx].chunk_time = 0;
+        ai_records[rec_idx].reverse_timer = 0;
+        fn_40ee80(ai_records[rec_idx].object);
+        fn_40ece0(ai_records[rec_idx].object);
+        fn_40ebd0(ai_records[rec_idx].object);
+    } else {
+        ai_records[rec_idx].reverse_timer += game_timer.get_dt();
+        fn_40ebd0(ai_records[rec_idx].object);
+        fn_40ece0(ai_records[rec_idx].object);
+        fn_40ee80(ai_records[rec_idx].object);
+        if (ai_records[rec_idx].reverse_timer > 1.0f) {
+            if (rec_idx < 3)
+                ai_records[rec_idx].state = 0;
+            else
+                ai_records[rec_idx].state = 3;
+            ai_records[rec_idx].reverse_timer = 0;
+        }
+    }
+}
+
+// State 11 (discoveries: far ahead of the player): drives the road but its speed is pinned
+// to 16.666 (60 km/h); the steering goes to the near point through CalculateStearing and
+// the gear through fn_40ff90. The name is ours.
+// FUNCTION: SPEL 0x40a290
+void ai_state_pinned(int rec_idx)
+{
+    int mapper = init_world_mapper(ai_records[rec_idx].object, 1, -1, 5, 3);
+    if (mapper < 0)
+        fatal_error("Could not initialize the world mapper with twp %d: Error value %d",
+                    ai_records[rec_idx].waypoint, mapper);
+    int wp = mapper_waypoint(mapper);
+    float near_pt[3], far_pt[3];
+    int old_waypoint = ai_records[rec_idx].waypoint;
+    int result = ScanPath(rec_idx, mapper, 5, wp, near_pt, far_pt);
+    ai_records[rec_idx].waypoint = result;
+    if (result > -1) {
+        CalculateStearing(rec_idx, near_pt);
+    } else {
+        ai_records[rec_idx].waypoint = old_waypoint;
+    }
+    fn_40ff90(rec_idx);
+    fn_410280(rec_idx);
+    fn_40ee80(ai_records[rec_idx].object);
+    fn_40ebd0(ai_records[rec_idx].object);
+    fn_40ece0(ai_records[rec_idx].object);
+    vehicles.data[ai_records[rec_idx].object].speed = 16.666f;
+    release_mapper(mapper);
+}
+
+// State 5 ("caught", discoveries: the arrest): the siren goes off and the timer is cleared.
+// When the target is the player the arrest sequence (game mode 8) starts, but only while
+// racing (mode 0). Otherwise the target must be one of the three racers (records 0-2): its
+// record goes to state 7, and every other record (the cops, 3-14) that targets the same car
+// goes to state 6. A target that is no racer is the "illegal racer" fatal error. The name is
+// ours.
+// FUNCTION: SPEL 0x40a390
+void ai_state_caught(int rec_idx)
+{
+    int found = -1;
+    int i;
+    ai_records[rec_idx].timer = 0;
+    siren(ai_records[rec_idx].object, 0);
+    if (ai_records[rec_idx].target == player_object) {
+        if (game_mode == 0)
+            set_game_mode(8);
+    } else {
+        for (i = 0; i < 3; i++)
+            if (ai_records[i].object == ai_records[rec_idx].target)
+                found = i;
+        if (found == -1)
+            fatal_error("An illegal racer was arrested in %s %d", __FILE__, 1089);
+        ai_records[found].state = 7;
+    }
+    for (i = 3; i < 15; i++)
+        if (ai_records[i].target == ai_records[rec_idx].target)
+            ai_records[i].state = 6;
+    fn_40ee80(ai_records[rec_idx].object);
+    fn_40ece0(ai_records[rec_idx].object);
+    fn_40ebd0(ai_records[rec_idx].object);
+}
+
+// State 6: stand still. The car's forward speed, its lateral velocity and its yaw rate are
+// zeroed and the three per-frame updates run. (Discoveries: states 6 and 7 are the
+// standstill states; state 5 sends the chasing cops here when the racer is caught.)
+// The name is ours.
+// FUNCTION: SPEL 0x40a480
+void ai_state_6(int rec_idx)
+{
+    vehicles.data[ai_records[rec_idx].object].speed = 0;
+    vehicles.data[ai_records[rec_idx].object].lateral = 0;
+    vehicles.data[ai_records[rec_idx].object].yaw_rate = 0;
+    fn_40ee80(ai_records[rec_idx].object);
+    fn_40ece0(ai_records[rec_idx].object);
+    fn_40ebd0(ai_records[rec_idx].object);
+}
+
+// State 7: stand still, like state 6, but the arrested racer's throttle and brake are
+// released (zeroed) on top of the zeroed velocities. (Discoveries: states 6 and 7 are the
+// standstill states; state 5 sends the arrested racer's record here.) The name is ours.
+// FUNCTION: SPEL 0x40a610
+void ai_state_7(int rec_idx)
+{
+    ai_records[rec_idx].control.throttle = 0;
+    ai_records[rec_idx].control.brake = 0;
+    vehicles.data[ai_records[rec_idx].object].speed = 0;
+    vehicles.data[ai_records[rec_idx].object].lateral = 0;
+    vehicles.data[ai_records[rec_idx].object].yaw_rate = 0;
+    fn_40ee80(ai_records[rec_idx].object);
+    fn_40ece0(ai_records[rec_idx].object);
+    fn_40ebd0(ai_records[rec_idx].object);
 }

@@ -81,9 +81,14 @@ struct RacerSlot {
 // GLOBAL: SPEL 0x485b20
 extern RacerSlot racer_slots[3];
 
-// The AI instance records, 108 bytes each (discoveries "The AI instance records").
-struct AIInstance {
-    char pad00[0x14];
+// The AI instance records, 108 bytes each (discoveries "The AI instance records"): "AI_States"
+// of type "t_ai_state", by its T_ARRAY's strings.
+struct t_ai_state {
+    int waypoint;            // +0x00 the waypoint it drives from (W0)
+    int next_waypoint;       // +0x04 the one it drives to (W1)
+    int state;               // +0x08 "ai_state" (0x408074): 1 after a stop trigger
+    int f0c;                 // +0x0c 0 after a lane switch
+    char pad10[4];
     int lane;                // +0x14 the lane it drives in (cop_pursuit moves it down by one)
     float max_speed;         // +0x18 ai_max_speed_allowed
     float chosen_speed;      // +0x1c ai_chosen_speed
@@ -92,28 +97,29 @@ struct AIInstance {
     char pad28[4];
     int f2c;                 // +0x2c 0: "No collision" (the ADAC handler's log)
     float f30;               // +0x30 how long f2c has been 1; cleared after 0.5 s
-    char pad34[0x10];
+    char pad34[8];
+    int lanes;               // +0x3c the road's lanes by the last sign, 1..4 ("2-baans")
+    char pad40[4];
     int cop;                 // +0x44 a police car's index into cop_states
     char pad48[4];
     int sample_loop;         // +0x4c passed to sndfx_play_object_sample
-    char pad50[0x10];
+    char pad50[0xc];
+    float skill;             // +0x5c times the top speed, about 0.9 to 1.1 (0x406ae5)
     int progress;            // +0x60 chunks travelled
-    char pad64[8];
-};
-
-struct AIInstanceArray {
-    AIInstance *data;
+    int chunk;               // +0x64 the chunk it was on in the last frame
+    char pad68[4];
 };
 
 // GLOBAL: SPEL 0x4a5b40
-extern AIInstanceArray ai_instances;
+extern T_ARRAY<t_ai_state> ai_instances;
 
 // "AI Behaviors[16]", 44 bytes each, built by init_ai_states 0x405bc0 (discoveries "The
 // behaviour table, by emulation").
-struct AIBehaviour {
-    char pad00[8];
+struct t_ai_behavior {
+    int look_ahead;          // +0x00 the target waypoint is this many further on
+    float range;             // +0x04 the arrival test's factor (0x406e10)
     float brake_speed;       // +0x08 bh_brake_speed
-    char pad0c[4];
+    float turn;              // +0x0c the yaw rate's gain (0x406fd0)
     float acceleration;      // +0x10
     float preferred_speed;   // +0x14 bh_preferred_speed
     float deceleration;      // +0x18
@@ -123,12 +129,8 @@ struct AIBehaviour {
     char pad28[4];
 };
 
-struct AIBehaviourArray {
-    AIBehaviour *data;
-};
-
 // GLOBAL: SPEL 0x4a5b88
-extern AIBehaviourArray ai_behaviours;
+extern T_ARRAY<t_ai_behavior> ai_behaviours;
 
 // The rubber band's parameters by difficulty and stage, the row repeated for each of the
 // three racers (port/src/ai_car.c RUBBER).
@@ -273,9 +275,49 @@ int is_ai_object(int object);
 // FUNCTION: SPEL 0x403380
 void ai_fsm_step(int idx);
 
+// Direct3D's vector with the DirectX 5 SDK's D3D_OVERLOADS helpers (D3DTYPES.H, D3DVEC.INL),
+// written out here because VC 5.0 ships the DirectX 3 headers, which have no overloads. Only
+// the members the matched code uses. LIKELY the game's: Magnitude(a - b), with operator-
+// building its result through the three-float constructor, gives find_obstacle's (0x404600)
+// code where plain float arithmetic does not.
+struct D3DVECTOR {
+    float x, y, z;
+    D3DVECTOR() {}
+    // FUNCTION: SPEL 0x407590
+    D3DVECTOR(float _x, float _y, float _z)
+    {
+        x = _x;
+        y = _y;
+        z = _z;
+    }
+};
+
+inline D3DVECTOR operator-(const D3DVECTOR &v1, const D3DVECTOR &v2)
+{
+    return D3DVECTOR(v1.x - v2.x, v1.y - v2.y, v1.z - v2.z);
+}
+
+inline D3DVECTOR operator/(const D3DVECTOR &v, const float s)
+{
+    return D3DVECTOR(v.x / s, v.y / s, v.z / s);
+}
+
+// FUNCTION: SPEL 0x4075b0
+inline float SquareMagnitude(const D3DVECTOR &v)
+{
+    return v.x * v.x + v.y * v.y + v.z * v.z;
+}
+
+inline float Magnitude(const D3DVECTOR &v)
+{
+    return (float)sqrt(SquareMagnitude(v));
+}
+
 // A runtime waypoint, 80 bytes (discoveries "the runtime waypoint"): its .dmp links.
 struct Waypoint {
-    char pad00[0x14];
+    char pad00[4];
+    int trigger;             // +0x04 a trigger, like the chunk's (0x40803f)
+    D3DVECTOR pos;           // +0x08
     int next;                // +0x14 L0: the same lane, next chunk
     int lane_up;             // +0x18 L2: lane + 1
     int lane_down;           // +0x1c L1: lane - 1
@@ -336,12 +378,14 @@ struct Vehicle {
     int waypoint;            // +0x20 its waypoint this frame (port/src/racers.c)
     char pad24[4];
     int side;                // +0x28 its carriageway, 1 or 0 (RESET_COP, discoveries)
-    char pad2c[0xc];
+    int visible;             // +0x2c "Car is invisible" (0x407802)
+    char pad30[4];
+    int on;                  // +0x34 "Car is off" (0x4077cc)
     int f38;                 // +0x38 set again 0.5 s after AIInstance f2c (cop_pursuit)
     int f3c;                 // +0x3c 1 sets AIInstance f2c (cop_pursuit)
     char pad40[0x2c];
     float lateral;           // +0x6c sideways velocity (the cop rules: |v_fwd| + |v_lat|)
-    char pad70[4];
+    float f70;               // +0x70 vertical velocity
     float speed;             // +0x74 forward velocity
     char pad78[4];
     float yaw_rate;          // +0x7c
@@ -357,35 +401,9 @@ struct VehicleArray {
 // GLOBAL: SPEL 0x4e48e0
 extern VehicleArray vehicles;
 
-// Direct3D's vector with the DirectX 5 SDK's D3D_OVERLOADS helpers (D3DTYPES.H, D3DVEC.INL),
-// written out here because VC 5.0 ships the DirectX 3 headers, which have no overloads. Only
-// the members the matched code uses. LIKELY the game's: Magnitude(a - b), with operator-
-// building its result through the three-float constructor, gives find_obstacle's (0x404600)
-// code where plain float arithmetic does not.
-struct D3DVECTOR {
-    float x, y, z;
-    D3DVECTOR() {}
-    D3DVECTOR(float _x, float _y, float _z)
-    {
-        x = _x;
-        y = _y;
-        z = _z;
-    }
-};
-
-inline D3DVECTOR operator-(const D3DVECTOR &v1, const D3DVECTOR &v2)
+inline D3DVECTOR Normalize(const D3DVECTOR &v)
 {
-    return D3DVECTOR(v1.x - v2.x, v1.y - v2.y, v1.z - v2.z);
-}
-
-inline float SquareMagnitude(const D3DVECTOR &v)
-{
-    return v.x * v.x + v.y * v.y + v.z * v.z;
-}
-
-inline float Magnitude(const D3DVECTOR &v)
-{
-    return (float)sqrt(SquareMagnitude(v));
+    return v / Magnitude(v);
 }
 
 // Row 2 of a 4x4 matrix (+0x20), returned by value: the forward vector of C3dObject::matrix.
@@ -512,6 +530,28 @@ void fn_40ece0(int object);
 // FUNCTION: SPEL 0x40ee80
 void fn_40ee80(int object);
 
+// The chunks of the road.
+// GLOBAL: SPEL 0x4e5d30
+extern int chunk_count;
+
+// Reads a trigger for an AI: its speed or its lanes (discoveries "the AI trigger routine
+// 0x407ba0"). The name is ours.
+// FUNCTION: SPEL 0x407ba0
+void ai_trigger(int ai, int side, int trigger);
+
+// 0: a stop trigger stops the traffic (0x407c15). The name is ours.
+// GLOBAL: SPEL 0x48c484
+extern int ignore_stop;
+
+// Chosen for the search's direction in BACKTRACK_SPEED_TRIGGER (0x4080e6): LIKELY the stage is
+// driven the other way.
+// GLOBAL: SPEL 0x4d9ac4
+extern int reversed;
+
+// "FRAME: %06d."
+// GLOBAL: SPEL 0x4d9ab8
+extern int frame;
+
 // The bearing of a point from an object, 0..4096 (0 = dead ahead, 2048 = behind). The x
 // distance is kept 0.1 away from 0 so the division cannot blow up. The name is ours
 // (port/src/ai_car.c a2_ai_bearing).
@@ -547,5 +587,60 @@ extern int obstacle_list[12];
 inline float pos_x(int object) { return d3d_objects.data[vehicles.data[object].d3d].pos.x; }
 inline float pos_y(int object) { return d3d_objects.data[vehicles.data[object].d3d].pos.y; }
 inline float pos_z(int object) { return d3d_objects.data[vehicles.data[object].d3d].pos.z; }
+// The road-driving states' parts, defined in unplaced.cpp.
+// FUNCTION: SPEL 0x401230
+void CalculateStearing(int idx, const float *point);
+// FUNCTION: SPEL 0x4012c0
+void ai_speed_control(int idx, const float *point);
+// FUNCTION: SPEL 0x4013c0
+void ai_drive(int idx, const float *point);
+
+// The world mapper (discoveries, "ScanPath"): registers an object and returns its slot
+// (0..7), -1 or -2 on failure. The other arguments are not known yet; the third is the
+// waypoint the mapper starts from (-1 in the driving states). The name is ours.
+// FUNCTION: SPEL 0x40be70
+int init_world_mapper(int object, int p1, int waypoint, int p2, int p3);
+
+// The waypoint the mapper slot follows (what ScanPath starts from). The name is ours.
+// FUNCTION: SPEL 0x40bf70
+int mapper_waypoint(int mapper);
+
+// Clears a mapper slot. The name is ours.
+// FUNCTION: SPEL 0x40bf20
+void release_mapper(int mapper);
+
+// The depth-first path search (discoveries, "ScanPath": five waypoints deep, returning the
+// first waypoint of the path, near = the second and far = the fourth). The name is the
+// game's own (its error message "Illegal waypoint %d. Function ScanPath: %d"). The
+// definition is not written yet.
+// FUNCTION: SPEL 0x409670
+int ScanPath(int rec, int mapper, int depth, int waypoint, float *near_pt, float *far_pt);
+// State 2 handler: cut in front of the player (discoveries, the state table). The name is
+// ours.
+// FUNCTION: SPEL 0x409e00
+void ai_state_cut_in(int rec_idx);
+// State 10 handler: unstick, reverse for a second (discoveries, the state table). The name
+// is ours.
+// FUNCTION: SPEL 0x40a190
+void ai_state_unstick(int rec_idx);
+// State 11 handler: far ahead of the player, the speed pinned to 16.666 (discoveries, the
+// state table). The name is ours.
+// FUNCTION: SPEL 0x40a290
+void ai_state_pinned(int rec_idx);
+
+// State 5 handler: the arrested car ("caught", discoveries, the state table). The name is
+// ours.
+// FUNCTION: SPEL 0x40a390
+void ai_state_caught(int rec_idx);
+
+// State 6 handler: stand still, the velocities zeroed (discoveries, the state table).
+// The name is ours.
+// FUNCTION: SPEL 0x40a480
+void ai_state_6(int rec_idx);
+
+// State 7 handler: stand still, the velocities and the throttle/brake zeroed (discoveries,
+// the state table). The name is ours.
+// FUNCTION: SPEL 0x40a610
+void ai_state_7(int rec_idx);
 
 #endif
