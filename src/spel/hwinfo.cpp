@@ -1,0 +1,139 @@
+// Hwinfo.cpp: the drives, display cards and screen modes; and the state of a key. The file is named by
+// its __FILE__; the functions' names are ours.
+#include <string.h>
+#include "com.h"
+
+#pragma auto_inline(off)
+
+struct Drive {
+    int letter;
+    int kind;                // +0x04 3 is a CD-ROM drive by the message in find_cdrom
+};
+// GLOBAL: SPEL 0x4f0024
+extern int drives_listed;
+// GLOBAL: SPEL 0x4effd4
+extern int drive_count;
+// GLOBAL: SPEL 0x4effd0
+extern Drive *drives;
+
+// FUNCTION: SPEL 0x46cb50
+int find_cdrom()
+{
+    if (!drives_listed)
+        fatal_error(" s(%d) : error attempting to find cdrom before drive list was made\n", "C:\\work\\winlib\\Hwinfo.cpp", 40);
+    for (int i = 0; i < drive_count; i++)
+        if (drives[i].kind == 3)
+            return i + 'A';
+    return -1;
+}
+
+struct DisplayCard {
+    GUID_ id;                // +0x00
+    char description[100];   // +0x10
+    char name[100];          // +0x74
+};
+// GLOBAL: SPEL 0x4f0000
+extern DisplayCard *display_cards;
+// GLOBAL: SPEL 0x4a0ed0
+extern int last_display_card;
+// FUNCTION: SPEL 0x46cfb0
+int next_display_card();
+
+// FUNCTION: SPEL 0x46cfd0
+void add_display_card(const GUID_ *id, const char *description, const char *name)
+{
+    int i = next_display_card();
+    if (i == -1)
+        fatal_error("%s[%d] : Unable to allocate new DD-driver info struct\n", "C:\\work\\winlib\\Hwinfo.cpp", 260);
+    if (id)
+        display_cards[i].id = *id;
+    strcpy(display_cards[i].description, description);
+    strcpy(display_cards[i].name, name);
+    last_display_card = i;
+}
+
+struct DisplayMode {
+    int width;
+    int height;
+    int bpp;
+    int lores;
+    int available;
+};
+// GLOBAL: SPEL 0x49e748
+extern DisplayMode display_modes[18];
+// FUNCTION: SPEL 0x46cf10
+int find_display_mode(int width, int height, int bpp);
+struct ModeDescription {
+    unsigned long size, flags;
+    int height;              // +0x08
+    int width;               // +0x0c
+    char pad10[0x44];
+    int bpp;                 // +0x54
+};
+
+// FUNCTION: SPEL 0x46d3a0
+int __stdcall found_mode(ModeDescription *d, void *context)
+{
+    int width = d->width;
+    int height = d->height;
+    int bpp = d->bpp;
+    trace("mode %d,%d,%d\n", width, height, bpp);
+    int i = find_display_mode(width, height, bpp);
+    if (i == -1)
+        return 1;
+    display_modes[i].available = 1;
+    return 1;
+}
+
+// FUNCTION: SPEL 0x4650c0
+const char *dd_error(long result);
+// GLOBAL: SPEL 0x4eabbc
+extern IDirectDraw_ *display_draw;
+
+// FUNCTION: SPEL 0x46d3f0
+int list_modes()
+{
+    trace("getting screen mode info\n");
+    long result = display_draw->EnumDisplayModes(0, 0, 0, found_mode);
+    if (result)
+        fatal_error(" %s(%d) : could not get mode information (%s)\n", "C:\\work\\winlib\\Hwinfo.cpp", 435, dd_error(result));
+    trace("done getting screen mode info\n");
+    return 0;
+}
+
+extern "C" __declspec(dllimport) short __stdcall GetKeyState(int key);
+// FUNCTION: SPEL 0x46efc0
+int is_key_in_tables(int key);
+
+// FUNCTION: SPEL 0x466910
+int is_key_down(int key)
+{
+    if (key & 0x100) {
+        if (GetKeyState(16) < 0)
+            return GetKeyState(key) < 0 ? -1 : 0;
+    } else {
+        if (GetKeyState(16) >= 0)
+            return GetKeyState(key) < 0 ? -1 : 0;
+    }
+    return 0;
+}
+
+// FUNCTION: SPEL 0x466960
+int key_is_pressed(int key, int device)
+{
+    if (device < 0 || device > 3)
+        fatal_error("(keyispressed) illegal device requested (%d)", device);
+    if (device & 2)
+        if (is_key_in_tables(key))
+            return -1;
+    if (device & 1) {
+        if (key & 0x100) {
+            if (GetKeyState(16) < 0 && GetKeyState(key) < 0)
+                return -1;
+        } else {
+            if (GetKeyState(16) >= 0 && GetKeyState(key) < 0)
+                return -1;
+        }
+    }
+    return 0;
+}

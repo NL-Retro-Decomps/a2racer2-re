@@ -393,7 +393,8 @@ struct Vehicle {
     int f04;                 // +0x04 not 0: its waypoint is looked for on both carriageways
     int d3d;                 // +0x08 index into d3d_objects
     int ai;                  // +0x0c index into ai_instances
-    char pad10[8];
+    int f10;                 // +0x10 the state of a static object (0x428d30)
+    int sample;              // +0x14 the sample it plays, 0 for none
     int chunk;               // +0x18 the road chunk it is on
     int prev_chunk;          // +0x1c the chunk before the last move (0x442020)
     int waypoint;            // +0x20 its waypoint this frame (port/src/racers.c)
@@ -435,7 +436,9 @@ D3DVECTOR matrix_row2(const float *m);
 // names the type, discoveries "CARS.DAT A[29]"). 153 is not a multiple of 4: packed.
 #pragma pack(push, 1)
 struct C3dObject {
-    char pad00[0x10];
+    char pad00[8];
+    int f08;                 // +0x08
+    char pad0c[4];
     float matrix[16];        // +0x10 its orientation; row 2 (+0x30) is the forward vector
     D3DVECTOR pos;           // +0x50
     char pad5c[0x1c];
@@ -504,7 +507,7 @@ int handle_basic_ai(int object);
 
 // sndfx_play_object_sample(obj, loop), named by the trace line before its calls.
 // FUNCTION: SPEL 0x428bc0
-void sndfx_play_object_sample(int object, int loop);
+int sndfx_play_object_sample(int object, int loop);
 
 // Slot 15's GetTickCount flasher (discoveries: 0x40c860 and 0x40c4a0).
 // FUNCTION: SPEL 0x40c4a0

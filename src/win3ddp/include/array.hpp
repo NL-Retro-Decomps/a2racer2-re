@@ -151,7 +151,7 @@ public:
         if (i < 0 || i >= count)
 #line 67
             fatal_error(" %s(%d) : T_ARRAY::get_used : illegal index %d, array %s[%d] of type %s\n", ARRAY_FILE, __LINE__, i, name, count, type);
-        return used[i] == 1;
+        return (unsigned char)used[i];
     }
     void free(int i)
     {

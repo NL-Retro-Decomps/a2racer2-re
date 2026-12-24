@@ -13,7 +13,12 @@ class String {
 public:
     String();
     String(const char *s);
+#ifdef STRING_IN_CLASS
+    // As the classes that hold one see it: their destructors call clear themselves (0x43a610).
+    ~String() { clear(); }
+#else
     ~String();
+#endif
     void clear();
     String &operator=(const char *s);
     String &operator=(String &s);

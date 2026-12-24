@@ -9,9 +9,9 @@ void sequence_none();
 // FUNCTION: SPEL 0x4157e0
 void sequence_5_tick();
 // FUNCTION: SPEL 0x431bf0
-void menu_anim_lores();
+int menu_anim_lores();
 // FUNCTION: SPEL 0x431ce0
-void menu_anim_hires();
+int menu_anim_hires();
 // FUNCTION: SPEL 0x4670f0
 void stop_sample(int sample);
 // Discoveries, "0x4d9a70 is the lores flag".
