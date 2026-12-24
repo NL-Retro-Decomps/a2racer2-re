@@ -1,7 +1,32 @@
 // ai_path.cpp: the new AI model's state handlers and the waypoint lane test (discoveries:
-// ai_path.cpp also holds ScanPath 0x409670 and the obstacle checks, not written here yet).
+// ai_path.cpp also holds ScanPath 0x409670, not written here yet).
 // The file is named by its asserts' __FILE__.
 #include "spel.h"
+
+// Is there a car slower than this one on the waypoint and ahead of it (bearing outside
+// 1024..3072)? The obstacle's own car is skipped. Used by the driving state to hold the
+// speed back instead of running to the far point. The name is ours.
+// FUNCTION: SPEL 0x409c10
+int slower_car_ahead(int waypoint, int object)
+{
+    int n = waypoint_obstacles(waypoint, obstacle_list);
+    if (n <= 0)
+        return 0;
+    for (int i = 0; i < n; i++) {
+        int obj = obstacle_list[i];
+        if (obj == object)
+            continue;
+        float pt[3];
+        pt[0] = pos_x(obj);
+        pt[2] = pos_z(obj);
+        int b = bearing(object, pt);
+        if (b < 0x400 || b > 0xc00) {
+            if (vehicles.data[object].speed > vehicles.data[obstacle_list[i]].speed)
+                return 1;
+        }
+    }
+    return 0;
+}
 
 // State 3 runs the same handler as states 0 and 1, the drive-the-road state. The name is
 // ours.

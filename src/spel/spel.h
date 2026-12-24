@@ -532,4 +532,20 @@ void ai_state_drive(int rec_idx);
 // FUNCTION: SPEL 0x409ed0
 void ai_state_9(int rec_idx);
 
+// Copies the waypoint's obstacle list to out (ending it with -1) and returns its count.
+// The name is ours.
+// FUNCTION: SPEL 0x40c3a0
+int waypoint_obstacles(int waypoint, int *out);
+
+// The obstacle list 0x409c10 copies a waypoint's list to (discoveries, the runtime scan);
+// 12 ints end where the mapper table starts at 0x4a5c08. The name and the size are ours.
+// GLOBAL: SPEL 0x4a5bd8
+extern int obstacle_list[12];
+
+// The position parts of an object's d3d object; each call reads vehicles[object].d3d
+// again, as the game's code does. The names are ours.
+inline float pos_x(int object) { return d3d_objects.data[vehicles.data[object].d3d].pos.x; }
+inline float pos_y(int object) { return d3d_objects.data[vehicles.data[object].d3d].pos.y; }
+inline float pos_z(int object) { return d3d_objects.data[vehicles.data[object].d3d].pos.z; }
+
 #endif
