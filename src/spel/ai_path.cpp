@@ -28,6 +28,33 @@ int slower_car_ahead(int waypoint, int object)
     return 0;
 }
 
+// States 0 and 1 (and state 3 through the wrapper below): drive the road - ScanPath from
+// the car's own waypoint, the speed toward the far point unless a slower car sits ahead on
+// the waypoint, the steering toward the near point (discoveries, the state table). The
+// name is ours.
+// FUNCTION: SPEL 0x409d10
+void ai_state_drive(int rec_idx)
+{
+    int mapper = init_world_mapper(ai_records[rec_idx].object, 1, -1, 5, 3);
+    if (mapper < 0)
+        fatal_error("Could not initialize the world mapper with twp %d: Error value %d",
+                    ai_records[rec_idx].waypoint, mapper);
+    int wp = mapper_waypoint(mapper);
+    float far_pt[3], near_pt[3];
+    ai_records[rec_idx].control.coast = 0;
+    int old_waypoint = ai_records[rec_idx].waypoint;
+    int result = ScanPath(rec_idx, mapper, 5, wp, near_pt, far_pt);
+    ai_records[rec_idx].waypoint = result;
+    if (result > -1) {
+        if (!slower_car_ahead(wp, ai_records[rec_idx].object))
+            ai_speed_control(rec_idx, far_pt);
+    } else {
+        ai_records[rec_idx].waypoint = old_waypoint;
+    }
+    ai_drive(rec_idx, near_pt);
+    release_mapper(mapper);
+}
+
 // State 3 runs the same handler as states 0 and 1, the drive-the-road state. The name is
 // ours.
 // FUNCTION: SPEL 0x409df0
