@@ -13,6 +13,9 @@
 void trace(const char *fmt, ...);
 void fatal_error(const char *fmt, ...);
 
+// Packed: 70 bytes, by the members behind one (0x444550: +0x04 and +0x4a; 0x4478f0: +0xd4 and
+// +0x11a).
+#pragma pack(push, 1)
 template <class T> class T_ARRAY {
 public:
     T *data;                 // +0x00
@@ -36,6 +39,13 @@ public:
         trace("T_ARRAY : init  %-16.16s %-16.16s[%d] (no alloc)\n", type, name, count);
         used = 0;
         state = 0;
+    }
+    T_ARRAY(const char *n, const char *t, int size)
+    {
+        state = 0;
+        strncpy(name, n, 25);
+        strncpy(type, t, 25);
+        init(size);
     }
     ~T_ARRAY()
     {
@@ -101,6 +111,24 @@ public:
         for (i = 0; i < n; i++)
             used[i] = 0;
     }
+    // The same, with every element in use. Inline in the game (0x441ab0); the name is ours.
+    void init_used(int n)
+    {
+        int i;
+        if (state)
+            free_all();
+        if (n < 0)
+            fatal_error(" %s(%d) : T_ARRAY(construction) illegal array size %s %s[0..%d]\n", __FILE__, __LINE__, type, name, n);
+        data = new T[n];
+        count = n;
+        last = 0;
+        used = new char[n];
+        trace("T_ARRAY : alloc %-16.16s %-16.16s[%d] ok\n", type, name, count);
+        state = 1;
+        for (i = 0; i < n; i++)
+            used[i] = 1;
+    }
 };
+#pragma pack(pop)
 
 #endif

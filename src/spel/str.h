@@ -1,0 +1,36 @@
+// str.h: the 3D library's string, "c:\visual~1\dplib\str.h" by the __FILE__ of its check. The
+// names of the class and its members are ours.
+#ifndef STR_H
+#define STR_H
+
+void fatal_error(const char *fmt, ...);
+
+// " %s(%d) : string is not initialised\n", one copy for the whole program.
+// GLOBAL: SPEL 0x48aa3c
+extern const char string_not_initialised[];
+
+class String {
+public:
+    String();
+    String(const char *s);
+    ~String();
+    void clear();
+    String &operator=(const char *s);
+    String &operator=(String &s);
+    char operator[](int i);
+    String &operator+=(String &s);
+    String &operator+=(const char *s);
+
+    char *get()
+    {
+#line 28 "c:\\visual~1\\dplib\\str.h"
+        if (!state) fatal_error(string_not_initialised, __FILE__, __LINE__);
+        return data;
+    }
+
+    char *data;              // +0x00
+    int state;               // +0x04 0 empty, 1 allocated
+    int size;                // +0x08 with the NUL
+};
+
+#endif

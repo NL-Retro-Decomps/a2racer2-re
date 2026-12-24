@@ -176,15 +176,30 @@ extern T_ARRAY<t_cop> cop_states;
 
 // The engine's runtime road chunk, 388 bytes (discoveries, the trigger dispatcher).
 struct Chunk {
-    char pad00[0xe4];
+    char pad00[0x20];
+    int f20;                 // +0x20
+    float pos[3];            // +0x24
+    char pad30[0xb0];
+    int fe0;                 // +0xe0
     int n_waypoints[2];      // +0xe4 waypoints on each carriageway
     int trigger[2];          // +0xec the .pmp trigger slots
     char padf4[0x30];
     int waypoints[2][12];    // +0x124 their numbers
+
+    Chunk();
+    ~Chunk();
 };
 
+// g_chunks, a T_ARRAY<c_chunk> by the strings of its constructor (0x4427d0).
 struct ChunkArray {
     Chunk *data;
+    int count;               // +0x04
+    int last;                // +0x08
+    int state;               // +0x0c
+    char *used;              // +0x10 one flag per chunk
+
+    // FUNCTION: SPEL 0x4437d0
+    void init(int n);
 };
 
 // GLOBAL: SPEL 0x4e65e0
@@ -328,10 +343,15 @@ struct Waypoint {
     // (max %d)"). The name is ours.
     // FUNCTION: SPEL 0x444260
     int obstacle(int i);
+    // FUNCTION: SPEL 0x4442a0
+    void add_obstacle(int object);
+    // FUNCTION: SPEL 0x4442d0
+    void remove_obstacle(int object);
 };
 
 struct WaypointArray {
     Waypoint *data;
+    int count;               // +0x04
 };
 
 // GLOBAL: SPEL 0x4e6628
@@ -369,12 +389,13 @@ extern int player_object;
 
 // A live vehicle: 160 bytes each in the array at 0x4e48e0 (discoveries "CARS.DAT A[29]").
 struct Vehicle {
-    char pad00[8];
+    int type;                // +0x00 "Object chunk = %d, type = %d" (0x442520)
+    int f04;                 // +0x04 not 0: its waypoint is looked for on both carriageways
     int d3d;                 // +0x08 index into d3d_objects
     int ai;                  // +0x0c index into ai_instances
     char pad10[8];
     int chunk;               // +0x18 the road chunk it is on
-    char pad1c[4];
+    int prev_chunk;          // +0x1c the chunk before the last move (0x442020)
     int waypoint;            // +0x20 its waypoint this frame (port/src/racers.c)
     char pad24[4];
     int side;                // +0x28 its carriageway, 1 or 0 (RESET_COP, discoveries)
@@ -432,9 +453,17 @@ extern C3dObjectArray d3d_objects;
 
 // The game's timer (tmg_main.cpp). The field at +0x0c is the last frame's time.
 struct Timer {
-    char pad00[0x0c];
-    float frame_time;        // +0x0c
+    int hires;               // +0x00 QueryPerformanceFrequency's result
+    float frequency;         // +0x04 ticks per second, 1000 without the high resolution timer
+    float time;              // +0x08 seconds
+    float frame_time;        // +0x0c the smoothed time of the last frame
+    int slot;                // +0x10 the next one of g_elapsed_buffer
 
+    Timer();
+    ~Timer();
+    void init();
+    void update();
+    float get_time();
     // The frame time for the game's movement: 0.1 s when it is 0 or above a limit.
     // FUNCTION: SPEL 0x441cd0
     float get_dt();

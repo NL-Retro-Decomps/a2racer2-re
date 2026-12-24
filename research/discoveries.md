@@ -8340,3 +8340,24 @@ spel.dat byte for byte (check.sh MATCH): 0x40aab0 (474 bytes), 0x40a9d0
   0x4e485a; 0x43a420 gives the text of a DirectInput error.
 - LIKELY original bugs: the mouse poll 0x43c020 reads 32 button bytes from a
   state that has 4; the effect's release 0x4359e0 leaves its "created" flag at 1.
+
+### The 3D library's small files and `winlib`
+
+- CONFIRMED (matched, src/spel/rceng.cpp): the road engine object is at
+  0x4e5d28; its `m_chunks` (+0x04, a T_ARRAY<int>) holds the chunk numbers in
+  driving order, and `chunk_count` 0x4e5d30 is that array's count. 0x4e65e0 is
+  `g_chunks`, a T_ARRAY<c_chunk>; both names are strings in the game.
+- CONFIRMED: T_ARRAY is packed (70 bytes): the member after one starts at once
+  (0x444550, 0x4478f0).
+- CONFIRMED (matched, src/spel/cam_main.cpp): a camera is 352 bytes. Its mode
+  flags `m_dampening`, `m_position_lock`, `m_target_lock` and `m_follow`
+  (+0x6c..+0x78) are named by its messages; the follow mode keeps the object's
+  last five positions and orientations.
+- CONFIRMED (matched, src/spel/tmg_main.cpp): the clock's constructor, set-up
+  and `get_dt` 0x441cd0, which gives at most 0.1 s, and 0.1 s when the frame
+  time is 0. The last four frame times are in `g_elapsed_buffer`, 0x4e4928.
+- LIKELY original bugs: the checks of the static and trigger handler lists let
+  index 256 through, one past the end (0x441f20 to 0x441ff0); the string's
+  `+=` (0x45f3b0, 0x45f550) copies the second string behind the first one's NUL,
+  so the text does not get longer. Both `+=` are one byte short of a match, in
+  the order of two registers in a sum.
