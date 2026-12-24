@@ -579,5 +579,9 @@ int ScanPath(int rec, int mapper, int depth, int waypoint, float *near_pt, float
 // ours.
 // FUNCTION: SPEL 0x409e00
 void ai_state_cut_in(int rec_idx);
+// State 10 handler: unstick, reverse for a second (discoveries, the state table). The name
+// is ours.
+// FUNCTION: SPEL 0x40a190
+void ai_state_unstick(int rec_idx);
 
 #endif

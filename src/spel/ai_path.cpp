@@ -143,3 +143,33 @@ int waypoint_lane(int object, int waypoint)
         return -1;
     return 1;
 }
+
+// State 10 (discoveries: unstick): while the car has spent less than 2 s on its chunk the
+// reversing timer counts and the state ends after a second at state 0 (racer) or 3 (cop);
+// at 2 s on one chunk it sets the speed to -15 (reverse), eases the steering to 0 and
+// restarts the chunk's clock. The name is ours.
+// FUNCTION: SPEL 0x40a190
+void ai_state_unstick(int rec_idx)
+{
+    if (ai_records[rec_idx].chunk_time >= 2.0f) {
+        ai_records[rec_idx].control.steer = 0;
+        vehicles.data[ai_records[rec_idx].object].speed = -15.0f;
+        ai_records[rec_idx].chunk_time = 0;
+        ai_records[rec_idx].reverse_timer = 0;
+        fn_40ee80(ai_records[rec_idx].object);
+        fn_40ece0(ai_records[rec_idx].object);
+        fn_40ebd0(ai_records[rec_idx].object);
+    } else {
+        ai_records[rec_idx].reverse_timer += game_timer.get_dt();
+        fn_40ebd0(ai_records[rec_idx].object);
+        fn_40ece0(ai_records[rec_idx].object);
+        fn_40ee80(ai_records[rec_idx].object);
+        if (ai_records[rec_idx].reverse_timer > 1.0f) {
+            if (rec_idx < 3)
+                ai_records[rec_idx].state = 0;
+            else
+                ai_records[rec_idx].state = 3;
+            ai_records[rec_idx].reverse_timer = 0;
+        }
+    }
+}
