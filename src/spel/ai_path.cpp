@@ -110,6 +110,45 @@ void ai_state_9(int rec_idx)
     fn_40ebd0(ai_records[rec_idx].object);
 }
 
+// State 4 (discoveries: the cop is ahead of its target): ScanPath from the car's own
+// waypoint. A slower target makes it brake at 50 with the throttle off; otherwise the speed
+// control runs to the far point, and the brake goes to 100 when the target is right behind
+// (bearing 1800..2200). A failed path releases both and keeps the old waypoint. The name is
+// ours.
+// FUNCTION: SPEL 0x409f60
+void ai_state_cop_ahead(int rec_idx)
+{
+    int mapper = init_world_mapper(ai_records[rec_idx].object, 1, ai_records[rec_idx].waypoint, 5, 3);
+    if (mapper < 0)
+        fatal_error("Could not initialize the world mapper: Error value %d", mapper);
+    float near_pt[3], far_pt[3];
+    int old_waypoint = ai_records[rec_idx].waypoint;
+    int result = ScanPath(rec_idx, mapper, 5, vehicles.data[ai_records[rec_idx].object].waypoint, near_pt, far_pt);
+    ai_records[rec_idx].waypoint = result;
+    if (result > -1) {
+        if (vehicles.data[ai_records[rec_idx].target].speed < vehicles.data[ai_records[rec_idx].object].speed) {
+            ai_records[rec_idx].control.brake = 50.0f;
+            ai_records[rec_idx].control.throttle = 0;
+        } else {
+            ai_speed_control(rec_idx, far_pt);
+            float pt[3];
+            pt[0] = pos_x(ai_records[rec_idx].target);
+            pt[1] = pos_y(ai_records[rec_idx].target);
+            pt[2] = pos_z(ai_records[rec_idx].target);
+            int b = bearing(ai_records[rec_idx].object, pt);
+            if (b > 1800 && b < 2200)
+                ai_records[rec_idx].control.brake = 100.0f;
+        }
+        ai_drive(rec_idx, near_pt);
+    } else {
+        ai_records[rec_idx].control.brake = 0;
+        ai_records[rec_idx].control.throttle = 0;
+        ai_records[rec_idx].waypoint = old_waypoint;
+        ai_drive(rec_idx, near_pt);
+    }
+    release_mapper(mapper);
+}
+
 // The lane of the object's waypoint it drives with, -1 when it drives against it
 // (discoveries, the cop rules). The first link of the waypoint that is not -1 - next, then
 // lane - 1, then lane + 1, else prev - gives the point the bearing is taken to; on the prev
@@ -250,6 +289,35 @@ void ai_state_6(int rec_idx)
     fn_40ebd0(ai_records[rec_idx].object);
 }
 
+// State 8 (discoveries: coast down): the forward speed, the sideways velocity and the yaw
+// rate each lose three times themselves a second; more than 30 chunks from the player the
+// vehicle is switched off and the record freed. The yaw rate is loaded and scaled in two
+// statements: written as one, the compiler puts the multiplication before the address. The
+// name is ours.
+// FUNCTION: SPEL 0x40a4f0
+void ai_state_coast_down(int rec_idx)
+{
+    if (chunk_distance(vehicles.data[ai_records[rec_idx].object].chunk,
+                       vehicles.data[player_object].chunk) > 30) {
+        vehicles.data[ai_records[rec_idx].object].on = 0;
+        ai_free_cop(rec_idx);
+        return;
+    }
+    fn_40ee80(ai_records[rec_idx].object);
+    fn_40ebd0(ai_records[rec_idx].object);
+    fn_40ece0(ai_records[rec_idx].object);
+    float *v = &vehicles.data[ai_records[rec_idx].object].speed;
+    float d = *v * 3.0f;
+    *v -= d * game_timer.get_dt();
+    v = &vehicles.data[ai_records[rec_idx].object].lateral;
+    d = *v * 3.0f;
+    *v -= d * game_timer.get_dt();
+    v = &vehicles.data[ai_records[rec_idx].object].yaw_rate;
+    d = *v;
+    d *= 3.0f;
+    *v -= d * game_timer.get_dt();
+}
+
 // State 7: stand still, like state 6, but the arrested racer's throttle and brake are
 // released (zeroed) on top of the zeroed velocities. (Discoveries: states 6 and 7 are the
 // standstill states; state 5 sends the arrested racer's record here.) The name is ours.
@@ -264,6 +332,51 @@ void ai_state_7(int rec_idx)
     fn_40ee80(ai_records[rec_idx].object);
     fn_40ece0(ai_records[rec_idx].object);
     fn_40ebd0(ai_records[rec_idx].object);
+}
+
+// State 16: like state 14, but the chunk's clock restarts only while the target stands
+// still or reverses. The name is ours.
+// FUNCTION: SPEL 0x40a6a0
+void ai_state_16(int rec_idx)
+{
+    int mapper = init_world_mapper(ai_records[rec_idx].object, 1, -1, 5, 3);
+    if (mapper < 0)
+        fatal_error("Could not initialize the world mapper with twp %d: Error value %d",
+                    ai_records[rec_idx].waypoint, mapper);
+    int wp = mapper_waypoint(mapper);
+    float far_pt[3], near_pt[3];
+    int old_waypoint = ai_records[rec_idx].waypoint;
+    int result = ScanPath(rec_idx, mapper, 5, wp, near_pt, far_pt);
+    ai_records[rec_idx].waypoint = result;
+    if (result > -1) {
+        if (chunk_after(vehicles.data[ai_records[rec_idx].object].chunk,
+                        vehicles.data[ai_records[rec_idx].target].chunk)) {
+            if (vehicles.data[ai_records[rec_idx].object].speed > vehicles.data[ai_records[rec_idx].target].speed) {
+                ai_records[rec_idx].control.brake -= (-400.0f) * game_timer.get_dt();
+                if (ai_records[rec_idx].control.brake > 100.0f)
+                    ai_records[rec_idx].control.brake = 100.0f;
+                ai_records[rec_idx].control.throttle = 0;
+            }
+        } else {
+            ai_speed_control(rec_idx, far_pt);
+        }
+        CalculateStearing(rec_idx, near_pt);
+    } else {
+        ai_records[rec_idx].waypoint = old_waypoint;
+    }
+    fn_40ff90(rec_idx);
+    fn_410280(rec_idx);
+    if (vehicles.data[ai_records[rec_idx].object].speed < 0) {
+        vehicles.data[ai_records[rec_idx].object].speed = 0;
+        fn_40fba0(ai_records[rec_idx].object);
+        ai_records[rec_idx].control.brake = 0;
+    }
+    if (vehicles.data[ai_records[rec_idx].target].speed <= 0)
+        ai_records[rec_idx].chunk_time = 0;
+    fn_40ee80(ai_records[rec_idx].object);
+    fn_40ebd0(ai_records[rec_idx].object);
+    fn_40ece0(ai_records[rec_idx].object);
+    release_mapper(mapper);
 }
 
 // State 17 (discoveries: "target behind (1024..3072): drive at 10 for 3 s, then stop"; the

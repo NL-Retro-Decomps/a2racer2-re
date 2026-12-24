@@ -620,6 +620,10 @@ int ScanPath(int rec, int mapper, int depth, int waypoint, float *near_pt, float
 // FUNCTION: SPEL 0x407660
 int chunk_after(int a, int b);
 
+// Frees a record and its place in the siren list (ai_fsm.cpp). The name is ours.
+// FUNCTION: SPEL 0x4035b0
+void ai_free_cop(int idx);
+
 // State 2 handler: cut in front of the player (discoveries, the state table). The name is
 // ours.
 // FUNCTION: SPEL 0x409e00
@@ -632,6 +636,11 @@ void ai_state_unstick(int rec_idx);
 // state table). The name is ours.
 // FUNCTION: SPEL 0x40a290
 void ai_state_pinned(int rec_idx);
+
+// State 4 handler: the cop is ahead of its target (discoveries, the state table). The name
+// is ours.
+// FUNCTION: SPEL 0x409f60
+void ai_state_cop_ahead(int rec_idx);
 
 // State 5 handler: the arrested car ("caught", discoveries, the state table). The name is
 // ours.
@@ -648,6 +657,10 @@ void ai_state_6(int rec_idx);
 // FUNCTION: SPEL 0x40a610
 void ai_state_7(int rec_idx);
 
+// State 8 handler: coast down (discoveries, the state table). The name is ours.
+// FUNCTION: SPEL 0x40a4f0
+void ai_state_coast_down(int rec_idx);
+
 // State 14 handler: the path-follow variant that brakes when it is ahead of the target's
 // chunk and faster (discoveries, the state table). The name is ours.
 // FUNCTION: SPEL 0x40aab0
@@ -657,6 +670,11 @@ void ai_state_14(int rec_idx);
 // table). The name is ours.
 // FUNCTION: SPEL 0x40a9d0
 void ai_state_15(int rec_idx);
+
+// State 16 handler: state 14's variant whose chunk clock restarts only while the target
+// stands still or reverses. The name is ours.
+// FUNCTION: SPEL 0x40a6a0
+void ai_state_16(int rec_idx);
 
 // State 17 handler: the target behind: drives at 10 for 3 s then stops (discoveries, the
 // state table). The name is ours.

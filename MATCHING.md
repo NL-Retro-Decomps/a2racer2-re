@@ -230,6 +230,13 @@ What ai_main.cpp taught (0x405960-0x4084a3):
   a compare it has already made (`chunk_after` 0x407660).
 - `if (a) { if (b) ...; else i++; } else i++;` is not the same as `if (a && b) ...; else i++;`: the
   two `i++` become one again, but the registers differ (`ai_fsm_step` 0x403380).
+- The same call at the end of several branches: which branches share one call in the source shows
+  in the registers, even though the compiler joins the calls again. `ai_state_cop_ahead`
+  (0x409f60) has one `ai_drive` after the inner `if` and one in the failure branch; one per branch
+  or one for all differ.
+- A product that waits on the stack during a call is a local (`float d = *v * 3.0f;`). The address
+  computed between the load and the multiply: load and scale are two statements (`d = *v;
+  d *= 3.0f;`, the last part of `ai_state_coast_down` 0x40a4f0).
 - A block that several places jump to after the function's normal `return`, is a `goto` to a label
   at the end (`backtrack_speed_trigger` 0x408080).
 
