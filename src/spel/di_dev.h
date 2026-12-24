@@ -1,0 +1,299 @@
+// di_dev.h: the input library's devices (inputlib, "c:\libraries\inputlib\vcprog\di_dev.h" by the
+// __FILE__ of its check). LIKELY the original is built on DINPUT.H of DirectX 5: the layouts and
+// the interface's methods below are the documented ones and the offsets fit. VC 5.0 ships no
+// DINPUT.H, so what the code uses is written out here.
+// Names of classes, members and methods are ours unless a message gives them.
+#ifndef DI_DEV_H
+#define DI_DEV_H
+
+// FUNCTION: SPEL 0x464ca0
+void trace(const char *fmt, ...);
+// FUNCTION: SPEL 0x464e50
+void fatal_error(const char *fmt, ...);
+
+// The text of a DirectInput error.
+// FUNCTION: SPEL 0x43a420
+const char *di_error(long result);
+
+// " %s(%d) : direct input device was not initialised\n": one copy for the whole library, where the
+// other messages are literals.
+// GLOBAL: SPEL 0x497724
+extern const char di_not_initialised[];
+
+// DirectInput's structures (DINPUT.H).
+struct GUID {
+    unsigned long d[4];
+};
+
+struct DIDEVCAPS {
+    unsigned long dwSize;              // +0x00 44
+    unsigned long dwFlags;             // +0x04
+    unsigned long dwDevType;           // +0x08
+    unsigned long dwAxes;              // +0x0c
+    unsigned long dwButtons;           // +0x10
+    unsigned long dwPOVs;              // +0x14
+    unsigned long dwFFSamplePeriod;    // +0x18
+    unsigned long dwFFMinTimeResolution; // +0x1c
+    unsigned long dwFirmwareRevision;  // +0x20
+    unsigned long dwHardwareRevision;  // +0x24
+    unsigned long dwFFDriverVersion;   // +0x28
+};
+
+struct DIDATAFORMAT {
+    unsigned long d[6];
+};
+
+struct DIPROPHEADER {
+    unsigned long dwSize;
+    unsigned long dwHeaderSize;
+    unsigned long dwObj;
+    unsigned long dwHow;
+};
+
+struct DIPROPDWORD {
+    DIPROPHEADER diph;
+    unsigned long dwData;
+};
+
+struct DIPROPRANGE {
+    DIPROPHEADER diph;
+    long lMin;
+    long lMax;
+};
+
+struct DIMOUSESTATE {
+    long lX;
+    long lY;
+    long lZ;
+    unsigned char rgbButtons[4];
+};
+
+#define DIPROP_BUFFERSIZE 1
+#define DIPROP_RANGE 4
+#define DIPROP_DEADZONE 5
+#define DIPROP_AUTOCENTER 9
+#define DIPH_DEVICE 0
+#define DIPH_BYOFFSET 1
+#define DIERR_INPUTLOST ((long)0x8007001e)
+
+// The first members of the DirectX 5 DIEFFECT; the rest is not used here.
+struct DIEFFECT {
+    unsigned long dwSize;              // +0x00
+    unsigned long dwFlags;             // +0x04
+    unsigned long dwDuration;          // +0x08 microseconds
+    unsigned long dwSamplePeriod;      // +0x0c
+    unsigned long dwGain;              // +0x10
+};
+
+struct IDirectInputEffect {
+    virtual long __stdcall QueryInterface(const GUID &id, void **out) = 0;       // +0x00
+    virtual unsigned long __stdcall AddRef() = 0;                               // +0x04
+    virtual unsigned long __stdcall Release() = 0;                              // +0x08
+    virtual long __stdcall Initialize(void *instance, unsigned long version, const GUID &id) = 0; // +0x0c
+    virtual long __stdcall GetEffectGuid(GUID *id) = 0;                         // +0x10
+    virtual long __stdcall GetParameters(DIEFFECT *effect, unsigned long flags) = 0; // +0x14
+    virtual long __stdcall SetParameters(const DIEFFECT *effect, unsigned long flags) = 0; // +0x18
+    virtual long __stdcall Start(unsigned long iterations, unsigned long flags) = 0; // +0x1c
+    virtual long __stdcall Stop() = 0;                                          // +0x20
+    virtual long __stdcall GetEffectStatus(unsigned long *flags) = 0;            // +0x24
+    virtual long __stdcall Download() = 0;                                      // +0x28
+    virtual long __stdcall Unload() = 0;                                        // +0x2c
+};
+
+// IDirectInputDevice2, by its place in the virtual table; its first half is IDirectInputDevice.
+struct IDirectInputDevice2 {
+    virtual long __stdcall QueryInterface(const GUID &id, void **out) = 0;       // +0x00
+    virtual unsigned long __stdcall AddRef() = 0;                               // +0x04
+    virtual unsigned long __stdcall Release() = 0;                              // +0x08
+    virtual long __stdcall GetCapabilities(DIDEVCAPS *caps) = 0;                 // +0x0c
+    virtual long __stdcall EnumObjects(void *callback, void *ref, unsigned long flags) = 0; // +0x10
+    virtual long __stdcall GetProperty(const GUID *prop, DIPROPHEADER *header) = 0; // +0x14
+    virtual long __stdcall SetProperty(const GUID *prop, const DIPROPHEADER *header) = 0; // +0x18
+    virtual long __stdcall Acquire() = 0;                                       // +0x1c
+    virtual long __stdcall Unacquire() = 0;                                     // +0x20
+    virtual long __stdcall GetDeviceState(unsigned long size, void *data) = 0;   // +0x24
+    virtual long __stdcall GetDeviceData(unsigned long size, void *data, unsigned long *count, unsigned long flags) = 0; // +0x28
+    virtual long __stdcall SetDataFormat(const DIDATAFORMAT *format) = 0;        // +0x2c
+    virtual long __stdcall SetEventNotification(void *event) = 0;                // +0x30
+    virtual long __stdcall SetCooperativeLevel(void *window, unsigned long flags) = 0; // +0x34
+    virtual long __stdcall GetObjectInfo(void *info, unsigned long object, unsigned long how) = 0; // +0x38
+    virtual long __stdcall GetDeviceInfo(void *info) = 0;                        // +0x3c
+    virtual long __stdcall RunControlPanel(void *window, unsigned long flags) = 0; // +0x40
+    virtual long __stdcall Initialize(void *instance, unsigned long version, const GUID &id) = 0; // +0x44
+    virtual long __stdcall CreateEffect(const GUID &id, const DIEFFECT *effect, IDirectInputEffect **out, void *outer) = 0; // +0x48
+    virtual long __stdcall EnumEffects(void *callback, void *ref, unsigned long type) = 0; // +0x4c
+    virtual long __stdcall GetEffectInfo(void *info, const GUID &id) = 0;        // +0x50
+    virtual long __stdcall GetForceFeedbackState(unsigned long *state) = 0;      // +0x54
+    virtual long __stdcall SendForceFeedbackCommand(unsigned long flags) = 0;    // +0x58
+    virtual long __stdcall EnumCreatedEffectObjects(void *callback, void *ref, unsigned long flags) = 0; // +0x5c
+    virtual long __stdcall Escape(void *escape) = 0;                             // +0x60
+    virtual long __stdcall Poll() = 0;                                          // +0x64
+};
+
+struct IDirectInput {
+    virtual long __stdcall QueryInterface(const GUID &id, void **out) = 0;       // +0x00
+    virtual unsigned long __stdcall AddRef() = 0;                               // +0x04
+    virtual unsigned long __stdcall Release() = 0;                              // +0x08
+    virtual long __stdcall CreateDevice(const GUID &id, IDirectInputDevice2 **out, void *outer) = 0; // +0x0c
+};
+
+// The device's objects, 82 bytes at +0x6c; not known yet.
+#pragma pack(push, 1)
+class DIObjects {
+public:
+    // FUNCTION: SPEL 0x43cae0
+    DIObjects(int max);
+    // FUNCTION: SPEL 0x43cc90
+    ~DIObjects();
+    // FUNCTION: SPEL 0x43cd40
+    void create(IDirectInputDevice2 *device);
+    // FUNCTION: SPEL 0x43d150
+    void enumerate();
+    char pad00[0x52];
+};
+
+// A device. Its state: 0 not created, 1 created, 2 acquired.
+class DIDevice {
+public:
+    DIDevice();
+    // FUNCTION: SPEL 0x43b970
+    ~DIDevice();
+    virtual void init();                         // +0x00
+    virtual void close();                        // +0x04
+    virtual void create();                       // +0x08
+    virtual void release();                      // +0x0c
+    virtual void acquire();                      // +0x10
+    virtual void unacquire();                    // +0x14
+    virtual void set_data_format();              // +0x18
+    virtual void set_coop_level();               // +0x1c
+    virtual void set_range(int prop, int object, int how, int min, int max); // +0x20
+    virtual void set_property(int prop, int object, int how, int value);     // +0x24
+
+    void get_capabilities();
+    int is_attached();
+    int has_force_feedback();
+    int is_polled();
+    int hardware_revision();
+    int ff_driver_version();
+    int firmware_revision();
+    int button_count();
+    int axis_count();
+
+    void check()
+    {
+#line 92 "c:\\libraries\\inputlib\\vcprog\\di_dev.h"
+        if (!state) fatal_error(di_not_initialised, __FILE__, __LINE__);
+    }
+
+    IDirectInputDevice2 *first;  // +0x04 what CreateDevice gave, an IDirectInputDevice
+    IDirectInputDevice2 *device; // +0x08
+    DIDEVCAPS caps;              // +0x0c
+    int type;                    // +0x38 1 keyboard, 2 mouse, 3 joystick, 6 mouse with an event
+    int state;                   // +0x3c
+    unsigned long coop_flags;    // +0x40 DISCL_*: 6 foreground, not exclusive; 5 exclusive
+    DIDATAFORMAT format;         // +0x44
+    GUID guid;                   // +0x5c
+    DIObjects objects;           // +0x6c
+};
+
+class DIKeyboard : public DIDevice {
+public:
+    DIKeyboard();
+    DIKeyboard(GUID id);
+    int is_pressed(int key);
+
+    unsigned char keys[256];     // +0xbe
+};
+
+class DIMouse : public DIDevice {
+public:
+    DIMouse();
+    DIMouse(GUID id);
+    void poll();
+
+    int x;                       // +0xbe
+    int y;                       // +0xc2
+    int z;                       // +0xc6
+    int buttons[32];             // +0xca
+};
+
+// The mouse that signals an event when it moves. Its constructors call DIDevice's, not DIMouse's.
+class DIEventMouse : public DIDevice {
+public:
+    DIEventMouse();
+    DIEventMouse(GUID id);
+    virtual void init();
+    void create_event();
+
+    int x;                       // +0xbe
+    int y;                       // +0xc2
+    int z;                       // +0xc6
+    int buttons[32];             // +0xca
+    void *event;                 // +0x14a
+};
+
+class DIJoystick : public DIDevice {
+public:
+    DIJoystick();
+    DIJoystick(GUID id);
+    virtual void init();
+    void set_axis_range(int x_min, int x_max, int y_min, int y_max);
+    void set_axis_range(int x_min, int x_max, int y_min, int y_max, int z_min, int z_max);
+    void set_autocenter(int on);
+    void set_deadzone(int value);
+    void poll();
+
+    char joystate[0x50];         // +0xbe DIJOYSTATE
+};
+
+// The library's DirectInput object at 0x4e4810.
+struct DIInput {
+    IDirectInput *input;         // +0x00
+    char pad04[0x46];
+    int state;                   // +0x4a 1 once it is created
+};
+
+// A force feedback effect.
+class DIEffect {
+public:
+    void create(IDirectInputDevice2 *on);
+    void create(IDirectInputDevice2 *on, GUID id);
+    void release();
+    void start(int iterations, int flags);
+    void start(int iterations);
+    void start();
+    void stop();
+    void download();
+    void set_no_download(int on);
+    void set_parameters(unsigned long flags);
+    void set_duration(int duration);
+    void set_gain(int gain);
+
+    int created;                 // +0x00
+    int live;                    // +0x04 1: a change goes to the device at once; -1 becomes 1
+    int f08;                     // +0x08
+    GUID guid;                   // +0x0c
+    IDirectInputEffect *effect;  // +0x1c
+    DIEFFECT parameters;         // +0x20
+    char pad34[0x13c];
+    unsigned long flags;         // +0x170 added to SetParameters' flags
+};
+
+// A device in the list of those found ("c_di_dev_info", the type in its T_ARRAY's strings),
+// 112 bytes.
+class c_di_dev_info {
+public:
+    const char *type_name();
+    int is_mouse();
+    int is_keyboard();
+    int is_joystick();
+
+    int used;                    // +0x00
+    char pad04[0x30];
+    int subtype;                 // +0x34 DIDEVTYPE*_
+    int type;                    // +0x38 DIDEVTYPE_: 1 device, 2 mouse, 3 keyboard, 4 joystick
+    char pad3c[0x34];
+};
+#pragma pack(pop)
+
+#endif
