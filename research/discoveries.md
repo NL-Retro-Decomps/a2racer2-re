@@ -8276,3 +8276,53 @@ about each:
   register allocation — the game's code reloads obstacle_list[i] in the
   speed check instead; and an `if (x >= c)` whose else is larger inlines
   the then-branch, which is how the unstick's branch order was found.
+
+## The giving-up states, byte-exact (session 21, ai-path-round-1)
+
+States 14, 15 and 17 are now written in src/spel/ai_path.cpp and match
+spel.dat byte for byte (check.sh MATCH): 0x40aab0 (474 bytes), 0x40a9d0
+(221 bytes), 0x40a8a0 (293 bytes). What the bytes confirm about each:
+
+- CONFIRMED (code): **state 17 (0x40a8a0)** clears vehicles +0x38 (f38,
+  the collision flag cop_pursuit sets) every frame, then builds a 12-byte
+  buffer holding the target's d3d object's pos.x at [0] and pos.z at [8]
+  (the y slot is never written) and calls bearing (0x401690) on it. While
+  the bearing is strictly inside 0x400..0xc00 (target behind): the
+  drive-the-road state runs, vehicles +0x74 is pinned to 10.0f (the
+  immediate 0x41200000, not a constant), +0x10 counts get_dt(), and once
+  +0x10 is strictly above 3.0f the speed is pinned to 0. When the target
+  is not behind the state does nothing but fn_40ee80, fn_40ece0,
+  fn_40ebd0 (that order). With the target gone the cop still clears f38
+  and runs the three updates: state 17 is where a spent chase parks.
+- CONFIRMED (code): **state 15 (0x40a9d0)** is the drive-the-road state
+  with the engine off: coast (+0x40) = 1 is stored before the mapper call
+  (the only driving state that stores coast that early), and in the
+  result > -1 arm slower_car_ahead's true branch stores coast = 1 again
+  (a redundant store the bytes keep - the source is
+  `if (slower_car_ahead) coast = 1; else ai_speed_control`), the false
+  branch runs ai_speed_control to the far point. A failed path restores
+  the old waypoint; ai_drive and release_mapper finish it.
+- CONFIRMED (code): **state 14 (0x40aab0)** follows the road but the
+  speed arm depends on chunk_after (0x407660, "is chunk a ahead of chunk
+  b, the short way round"; chunk_count at 0x4e5d30): called with
+  (vehicles[object].chunk, vehicles[target].chunk) it is 1 when the
+  object's chunk is ahead of the target's by less than half the map. When
+  it is 1 and the object's speed (+0x74) is strictly above the target's,
+  the brake (+0x3c) rises: `brake -= (-400.0f) * get_dt()` (the fsubr
+  idiom), capped at 100.0f, and the throttle (+0x38) goes to 0. When the
+  chunk is ahead but the object is not faster, neither braking nor speed
+  control runs - only the steering. When the chunk is not ahead,
+  ai_speed_control(rec, far_pt) runs. The path found or not, the steering
+  is CalculateStearing(rec, near_pt) - not ai_drive - and then
+  fn_40ff90 (gear) and fn_410280 run for every frame. A strictly negative
+  speed stops the car: speed 0, fn_40fba0 (the ×(1 − 10·dt) damper),
+  brake 0. chunk_time (+0x14) restarts every frame, then fn_40ee80,
+  fn_40ebd0, fn_40ece0 (ebd0 before ece0 - the state 9 order is
+  ee80/ece0/ebd0) and release_mapper.
+- Codegen lesson: state 14's brake block compiles fcom before fstp
+  (compare the value, then store it) where state 9's steering block
+  compiles fst before fcomp. The compound-assignment source
+  (`brake -= ...; if (brake > 100) brake = 100;`) reproduces state 14's
+  order; a local variable (`float brake = ...; control.brake = brake;
+  if (brake > 100) ...`) gives state 9's. The two x87 orders tell the
+  two source forms apart.

@@ -265,3 +265,109 @@ void ai_state_7(int rec_idx)
     fn_40ece0(ai_records[rec_idx].object);
     fn_40ebd0(ai_records[rec_idx].object);
 }
+
+// State 17 (discoveries: "target behind (1024..3072): drive at 10 for 3 s, then stop"; the
+// cop reaches it from state 6 after 4 s, the chase having given up): the collision flag is
+// cleared every frame; while the target's bearing stays behind (1024..3072) the
+// drive-the-road state runs with the speed pinned to 10 and the state's timer counting, and
+// once the timer passes 3 s the speed is pinned to 0. When the target is not behind, nothing
+// but the three per-frame updates runs. The name is ours.
+// FUNCTION: SPEL 0x40a8a0
+void ai_state_17(int rec_idx)
+{
+    vehicles.data[ai_records[rec_idx].object].f38 = 0;
+    float pt[3];
+    pt[0] = pos_x(ai_records[rec_idx].target);
+    pt[2] = pos_z(ai_records[rec_idx].target);
+    int b = bearing(ai_records[rec_idx].object, pt);
+    if (b > 0x400 && b < 0xc00) {
+        ai_state_drive(rec_idx);
+        vehicles.data[ai_records[rec_idx].object].speed = 10.0f;
+        ai_records[rec_idx].timer += game_timer.get_dt();
+        if (ai_records[rec_idx].timer > 3.0f)
+            vehicles.data[ai_records[rec_idx].object].speed = 0;
+    }
+    fn_40ee80(ai_records[rec_idx].object);
+    fn_40ece0(ai_records[rec_idx].object);
+    fn_40ebd0(ai_records[rec_idx].object);
+}
+
+// State 15 (discoveries: the chase gives up here - "engine off, drive the road (coasting)";
+// 0x401e20 sends it here after 30 s (60 on HARD) or more than 50 chunks apart): like the
+// drive-the-road state but the engine stays off. Coast is set again when a slower car sits
+// ahead on the waypoint; the speed control runs only when nothing slower is. The name is
+// ours.
+// FUNCTION: SPEL 0x40a9d0
+void ai_state_15(int rec_idx)
+{
+    ai_records[rec_idx].control.coast = 1;
+    int mapper = init_world_mapper(ai_records[rec_idx].object, 1, -1, 5, 3);
+    if (mapper < 0)
+        fatal_error("Could not initialize the world mapper with twp %d: Error value %d",
+                    ai_records[rec_idx].waypoint, mapper);
+    int wp = mapper_waypoint(mapper);
+    float far_pt[3], near_pt[3];
+    int old_waypoint = ai_records[rec_idx].waypoint;
+    int result = ScanPath(rec_idx, mapper, 5, wp, near_pt, far_pt);
+    ai_records[rec_idx].waypoint = result;
+    if (result > -1) {
+        if (slower_car_ahead(wp, ai_records[rec_idx].object))
+            ai_records[rec_idx].control.coast = 1;
+        else
+            ai_speed_control(rec_idx, far_pt);
+    } else {
+        ai_records[rec_idx].waypoint = old_waypoint;
+    }
+    ai_drive(rec_idx, near_pt);
+    release_mapper(mapper);
+}
+
+// State 14 (discoveries: "path-follow variants with braking when the target is slower";
+// the cop reaches it from states 4 and 16 when the target reverses or drives against its
+// waypoint): follows the road, but when its chunk is ahead of the target's and it is faster
+// than the target it brakes instead of controlling the speed - the brake rises at 400 a
+// second, capped at 100, the throttle off. When its chunk is not ahead of the target's the
+// speed control runs to the far point. The steering always goes to the near point;
+// a negative speed stops the car (speed 0, fn_40fba0's damping, brake off) and the chunk's
+// clock restarts. The name is ours.
+// FUNCTION: SPEL 0x40aab0
+void ai_state_14(int rec_idx)
+{
+    int mapper = init_world_mapper(ai_records[rec_idx].object, 1, -1, 5, 3);
+    if (mapper < 0)
+        fatal_error("Could not initialize the world mapper with twp %d: Error value %d",
+                    ai_records[rec_idx].waypoint, mapper);
+    int wp = mapper_waypoint(mapper);
+    float far_pt[3], near_pt[3];
+    int old_waypoint = ai_records[rec_idx].waypoint;
+    int result = ScanPath(rec_idx, mapper, 5, wp, near_pt, far_pt);
+    ai_records[rec_idx].waypoint = result;
+    if (result > -1) {
+        if (chunk_after(vehicles.data[ai_records[rec_idx].object].chunk,
+                        vehicles.data[ai_records[rec_idx].target].chunk)) {
+            if (vehicles.data[ai_records[rec_idx].object].speed > vehicles.data[ai_records[rec_idx].target].speed) {
+                ai_records[rec_idx].control.brake -= (-400.0f) * game_timer.get_dt();
+                if (ai_records[rec_idx].control.brake > 100.0f)
+                    ai_records[rec_idx].control.brake = 100.0f;
+                ai_records[rec_idx].control.throttle = 0;
+            }
+        } else {
+            ai_speed_control(rec_idx, far_pt);
+        }
+        CalculateStearing(rec_idx, near_pt);
+    } else {
+        ai_records[rec_idx].waypoint = old_waypoint;
+    }
+    fn_40ff90(rec_idx);
+    fn_410280(rec_idx);
+    if (vehicles.data[ai_records[rec_idx].object].speed < 0) {
+        vehicles.data[ai_records[rec_idx].object].speed = 0;
+        fn_40fba0(ai_records[rec_idx].object);
+        ai_records[rec_idx].control.brake = 0;
+    }
+    ai_records[rec_idx].chunk_time = 0;
+    fn_40ee80(ai_records[rec_idx].object);
+    fn_40ebd0(ai_records[rec_idx].object);
+    fn_40ece0(ai_records[rec_idx].object);
+    release_mapper(mapper);
+}
