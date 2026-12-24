@@ -15,7 +15,13 @@ public:
     void load(const char *name);
     // FUNCTION: SPEL 0x4431b0
     void place(void *p);
-    char pad00[0x184];
+    float height(float x, float z);
+    void fn_4437c0(int a);
+    char pad00[0x3c];
+    float nx, ny, nz;        // +0x3c the ground plane
+    char pad48[0x94];
+    float d;                 // +0xdc
+    char pade0[0xa4];
 };
 
 // FUNCTION: SPEL 0x44bc30
@@ -51,4 +57,16 @@ int load_chunk(const char *name, void *p)
     g_chunks.data[i].load(name);
     g_chunks.data[i].place(p);
     return i;
+}
+
+// The height of the ground plane.
+// FUNCTION: SPEL 0x442f00
+float c_chunk::height(float x, float z)
+{
+    return (d - nx * x - nz * z) / ny;
+}
+
+// FUNCTION: SPEL 0x4437c0
+void c_chunk::fn_4437c0(int a)
+{
 }

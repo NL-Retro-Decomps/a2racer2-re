@@ -410,3 +410,15 @@ void DIJoystick::poll()
     else if (result)
         fatal_error(" %s(%d) : error polling joystick <%s>\n", "di_dev.cpp", 443, di_error(result));
 }
+
+// FUNCTION: SPEL 0x43c530
+void DIForceJoystick::init()
+{
+    create();
+    set_data_format();
+    set_coop_level();
+    acquire();
+    get_capabilities();
+    kinds.set_device(device);
+    kinds.find();
+}

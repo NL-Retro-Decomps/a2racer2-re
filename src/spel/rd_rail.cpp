@@ -9,13 +9,23 @@
 struct Vector {
     float x, y, z;
 };
+struct Matrix {
+    float m[16];
+};
+// The unit matrix.
+// GLOBAL: SPEL 0x4ea468
+extern Matrix identity;
+
 class c_rail {
 public:
     c_rail();
     ~c_rail();
     // FUNCTION: SPEL 0x44c440
     void set(Vector from, Vector to);
-    char pad00[0x60];
+    Vector column0();
+    char pad00[0x1c];
+    Matrix matrix;           // +0x1c
+    char pad5c[4];
 };
 // GLOBAL: SPEL 0x4ea340
 T_ARRAY<c_rail> g_rails("g_rails", "c_rail");
@@ -56,4 +66,25 @@ int new_rail(Vector from, Vector to)
 void free_rail(int rail)
 {
     g_rails.used[rail] = 0;
+}
+
+// FUNCTION: SPEL 0x44c410
+c_rail::c_rail()
+{
+    matrix = identity;
+}
+
+// FUNCTION: SPEL 0x44c430
+c_rail::~c_rail()
+{
+}
+
+// FUNCTION: SPEL 0x44c5c0
+Vector c_rail::column0()
+{
+    Vector v;
+    v.x = matrix.m[0];
+    v.y = matrix.m[4];
+    v.z = matrix.m[8];
+    return v;
 }

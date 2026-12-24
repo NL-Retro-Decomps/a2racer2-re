@@ -1,0 +1,256 @@
+// winsmall.cpp: small functions of C:\work\winlib: sound cards, fonts, display modes, joysticks and
+// decals. Its files are named by their __FILE__ (Sound.cpp, Hwinfo.cpp, Filepath.cpp); which of the
+// others these stand in is not known. This file's name and the functions' are ours.
+#include <string.h>
+#include "com.h"
+
+#pragma auto_inline(off)
+
+typedef int (__stdcall *enumerate_callback)();
+
+// GLOBAL: SPEL 0x4eac4c
+extern int sound_card_next;
+// GLOBAL: SPEL 0x4eac48
+extern int sound_card_count;
+// GLOBAL: SPEL 0x4eac28
+extern IDirectSound_ *direct_sound;
+// FUNCTION: SPEL 0x466b40
+int alloc_sound_cards(int n);
+// FUNCTION: SPEL 0x466bc0
+int __stdcall sound_card_found();
+// FUNCTION: SPEL 0x47d422
+long __stdcall DirectSoundEnumerateA(enumerate_callback callback, void *context);
+
+// FUNCTION: SPEL 0x466ba0
+int next_sound_card()
+{
+    if (sound_card_next < sound_card_count)
+        return sound_card_next++;
+    return -1;
+}
+
+// FUNCTION: SPEL 0x466ce0
+int find_sound_cards()
+{
+    int result = alloc_sound_cards(20);
+    if (result)
+        return result;
+    DirectSoundEnumerateA(sound_card_found, 0);
+    return 0;
+}
+
+// FUNCTION: SPEL 0x467010
+IDirectSoundBuffer_ *duplicate_buffer(IDirectSoundBuffer_ *buffer)
+{
+    IDirectSoundBuffer_ *copy;
+    long result = direct_sound->DuplicateSoundBuffer(buffer, &copy);
+    if (result)
+        fatal_error(" %s(%d) : error duplicating sound buffer (%s)\n", "C:\\work\\winlib\\Sound.cpp", 340, ds_error(result));
+    return copy;
+}
+
+// GLOBAL: SPEL 0x4eacbc
+extern int f_4eacbc;
+// GLOBAL: SPEL 0x4eacc0
+extern int f_4eacc0;
+// GLOBAL: SPEL 0x4a0268
+extern int f_4a0268;
+
+// FUNCTION: SPEL 0x468210
+void set_4eacbc(int n)
+{
+    f_4eacbc = n;
+}
+
+// FUNCTION: SPEL 0x468220
+void set_4eacc0(int n)
+{
+    f_4eacc0 = n;
+}
+
+// FUNCTION: SPEL 0x468930
+void set_4a0268(int n)
+{
+    f_4a0268 = n;
+}
+
+struct Font {
+    char pad00[0x88];
+    int f88;
+    int f8c;
+};
+// GLOBAL: SPEL 0x4ead08
+extern Font *current_font;
+// GLOBAL: SPEL 0x4ead00
+extern int font_f88;
+// GLOBAL: SPEL 0x4eacfc
+extern int font_f8c;
+
+// FUNCTION: SPEL 0x469f70
+void set_font_values(int a, int b)
+{
+    current_font->f88 = a;
+    font_f88 = a;
+    current_font->f8c = b;
+    font_f8c = b;
+}
+
+// FUNCTION: SPEL 0x469fa0
+Font *get_font()
+{
+    return current_font;
+}
+
+// GLOBAL: SPEL 0x4eff9c
+extern int tracks_ready;
+// GLOBAL: SPEL 0x4a0cb8
+extern int track_count;
+// FUNCTION: SPEL 0x46c040
+void fn_46c040(int i);
+
+// FUNCTION: SPEL 0x46c650
+int each_listed(const int *list)
+{
+    if (!tracks_ready)
+        return 0;
+    for (; *list >= 0; list++)
+        fn_46c040(*list);
+    return 0;
+}
+
+// FUNCTION: SPEL 0x46c680
+int each_track()
+{
+    if (!tracks_ready)
+        return 0;
+    for (int i = 0; i < track_count; i++)
+        fn_46c040(i);
+    return 0;
+}
+
+struct DisplayMode {
+    int width;
+    int height;
+    int bpp;
+    int lores;
+    int available;
+};
+// GLOBAL: SPEL 0x49e748
+extern DisplayMode display_modes[18];
+// GLOBAL: SPEL 0x4f002c
+extern int display_card_next;
+// GLOBAL: SPEL 0x4f0028
+extern int display_card_count;
+// FUNCTION: SPEL 0x46cf50
+int alloc_display_cards(int n);
+// FUNCTION: SPEL 0x46d090
+int __stdcall display_card_found();
+// FUNCTION: SPEL 0x47d41c
+long __stdcall DirectDrawEnumerateA(enumerate_callback callback, void *context);
+
+// FUNCTION: SPEL 0x46cf10
+int find_display_mode(int width, int height, int bpp)
+{
+    for (int i = 0; i < 18; i++)
+        if (display_modes[i].width == width && display_modes[i].height == height && display_modes[i].bpp == bpp)
+            return i;
+    return -1;
+}
+
+// FUNCTION: SPEL 0x46cfb0
+int next_display_card()
+{
+    if (display_card_next < display_card_count)
+        return display_card_next++;
+    return -1;
+}
+
+// FUNCTION: SPEL 0x46d270
+int find_display_cards()
+{
+    int result = alloc_display_cards(20);
+    if (result)
+        return result;
+    DirectDrawEnumerateA(display_card_found, 0);
+    return 0;
+}
+
+// FUNCTION: SPEL 0x46d450
+int is_mode_available(int mode)
+{
+    if (mode < 0 || mode >= 18)
+        fatal_error(" %s(%d) : illegal mode index, undefined internal mode\n", "C:\\work\\winlib\\Hwinfo.cpp", 446);
+    return display_modes[mode].available;
+}
+
+// GLOBAL: SPEL 0x4a1630
+extern char install_error[256];
+
+// FUNCTION: SPEL 0x46db40
+void set_install_error(const char *text)
+{
+    if (!text)
+        fatal_error("%s[%d]: Null string as error string not allowed\n", "C:\\work\\winlib\\Filepath.cpp", 32);
+    strncpy(install_error, text, 255);
+}
+
+struct Key {
+    int key;
+    int down;
+};
+struct KeyTable {
+    Key keys[8];
+    char pad40[0x1c];
+};
+// GLOBAL: SPEL 0x4f0120
+extern KeyTable key_tables[2];
+
+// FUNCTION: SPEL 0x46efc0
+int is_key_in_tables(int key)
+{
+    for (int i = 0; i < 8; i++) {
+        if (key_tables[0].keys[i].key == key && key_tables[0].keys[i].down)
+            return 1;
+        if (key_tables[1].keys[i].key == key && key_tables[1].keys[i].down)
+            return 1;
+    }
+    return 0;
+}
+
+struct Box {
+    int a, b, c;
+};
+// GLOBAL: SPEL 0x4f03c0
+extern int box_table[10000];
+// GLOBAL: SPEL 0x4fa000
+extern int box_count;
+// GLOBAL: SPEL 0x4fa004
+extern char box_ready;
+// GLOBAL: SPEL 0x4fa56c
+extern IUnknown_ *object_4fa56c;
+// FUNCTION: SPEL 0x46fb40
+void add_box(Box *box);
+
+// FUNCTION: SPEL 0x46fb10
+void clear_boxes()
+{
+    memset(box_table, -1, sizeof(box_table));
+    box_count = 0;
+    box_ready = 1;
+}
+
+// FUNCTION: SPEL 0x46fb90
+void add_listed_boxes(Box *boxes, const int *list)
+{
+    for (; *list != -1; list++)
+        add_box(&boxes[*list]);
+}
+
+// FUNCTION: SPEL 0x46ffa0
+void release_4fa56c()
+{
+    if (object_4fa56c) {
+        object_4fa56c->Release();
+        object_4fa56c = 0;
+    }
+}

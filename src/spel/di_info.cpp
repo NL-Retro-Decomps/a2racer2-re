@@ -2,6 +2,15 @@
 // COMPILED AS: di_info.cpp
 #include "di_dev.h"
 
+// The parts of DIDEVICEINSTANCE's dwDevType. The name is ours.
+// FUNCTION: SPEL 0x43a660
+void c_di_dev_info::set_type(unsigned long device_type)
+{
+    used = 1;
+    type = (unsigned char)device_type;
+    subtype = (unsigned char)((unsigned short)device_type >> 8);
+}
+
 // FUNCTION: SPEL 0x43a690
 const char *c_di_dev_info::type_name()
 {

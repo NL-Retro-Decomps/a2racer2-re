@@ -232,6 +232,15 @@ public:
     void *event;                 // +0x14a
 };
 
+// The effects a joystick knows; the layout is not known.
+class DIEffectKinds {
+public:
+    // FUNCTION: SPEL 0x43d920
+    void set_device(IDirectInputDevice2 *device);
+    // FUNCTION: SPEL 0x43de30
+    void find();
+};
+
 class DIJoystick : public DIDevice {
 public:
     DIJoystick();
@@ -246,8 +255,25 @@ public:
     char joystate[0x50];         // +0xbe DIJOYSTATE
 };
 
+// A joystick with force feedback. The name is ours.
+class DIForceJoystick : public DIJoystick {
+public:
+    virtual void init();
+
+    DIEffectKinds kinds;         // +0x10e
+};
+
 // The library's DirectInput object at 0x4e4810.
 struct DIInput {
+    // FUNCTION: SPEL 0x4363e0
+    DIInput();
+    // FUNCTION: SPEL 0x4364d0
+    ~DIInput();
+    // FUNCTION: SPEL 0x436570
+    void init(void *window);
+    // FUNCTION: SPEL 0x4366a0
+    void close();
+
     IDirectInput *input;         // +0x00
     char pad04[0x46];
     int state;                   // +0x4a 1 once it is created
@@ -268,6 +294,8 @@ public:
     void set_parameters(unsigned long flags);
     void set_duration(int duration);
     void set_gain(int gain);
+    void set_direction(int n);
+    void set_all_parameters();
 
     int created;                 // +0x00
     int live;                    // +0x04 1: a change goes to the device at once; -1 becomes 1
@@ -275,7 +303,9 @@ public:
     GUID guid;                   // +0x0c
     IDirectInputEffect *effect;  // +0x1c
     DIEFFECT parameters;         // +0x20
-    char pad34[0x13c];
+    char pad34[0xb8];
+    long direction[32];          // +0xec
+    char pad16c[4];
     unsigned long flags;         // +0x170 added to SetParameters' flags
 };
 
@@ -287,6 +317,7 @@ public:
     int is_mouse();
     int is_keyboard();
     int is_joystick();
+    void set_type(unsigned long device_type);
 
     int used;                    // +0x00
     char pad04[0x30];
