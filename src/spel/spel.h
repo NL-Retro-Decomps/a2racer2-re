@@ -615,6 +615,11 @@ void release_mapper(int mapper);
 // definition is not written yet.
 // FUNCTION: SPEL 0x409670
 int ScanPath(int rec, int mapper, int depth, int waypoint, float *near_pt, float *far_pt);
+
+// Is chunk a ahead of chunk b, the short way round (ai_main.cpp)? The name is ours.
+// FUNCTION: SPEL 0x407660
+int chunk_after(int a, int b);
+
 // State 2 handler: cut in front of the player (discoveries, the state table). The name is
 // ours.
 // FUNCTION: SPEL 0x409e00
@@ -642,5 +647,20 @@ void ai_state_6(int rec_idx);
 // the state table). The name is ours.
 // FUNCTION: SPEL 0x40a610
 void ai_state_7(int rec_idx);
+
+// State 14 handler: the path-follow variant that brakes when it is ahead of the target's
+// chunk and faster (discoveries, the state table). The name is ours.
+// FUNCTION: SPEL 0x40aab0
+void ai_state_14(int rec_idx);
+
+// State 15 handler: the chase gives up: engine off, drives the road (discoveries, the state
+// table). The name is ours.
+// FUNCTION: SPEL 0x40a9d0
+void ai_state_15(int rec_idx);
+
+// State 17 handler: the target behind: drives at 10 for 3 s then stops (discoveries, the
+// state table). The name is ours.
+// FUNCTION: SPEL 0x40a8a0
+void ai_state_17(int rec_idx);
 
 #endif
