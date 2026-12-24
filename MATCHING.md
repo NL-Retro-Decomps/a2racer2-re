@@ -182,10 +182,17 @@ What the next nine taught (0x401000-0x4019ef, `src/spel/unplaced.cpp`):
 - Compiler-made functions are annotated `// SYNTHETIC: SPEL 0xADDR` with their symbol on the
   next line as a comment: `$E4` (the file's dynamic initialiser), `$E2` (the destructor it
   hands to `atexit`). They are compared like the others; their names are per file.
+- A start-up function that only jumps or calls (`jmp 0x45ecd0`; `call`, then `jmp`) is a
+  global's initialiser in a file without `/Ob2`: `$E1` constructs, `$E3` registers `$E2` with
+  `atexit`, `$E4` calls both. A type without a destructor has only the first and the jump.
+- Two blocks that differ only in which register holds an index: give the index a local of its own
+  in each (`rceng_check_chunk_triggers`). A local that swaps two registers can also come from code
+  written twice in two `case`s, which the compiler joins (`String::operator=`).
 - Functions of the same name (overloads) are annotated the same way, each with its whole symbol
   (`??0DIMouse@@QAE@XZ`, `??0DIMouse@@QAE@UGUID@@@Z`): the short name cannot tell them apart.
 - The input library's files (`di_*.cpp`) match with `#pragma auto_inline(off)`: they call their
-  own small functions, which `/Ob2` would take in. Their `__FILE__` is the bare name, so they
+  own small functions, which `/Ob2` would take in. So do the 3D library (`cam_main.cpp`,
+  `D3DEVDSC.CPP`, `STR.CPP`, the road engine) and `C:\work\winlib`. Their `__FILE__` is the bare name, so they
   were compiled from their own directory.
 - A base pointer kept across several stores or a call (`lea ecx, [...]` then `[ecx]`,
   `[ecx+4]`, ...) where plain `a.b[i].x = ...` lines give `[reg + disp]` each time: an inline
