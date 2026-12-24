@@ -212,6 +212,10 @@ What ai_main.cpp taught (0x405960-0x4084a3):
   `ai_chosen_speed(l_ai)`, `ai_max_speed_allowed`). A float that comes back from one is copied with
   `fld`/`fstp`, a plain read with an integer `mov` (`ai_reset_triggers` 0x406bf0), and as an argument
   it is loaded before the others (`ai_read_triggers` 0x407fc0).
+- Two floats compared with `fld a; fld b; fcompp`, or with other registers than the game's: write
+  the comparison the other way round with a getter for the limit (`range > bh_f1c(b)`, not
+  `behaviour.f1c < range`). A `(double)` cast that seems to help is a sign of this (`pick_lane`
+  0x404960).
 - An argument that is in a register for the first switch and is read from the stack again for a
   later one: the later part is an inline function (`ai_trigger` 0x407ba0).
 - `D3DVECTOR wp = a.pos; D3DVECTOR d = wp - b;` copies the position to the stack first, as the game
