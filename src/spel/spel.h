@@ -512,4 +512,24 @@ void fn_40ece0(int object);
 // FUNCTION: SPEL 0x40ee80
 void fn_40ee80(int object);
 
+// The bearing of a point from an object, 0..4096 (0 = dead ahead, 2048 = behind). The x
+// distance is kept 0.1 away from 0 so the division cannot blow up. The name is ours
+// (port/src/ai_car.c a2_ai_bearing).
+// FUNCTION: SPEL 0x401690
+int bearing(int object, const float *point);
+
+// Copies the three numbers at +0x08..+0x0f of a runtime waypoint to out and returns 1;
+// the name is ours.
+// FUNCTION: SPEL 0x40c350
+int get_waypoint_pos(int waypoint, float *out);
+
+// State 0/1/3 handler: drive the road (ai_path.cpp; discoveries, the state table). The
+// name is ours.
+// FUNCTION: SPEL 0x409d10
+void ai_state_drive(int rec_idx);
+
+// State 9 handler: engine off and steering eased out. The name is ours.
+// FUNCTION: SPEL 0x409ed0
+void ai_state_9(int rec_idx);
+
 #endif
