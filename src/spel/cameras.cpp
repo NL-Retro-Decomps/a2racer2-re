@@ -84,3 +84,31 @@ void camera_log_off()
 {
     camera_log = 0;
 }
+
+// FUNCTION: SPEL 0x447420
+void c_camera::start()
+{
+}
+
+struct ZeroVector {
+    float x, y, z;
+    ZeroVector() { x = 0; y = 0; z = 0; }
+};
+// SYNTHETIC: SPEL 0x446cf0
+// $E9
+// SYNTHETIC: SPEL 0x446d00
+// $E8
+// GLOBAL: SPEL 0x4e66e8
+ZeroVector camera_log_pos;
+// SYNTHETIC: SPEL 0x446d20
+// $E12
+// SYNTHETIC: SPEL 0x446d30
+// $E11
+// GLOBAL: SPEL 0x4e6708
+ZeroVector camera_log_target;
+// SYNTHETIC: SPEL 0x446d50
+// $E15
+// SYNTHETIC: SPEL 0x446d60
+// $E14
+// GLOBAL: SPEL 0x4e66f8
+ZeroVector camera_origin;

@@ -11,8 +11,25 @@ class c_obj_main {
 public:
     c_obj_main();
     ~c_obj_main();
-    char pad00[0xa0];
+    char pad00[8];
+    int d3d;                 // +0x08 index into the 3D objects
+    char pad0c[0x94];
 };
+
+#pragma pack(push, 1)
+struct Object3D {
+    char pad00[0x84];
+    char visible;            // +0x84
+    char pad85[0x14];
+};
+#pragma pack(pop)
+struct Object3DArray {
+    Object3D *data;
+};
+// GLOBAL: SPEL 0x4ea9e0
+extern Object3DArray d3d_objects;
+// FUNCTION: SPEL 0x457060
+void free_object3d(int i);
 
 // GLOBAL: SPEL 0x4e48e0
 T_ARRAY<c_obj_main> main_objects("main_objects", "c_obj_main");
@@ -39,4 +56,13 @@ void init_main_objects(int n)
 void exit_main_objects()
 {
     main_objects.exit();
+}
+
+// FUNCTION: SPEL 0x43f950
+void free_object(int i)
+{
+    int d3d = main_objects.data[i].d3d;
+    main_objects.used[i] = 0;
+    d3d_objects.data[d3d].visible = 0;
+    free_object3d(d3d);
 }

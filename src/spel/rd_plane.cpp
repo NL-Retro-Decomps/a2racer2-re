@@ -106,3 +106,8 @@ void c_plane::load(FILE *file)
 {
     read(file);
 }
+
+// FUNCTION: SPEL 0x44be70
+void fn_44be70()
+{
+}

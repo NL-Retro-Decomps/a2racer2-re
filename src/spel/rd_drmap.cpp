@@ -20,6 +20,8 @@ public:
     int obstacles[10];       // +0x28
     c_waypoint();
     ~c_waypoint();
+    int obstacle(int i);
+    void add_obstacle(int object);
     void set(int a00, int trig, Vector p, int a14, int a20, int a1c, int a18);
 };
 
@@ -84,6 +86,24 @@ c_waypoint::c_waypoint()
 // FUNCTION: SPEL 0x444250
 c_waypoint::~c_waypoint()
 {
+}
+
+// FUNCTION: SPEL 0x444260
+int c_waypoint::obstacle(int i)
+{
+    if (i < 0 || i > 10)
+        fatal_error("%s(%d) - obstacle (%d) waypoint overflow (max %d)\n", "rd_drmap.cpp", 236, i, 10);
+    return obstacles[i];
+}
+
+// FUNCTION: SPEL 0x4442a0
+void c_waypoint::add_obstacle(int object)
+{
+    if (obstacle_count != 10) {
+        trace("adding object: %d to list.\n", object);
+        obstacles[obstacle_count] = object;
+        obstacle_count++;
+    }
 }
 
 // FUNCTION: SPEL 0x4443a0

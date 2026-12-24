@@ -1,0 +1,86 @@
+// tr_stat.cpp: the handlers for the static objects along the road and their timers. The file's
+// name is not known; this one and the functions' names are ours.
+#include "spel.h"
+
+// Built so that the functions are called, not taken in as /Ob2 would.
+#pragma auto_inline(off)
+
+struct StaticHandler {
+    int index;
+    void *object;
+    void *collision;
+};
+// GLOBAL: SPEL 0x48c2a8
+extern StaticHandler static_table[11];
+// GLOBAL: SPEL 0x4dc998
+extern int finish_valid;
+
+// FUNCTION: SPEL 0x441f20
+void rceng_set_static_handler(int index, void *object, void *collision);
+// FUNCTION: SPEL 0x446930
+int objects_touch(int object, int other);
+// FUNCTION: SPEL 0x421260
+void start_timer(int timer);
+// FUNCTION: SPEL 0x421770
+void set_timer(int timer, int ms, int a);
+// FUNCTION: SPEL 0x4295a0
+void start_stop_sign_timer();
+// FUNCTION: SPEL 0x429690
+void start_timer_5();
+// FUNCTION: SPEL 0x4297b0
+void start_timer_7();
+
+// FUNCTION: SPEL 0x429310
+void init_static_handlers()
+{
+    for (int i = 0; i < 11; i++)
+        rceng_set_static_handler(static_table[i].index, static_table[i].object, static_table[i].collision);
+    start_timer_5();
+    start_timer_7();
+    start_stop_sign_timer();
+}
+
+// FUNCTION: SPEL 0x429350
+int hits_player(int object, int *other)
+{
+    if (objects_touch(object, player_object)) {
+        *other = player_object;
+        return 1;
+    }
+    return 0;
+}
+
+// FUNCTION: SPEL 0x429380
+int play_static_sound(int object)
+{
+    sndfx_play_object_sample(object, 1);
+    return 1;
+}
+
+// FUNCTION: SPEL 0x4295a0
+void start_stop_sign_timer()
+{
+    set_timer(1, 5000, 1);
+    start_timer(1);
+    ignore_stop = 0;
+}
+
+// FUNCTION: SPEL 0x429690
+void start_timer_5()
+{
+    set_timer(5, 500, 1);
+    start_timer(5);
+}
+
+// FUNCTION: SPEL 0x4297b0
+void start_timer_7()
+{
+    set_timer(7, 500, 1);
+    start_timer(7);
+}
+
+// FUNCTION: SPEL 0x429a10
+void set_finish_valid()
+{
+    finish_valid = 1;
+}

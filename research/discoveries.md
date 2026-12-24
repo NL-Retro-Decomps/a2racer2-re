@@ -8375,3 +8375,19 @@ spel.dat byte for byte (check.sh MATCH): 0x40aab0 (474 bytes), 0x40a9d0
   z, colour, specular, u, v) and two triangles of three 16-bit indices. The file holds x, y, z,
   u, v per vertex and the indices as 32-bit numbers.
 - Near miss: `T_ARRAY::get_new(n)`, which finds n free elements in a row (0x45c200, 0x45c6b0).
+
+### Small functions across the program
+
+- CONFIRMED (matched, src/spel/plr_main.cpp): the turbo tank 0x4d9e3c and the damage 0x4d9e30
+  are kept in 0..100, the money 0x4d9e38 in 0..999999. `add_damage` 0x428390 does nothing outside
+  a race or with the cheat 0x4d9eb8 on.
+- CONFIRMED (matched, src/spel/tr_hndl.cpp): four trigger handlers set the posted limit 0x48c480
+  to 50, 70, 100 and 120; the first three show a sign only outside the city stages.
+- CONFIRMED (matched, src/spel/rd_chnks.cpp): a chunk's ground is the plane with normal +0x3c and
+  distance +0xdc; 0x442f00 gives its height at x, z.
+- CONFIRMED (matched, src/spel/winsmall.cpp): `winlib` has 18 display modes at 0x49e748, each
+  width, height, bits per pixel and two flags.
+- LIKELY original bug: a waypoint holds ten obstacles, but the check in 0x444260 lets index 10
+  through, one past the end.
+- Near misses: 0x44b070, 0x450fd0 and 0x451040, in the order the floats are loaded. The order of
+  the operands in the source does not change it.

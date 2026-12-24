@@ -231,7 +231,8 @@ def compare(img, ob, sec, start, end, addr, where, inferred, path=''):
             if img.read(at, len(lit)) != lit:
                 probs.append('%s (%r): not at 0x%x in the game' % (sym.name, lit[:24], at))
         else:
-            prev = inferred.setdefault(name, target)
+            # a label outside the function (its exception handler's code) is numbered per object
+            prev = inferred.setdefault((path, name) if name.startswith('$L') else name, target)
             if prev != target:
                 probs.append('%s: 0x%x here, 0x%x elsewhere' % (name, target, prev))
     return n, bad, probs
@@ -282,7 +283,7 @@ def main():
     if verbose and inferred:
         print('inferred (no annotation):')
         for k, v in sorted(inferred.items(), key=lambda kv: kv[1]):
-            print('      0x%06x %s' % (v, k))
+            print('      0x%06x %s' % (v, k if isinstance(k, str) else '%s (%s)' % (k[1], os.path.basename(k[0]))))
 
 
 if __name__ == '__main__':

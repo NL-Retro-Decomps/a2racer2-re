@@ -7,17 +7,23 @@
 // Built without /Ob2: the initialisers call their parts.
 #pragma auto_inline(off)
 
+#pragma pack(push, 1)
 class c_3dobject {
 public:
     c_3dobject();
     ~c_3dobject();
-    char pad00[0x99];
+    void update();
+    // FUNCTION: SPEL 0x459360
+    void update_lod();
+    char pad00[0x95];
+    int has_lod;             // +0x95
 };
 
 // FUNCTION: SPEL 0x462bd0
 void init_draw_order(int n);
 // FUNCTION: SPEL 0x462cd0
 void exit_draw_order();
+#pragma pack(pop)
 
 // GLOBAL: SPEL 0x4ea9e0
 T_ARRAY<c_3dobject> d3d_objects_list("_d3d_objects", "c_3dobject");
@@ -53,4 +59,28 @@ void exit_objects3d()
 int new_object3d()
 {
     return d3d_objects_list.get_new();
+}
+
+// FUNCTION: SPEL 0x458fc0
+int fn_458fc0()
+{
+    return 0;
+}
+
+// FUNCTION: SPEL 0x459340
+c_3dobject::~c_3dobject()
+{
+}
+
+// FUNCTION: SPEL 0x459350
+void c_3dobject::update()
+{
+    if (has_lod == 1)
+        update_lod();
+}
+
+// FUNCTION: SPEL 0x459b60
+int fn_459b60()
+{
+    return 0;
 }
