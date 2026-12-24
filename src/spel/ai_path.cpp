@@ -1,0 +1,66 @@
+// ai_path.cpp: the new AI model's state handlers and the waypoint lane test (discoveries:
+// ai_path.cpp also holds ScanPath 0x409670 and the obstacle checks, not written here yet).
+// The file is named by its asserts' __FILE__.
+#include "spel.h"
+
+// State 3 runs the same handler as states 0 and 1, the drive-the-road state. The name is
+// ours.
+// FUNCTION: SPEL 0x409df0
+void ai_state_3(int rec_idx)
+{
+    ai_state_drive(rec_idx);
+}
+
+// State 9 (discoveries: finished racers and retired cops end here): engine off (coast); the
+// steering moves up at 75 a second, clamped at 100; throttle and brake cleared; then the
+// four per-frame updates the driving states call. The game's fmul with -75.0f followed by
+// fsubr of the steering gives the minus-minus below. The name is ours.
+// FUNCTION: SPEL 0x409ed0
+void ai_state_9(int rec_idx)
+{
+    ai_records[rec_idx].control.coast = 1;
+    float steer = ai_records[rec_idx].control.steer - (-75.0f) * game_timer.get_dt();
+    ai_records[rec_idx].control.steer = steer;
+    if (steer > 100.0f)
+        ai_records[rec_idx].control.steer = 100.0f;
+    ai_records[rec_idx].control.throttle = 0;
+    ai_records[rec_idx].control.brake = 0;
+    fn_410280(rec_idx);
+    fn_40ee80(ai_records[rec_idx].object);
+    fn_40ece0(ai_records[rec_idx].object);
+    fn_40ebd0(ai_records[rec_idx].object);
+}
+
+// The lane of the object's waypoint it drives with, -1 when it drives against it
+// (discoveries, the cop rules). The first link of the waypoint that is not -1 - next, then
+// lane - 1, then lane + 1, else prev - gives the point the bearing is taken to; on the prev
+// link the bearing is turned half a circle. The name is ours.
+// FUNCTION: SPEL 0x40a100
+int waypoint_lane(int object, int waypoint)
+{
+    int side = 0;
+    if (waypoint < 0)
+        return 1;
+    int link = waypoints.data[waypoint].next;
+    if (link < 0)
+        link = waypoints.data[waypoint].lane_down;
+    if (link < 0)
+        link = waypoints.data[waypoint].lane_up;
+    if (link < 0) {
+        link = waypoints.data[waypoint].prev;
+        if (link < 0)
+            return 1;
+        side = 1;
+    }
+    float pos[3];
+    get_waypoint_pos(link, pos);
+    int b = bearing(object, pos);
+    if (side) {
+        b -= 0x800;
+        if (b < 0)
+            b += 0x1000;
+    }
+    if (b >= 0x400 && b <= 0xc00)
+        return -1;
+    return 1;
+}
