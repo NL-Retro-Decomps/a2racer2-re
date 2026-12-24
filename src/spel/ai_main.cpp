@@ -253,14 +253,13 @@ int following_waypoint(int wp, int *lane_modifier)
 }
 
 // Is chunk a past chunk b, the short way round? The name is ours.
-// Not matching yet: one byte. The first jump goes to the second one here, and past its compare in
-// the game.
 // FUNCTION: SPEL 0x407660
 int chunk_after(int a, int b)
 {
-    if (a > b && a - b < chunk_count / 2)
+    int n = chunk_count;
+    if (a > b && a - b < n / 2)
         return 1;
-    if (a < b && b - a > chunk_count / 2)
+    if (a < b && b - a > n / 2)
         return 1;
     return 0;
 }
