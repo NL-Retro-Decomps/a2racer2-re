@@ -19,7 +19,13 @@ struct Emitter {
     void (*hook)(Emitter *e); // +0x118 0 for none
 };
 // -1..1
-inline float random_part() { return (rand() - 16383) * 6.10389e-05f; }
+inline int centred_rand()
+{
+    int r = rand();
+    r -= 16383;
+    return r;
+}
+#define random_part() (centred_rand() * 6.10389e-05f)
 
 struct PathObject {
     char pad00[0x10];
@@ -147,6 +153,7 @@ void move_particle(Particle *p, Emitter *e);
 // FUNCTION: SPEL 0x432150
 void add_particle(Emitter *e);
 
+// Not matching yet.
 // FUNCTION: SPEL 0x432520
 int move_emitter(Emitter *e)
 {

@@ -134,7 +134,7 @@ struct t_ai_behavior {
     float f1c;               // +0x1c race_lane: the room a car behind must leave
     float f20;               // +0x20 adjust_speed: closer than this to the car ahead, brake
     float f24;               // +0x24 race_lane: the room a car ahead must leave
-    char pad28[4];
+    float f28;               // +0x28 2 for all
 };
 
 // GLOBAL: SPEL 0x4a5b88
@@ -377,10 +377,12 @@ void fn_40fba0(int object);
 #pragma pack(push, 1)
 struct Track {
     int city;                // +0x00 1 on the city stages
-    char pad04[0x46];
+    char map[14];            // +0x04 LIKELY
+    char pictures[4][14];    // +0x12
     char sky_small[14];      // +0x4a the sky's picture, 320 dots wide
     char sky[14];            // +0x58 and 640
-    char pad66[35];
+    char pad66[31];
+    int seconds;             // +0x85 LIKELY: the timer of the stage
 };
 #pragma pack(pop)
 

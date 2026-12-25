@@ -69,3 +69,75 @@ void init_main(void *instance, int show)
     trace("Calling 'start_framecount_timing'");
     fps_begin();
 }
+
+extern "C" int __cdecl sprintf(char *to, const char *fmt, ...);
+// FUNCTION: SPEL 0x424e30
+void start_game();
+// FUNCTION: SPEL 0x424a70
+void handle_game();
+// FUNCTION: SPEL 0x425470
+void fps_frame();
+// FUNCTION: SPEL 0x425480
+int fps_end();
+// FUNCTION: SPEL 0x431540
+int my_handle_win_msg();
+// FUNCTION: SPEL 0x466910
+int is_key_down(int key);
+// FUNCTION: SPEL 0x46fbc0
+void save_bmp(int focus, const char *name);
+// FUNCTION: SPEL 0x421af0
+void exit_game();
+// FUNCTION: SPEL 0x457320
+void exit_objects3d();
+// FUNCTION: SPEL 0x44cc80
+void exit_d3dlib();
+// FUNCTION: SPEL 0x4211c0
+void exit_2d();
+// GLOBAL: SPEL 0x4dcab4
+extern int nr_screenshots;
+
+// Ctrl-Q stops the game at once; Ctrl-F10 saves the screen.
+// FUNCTION: SPEL 0x431710
+int __stdcall WinMain(void *instance, void *previous, char *arguments, int show)
+{
+    try {
+        init_main(instance, show);
+        trace("'init_main' completed.\n");
+        trace("Calling 'start_game'");
+        start_game();
+        trace("Entering main loop\n");
+        while (flag_4d9a78) {
+            trace("Calling 'handle_game'\n");
+            handle_game();
+            trace("Calling 'handle_framecount_timing'\n");
+            fps_frame();
+            trace("Calling 'my_handle_win_msg'\n");
+            if (my_handle_win_msg())
+                break;
+            if (is_key_down(0x11) && is_key_down('Q'))
+                fatal_error("%s(%d) : (winmain) - Emergency exit, CTRL-Q pressed.\n", "C:\\work\\A2racII\\Game\\Main.cpp", 220);
+            if (is_key_down(0x11) && is_key_down(0x79)) {
+                char name[20];
+                sprintf(name, "lvl%2.2d_%2.2d.bmp", etappe, nr_screenshots);
+                save_bmp(1, name);
+                nr_screenshots++;
+            }
+        }
+        trace("Exiting main loop");
+        trace("Calling 'exit main'\n");
+        fps_end();
+        trace("Exiting game\n");
+        exit_game();
+        trace("Exiting race engine lib\n");
+        trace("Exiting objects\n");
+        exit_objects3d();
+        trace("Exiting 3d lib\n");
+        exit_d3dlib();
+        trace("Exiting 2d skelet\n");
+        exit_2d();
+        trace("Ready\n");
+    } catch (...) {
+        fatal_error("Unhandled exception!");
+    }
+    return 0;
+}

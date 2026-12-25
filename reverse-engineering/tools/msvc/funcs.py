@@ -4,9 +4,10 @@
 usage: funcs.py PROG [--tsv FILE]
 
 A start is any of:
-  call    the target of a `call rel32` anywhere in .text
+  call    the 16-byte-aligned target of a `call rel32` anywhere in .text
   ptr     a 32-bit value in .rdata/.data that points at a 16-byte-aligned address in the code
-          (vtables, function-pointer tables, callbacks)
+          (vtables, function-pointer tables, callbacks), when a function ends or padding stands
+          before it (text can look like an address: "ALPHA" for 0x414850)
   imm     an immediate operand (push/mov) in the code that is a 16-byte-aligned code address:
           tables of callbacks filled in code, like the AI state machine's (0x409447),
           found by a linear disassembly of the code
@@ -36,6 +37,17 @@ def lib_start(prog):
     return found[0][0] if found else None
 
 
+# Microsoft's own data in .text, from DINPUT.LIB: DirectInput's device formats (each a DIDATAFORMAT,
+# whose first dwords are its size 0x18 and its objects' size 0x10). They are in the table so that the
+# function before them ends in the right place, and load() leaves them out.
+DATA = {'spel': (0x43f1d0, 0x43f260, 0x43f540)}
+
+
+def ends_function(text, i):
+    """True when the bytes before offset i are padding or the end of a ret or jmp."""
+    return text[i - 1] in (0x90, 0xcc, 0xc3) or text[i - 3] == 0xc2 or text[i - 2] == 0xeb or text[i - 5] == 0xe9
+
+
 def starts(prog, end=None):
     img = Image(prog)
     tva, text = img.text
@@ -51,7 +63,11 @@ def starts(prog, end=None):
     for m in re.finditer(b'\xe8', text[:end - tva]):
         i = m.start()
         if i + 5 <= len(text):
-            add(tva + i + 5 + struct.unpack_from('<i', text, i + 1)[0], 'call')
+            a = tva + i + 5 + struct.unpack_from('<i', text, i + 1)[0]
+            # VC 5.0 puts each function on 16 bytes; another target is an e8 inside an instruction or
+            # in data (0x432356 is in the middle of 0x432150)
+            if a % 16 == 0:
+                add(a, 'call')
     for name in ('.rdata', '.data'):
         try:
             _, va, _, data = img.section(name)
@@ -59,7 +75,8 @@ def starts(prog, end=None):
             continue
         for i in range(0, len(data) - 3, 4):
             v = struct.unpack_from('<I', data, i)[0]
-            if v % 16 == 0:
+            # after a ret, a jmp or padding only: "ALPHA" in the texture formats' names reads as 0x414850
+            if v % 16 == 0 and tva < v < end and ends_function(text, v - tva):
                 add(v, 'ptr')
     import capstone
     md = capstone.Cs(capstone.CS_ARCH_X86, capstone.CS_MODE_32)
@@ -107,6 +124,8 @@ def starts(prog, end=None):
                     if not tva <= first < end:
                         add(e, 'ret')
                     far = 0
+    for a in DATA.get(prog, ()):
+        ev[a] = {'data'}
     out = sorted(ev)
     return [(a, (out[k + 1] if k + 1 < len(out) else end) - a, ','.join(sorted(ev[a])))
             for k, a in enumerate(out)]
@@ -118,7 +137,8 @@ def load(prog):
     for line in open(os.path.join(ROOT, 'reverse-engineering', 'analysis', prog + '_funcs.tsv')):
         if line.startswith('0x'):
             a, n, e = line.rstrip('\n').split('\t')[:3]
-            out.append((int(a, 16), int(n), e))
+            if e != 'data':
+                out.append((int(a, 16), int(n), e))
     return out
 
 

@@ -8968,3 +8968,27 @@ the pair 0x450e70 and 0x450ef0 (they ask for different counts, so a function bet
 - `make_surfaces` needed COM calls in the form of C (`p->lpVtbl->Method(p, ...)`) in two places: they load the table
   after the store before them.
 - Two names of globals can clash: the matcher goes by the plain name, so `fonts` of font.cpp became `font_settings`.
+
+## Session 45: loading a race, the numbers of the drivers, particles, and vehicles on a path
+
+- CONFIRMED (0x423d20): `init_game` tells the log each step. LIKELY: some steps were functions of their own that
+  the compiler took in (`set_game_display`, `set_game_render_states`, `check_texture_copy`,
+  `init_etappe_timer`). Written that way the device's functions are called out of line in exactly the places where
+  the game does it; written as one function they are not.
+- CONFIRMED (0x423d20): the time of timer 11 (`check_bonus`) is a length (142, 110 and 142 for stages 1, 3 and 5, 0 for the
+  others) times 10, divided by 0.4 of the car's top speed, or 0.65 when the difficulty is not 0.
+- CONFIRMED (0x405bc0): the 16 behaviours of the drivers: 0 to 6, 7 to 13 and 14 to 15 are set in the order 0-6,
+  14, 15, 7-13. Behaviours 8 to 13 have factors from 0.98 to 0.88; with difficulty 0 each gets 0.02 to 0.14
+  less. LIKELY: 7 to 13 are the racers'.
+- CONFIRMED (0x4209b0): the settings of the 2D part are set by functions that each check that the library has not
+  started; their names stand in the messages (`skelet2d_set_sound()`).
+- CONFIRMED (0x431fb0 to 0x4328b0): particles have a record of their place, speed, life and colour; an emitter
+  keeps a list of them.
+- CONFIRMED (0x432a80 to 0x4333b0): the camera, a police car and a helicopter that follow a path have functions of
+  their own.
+- CONFIRMED (0x431710): `WinMain`.
+- CONFIRMED (0x467af0 to 0x467dc0): a sample is loaded from the resource file into a buffer of DirectSound.
+- CONFIRMED (0x43f1d0, 0x43f260, 0x43f540): DirectInput's device formats of DINPUT.LIB lie between the functions.
+  They are data.
+- The `FUNCTION:` annotation must stand directly before the definition. Before a prototype it only says where the
+  function is.

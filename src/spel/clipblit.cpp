@@ -378,3 +378,183 @@ void fn_4689f0(int source, int dest, int left, int top, int right, int bottom, i
         break;
     }
 }
+
+// GLOBAL: SPEL 0x4a0cb8
+extern int track_count;
+// GLOBAL: SPEL 0x4eabb4
+extern int back_pitch;
+// GLOBAL: SPEL 0x4eabc8
+extern int front_pitch;
+// GLOBAL: SPEL 0x4eabd4
+extern int third_pitch;
+// FUNCTION: SPEL 0x4653b0
+void *lock_surface(ClipSurface *surface);
+// FUNCTION: SPEL 0x465620
+void unlock_surface(ClipSurface *surface, void *data);
+// The drawing of a picture in memory is gone from the game.
+// FUNCTION: SPEL 0x415990
+void sequence_none(void *screen, void *data, int x, int y, int w, int h, int skip, int pitch);
+
+// Draws a picture within the limits. Mode 1: clip a picture in memory; 2: the place is of its corner
+// and not of its middle; 4: with its transparent colour.
+// Not matching yet.
+// FUNCTION: SPEL 0x468db0
+void clip_blit(int focus, int index, int x, int y, unsigned char mode)
+{
+    ClipRect from, to;
+    int w, h, u, v, pitch, skip;
+    long result;
+    void *screen;
+    char *data;
+    unsigned long flags = 0x1008000;
+    if (index < 0 || index > track_count)
+        fatal_error(" %s(%d) : illegal array index %d\n", CLIPBLIT, 690, index);
+    if (!track_data[index].f1c)
+        fatal_error(" %s(%d) : blt with unallocated mem image %d\n", CLIPBLIT, 693, index);
+    if (track_data[index].kind == 4) {
+        switch (focus) {
+        default:
+            fatal_error(" %s(%d) : unidentified focus error (%d).\n", CLIPBLIT, 712, focus);
+            break;
+        case 2:
+            screen = lock_surface(third_surface);
+            pitch = third_pitch;
+            break;
+        case 1:
+            screen = lock_surface(front_buffer);
+            pitch = front_pitch;
+            break;
+        case 0:
+            screen = lock_surface(back_buffer);
+            pitch = back_pitch;
+            break;
+        }
+        w = track_data[index].width;
+        h = track_data[index].height;
+        if (!(mode & 2)) {
+            x -= track_data[index].f10;
+            y -= track_data[index].f14;
+        }
+        data = (char *)track_data[index].data;
+        if (mode & 1) {
+            skip = 0;
+            if (!clip_set)
+                fatal_error(" %s(%d) : no clipping limit set\n", CLIPBLIT, 733);
+            if (x + w < clip_left || x > clip_right || y + h < clip_top || y > clip_bottom)
+                return;
+            if (y < clip_top) {
+                data += (clip_top - y) * w;
+                h -= clip_top - y;
+                y = clip_top;
+                if (h <= 0)
+                    return;
+            }
+            if (y + h > clip_bottom) {
+                h = clip_bottom - y;
+                if (h <= 0)
+                    return;
+            }
+            if (x < clip_left) {
+                skip = clip_left - x;
+                data += skip;
+                w -= skip;
+                x = clip_left;
+                if (w <= 0)
+                    return;
+            }
+            if (x + w > clip_right) {
+                skip = w - clip_right + x;
+                w = clip_right - x;
+                if (w <= 0)
+                    return;
+            }
+            sequence_none(screen, data, x, y, w, h, skip, pitch);
+        } else
+            sequence_none(screen, data, x, y, w, h, 0, pitch);
+        switch (focus) {
+        default:
+            fatal_error(" %s(%d) : unidentified focus error (%d).\n", CLIPBLIT, 841, focus);
+            break;
+        case 2:
+            unlock_surface(third_surface, screen);
+            break;
+        case 1:
+            unlock_surface(front_buffer, screen);
+            break;
+        case 0:
+            unlock_surface(back_buffer, screen);
+            break;
+        }
+        return;
+    }
+    u = 0;
+    v = 0;
+    if (mode & 4)
+        flags = 0x1000000;
+    w = track_data[index].width;
+    h = track_data[index].height;
+    if (!(mode & 2)) {
+        x -= track_data[index].f10;
+        y -= track_data[index].f14;
+    }
+    if (!clip_set)
+        fatal_error(" %s(%d) : no clipping limit set\n", CLIPBLIT, 866);
+    if (x + w < clip_left || x > clip_right || y + h < clip_top || y > clip_bottom)
+        return;
+    if (y < clip_top) {
+        v = clip_top - y;
+        y = clip_top;
+        h -= v;
+        if (h <= 0)
+            return;
+    }
+    if (y + h > clip_bottom) {
+        h = clip_bottom - y;
+        if (h <= 0)
+            return;
+    }
+    if (x < clip_left) {
+        u = clip_left - x;
+        x = clip_left;
+        w -= u;
+        if (w <= 0)
+            return;
+    }
+    if (x + w > clip_right) {
+        w = clip_right - x;
+        if (w <= 0)
+            return;
+    }
+    to.left = x;
+    to.right = x + w;
+    to.top = y;
+    to.bottom = y + h;
+    from.left = u;
+    from.right = u + w;
+    from.top = v;
+    from.bottom = v + h;
+    if (track_data[index].surface->lpVtbl->IsLost(track_data[index].surface)) {
+        trace(" %s(%d) : had to restore %d\n", CLIPBLIT, 925, index);
+        track_data[index].surface->lpVtbl->Restore(track_data[index].surface);
+    }
+    switch (focus) {
+    case 2:
+        restore_surface(third_surface);
+        result = third_surface->lpVtbl->Blt(third_surface, &to, track_data[index].surface, &from, flags, 0);
+        if (result)
+            fatal_error(" %s(%d) : set mem image (%d) to buffer screen blitting error (%d,%d) , (%d,%d) , (%d,%d) (%d,%d) (%s).", CLIPBLIT, 952, index, x, y, w, h, u, v, track_data[index].width, track_data[index].height, dd_error(result));
+        break;
+    case 1:
+        restore_surface(front_buffer);
+        result = front_buffer->lpVtbl->Blt(front_buffer, &to, track_data[index].surface, &from, flags, 0);
+        if (result)
+            fatal_error(" %s(%d) : set mem image (%d) to back screen blitting error (%d,%d) , (%d,%d) , (%d,%d) (%d,%d) (%s).", CLIPBLIT, 944, index, x, y, w, h, u, v, track_data[index].width, track_data[index].height, dd_error(result));
+        break;
+    case 0:
+        restore_surface(back_buffer);
+        result = back_buffer->lpVtbl->Blt(back_buffer, &to, track_data[index].surface, &from, flags, 0);
+        if (result)
+            fatal_error(" %s(%d) : set mem image (%d) to screen blitting error (%d,%d) , (%d,%d) , (%d,%d) (%d,%d) (%s).", CLIPBLIT, 936, index, x, y, w, h, u, v, track_data[index].width, track_data[index].height, dd_error(result));
+        break;
+    }
+}

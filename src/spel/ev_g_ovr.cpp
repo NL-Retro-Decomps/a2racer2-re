@@ -89,6 +89,12 @@ extern int smoke_time;
 // FUNCTION: SPEL 0x41fff0
 void add_clouds(D3DVECTOR pos, D3DVECTOR direction);
 
+// The sequence that does nothing.
+// FUNCTION: SPEL 0x415990
+void sequence_none()
+{
+}
+
 // Smoke from the player's car, every 200 ms.
 // FUNCTION: SPEL 0x4159a0
 void smoke_from_car()

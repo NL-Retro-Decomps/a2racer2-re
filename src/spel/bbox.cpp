@@ -434,3 +434,59 @@ void against_velocity(D3DVECTOR *to, int object, const D3DVECTOR *point)
         to->z = 0.0f;
     }
 }
+
+// GLOBAL: SPEL 0x47fc6c
+extern const float pi;
+// GLOBAL: SPEL 0x47fc70
+extern const float two_pi;
+// GLOBAL: SPEL 0x49b014
+extern float angle_units;
+
+// Does box b, turned by an angle, run a corner into a side of box a? The turned corners are not used.
+// Not matching yet.
+// FUNCTION: SPEL 0x44a6a0
+int turns_into(const Candidate *a, const Candidate *b, float turned)
+{
+    D3DVECTOR own[4], turned_box[4], corners[4];
+    D3DVECTOR move, rotated;
+    int angles[4];
+    int hit = 0;
+    copy_corners(own, b->corners);
+    for (int i = 0; i < 4; i++)
+        angles[i] = (int)((pi * 0.5f - atan2(own[i].z, own[i].x)) * angle_units / two_pi) & angle_mask;
+    copy_corners(corners, a->corners);
+    rotated_corners(turned_box, b);
+    move = b->pos - a->pos;
+    move_corners(turned_box, &move);
+    rotate_corners(turned_box, -a->heading);
+    int turn = b->heading - a->heading;
+    rotate_point(&rotated, &move, -a->heading);
+    float front = rotated.z - corners[0].z;
+    float right = rotated.x - corners[1].x;
+    float back = rotated.z - corners[2].z;
+    float left = rotated.x - corners[0].x;
+    float reach = b->radius * 1.2f;
+    float reach2;
+    reach2 = reach * reach;
+    if ((front > 0.0f && back < 0.0f) || front * front < reach2 || back * back < reach2) {
+        if (crosses(left, angles[3], turn, (int)turned, b->radius * 1.2f, angle_steps / 4) == 1)
+            hit = 1;
+        if (crosses(left, angles[0], turn, (int)turned, b->radius * 1.2f, angle_steps / 4) == 1)
+            hit = 1;
+        if (crosses(right, angles[3], turn, (int)turned, b->radius * 1.2f, angle_steps / 4) == 1)
+            hit = 1;
+        if (crosses(right, angles[0], turn, (int)turned, b->radius * 1.2f, angle_steps / 4) == 1)
+            hit = 1;
+    }
+    if ((left > 0.0f && right < 0.0f) || left * left < reach2 || right * right < reach2) {
+        if (crosses(front, angles[3], turn, (int)turned, b->radius * 1.2f, angle_steps / 2) == 1)
+            hit = 1;
+        if (crosses(front, angles[0], turn, (int)turned, b->radius * 1.2f, angle_steps / 2) == 1)
+            hit = 1;
+        if (crosses(back, angles[3], turn, (int)turned, b->radius * 1.2f, angle_steps / 2) == 1)
+            hit = 1;
+        if (crosses(back, angles[0], turn, (int)turned, b->radius * 1.2f, angle_steps / 2) == 1)
+            hit = 1;
+    }
+    return hit;
+}

@@ -214,3 +214,9 @@ void Waypoint::set(int a00, int trig, D3DVECTOR p, int a14, int a20, int a1c, in
     prev = a20;
     next = a14;
 }
+
+// Nothing calls it.
+// FUNCTION: SPEL 0x4443f0
+void fn_4443f0()
+{
+}

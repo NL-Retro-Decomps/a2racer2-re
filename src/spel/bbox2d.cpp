@@ -64,9 +64,9 @@ __declspec(dllimport) int __stdcall DeleteObject(void *object);
 // A vector whose constructor does nothing; the name is ours.
 D3DVECTOR rail_origin;
 // SYNTHETIC: SPEL 0x448e10
-// $E2
+// $E10
 // SYNTHETIC: SPEL 0x448e20
-// $E1
+// $E9
 
 // FUNCTION: SPEL 0x44ae10
 void rotate_point(D3DVECTOR *to, const D3DVECTOR *from, int angle)
