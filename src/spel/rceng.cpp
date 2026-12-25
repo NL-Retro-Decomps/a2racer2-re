@@ -255,6 +255,52 @@ void clear_physics_list()
         physics_list[i].used = 0;
 }
 
+// The angle of a chunk's road in a direction, given to an object.
+// FUNCTION: SPEL 0x442230
+void rceng_set_object_to_chunk_angle(int object, int chunk, int direction)
+{
+    if (chunk < 0 || chunk > chunks.count)
+        fatal_error("(rceng_set_object_to_chunk_angle) illegal chunk: %d", chunk);
+    if (direction < 0 || direction > 1)
+        fatal_error("(rceng_get_chunk_angle) illegal direction: %d", direction);
+    D3DVECTOR d = chunks[road_engine.m_chunks[chunk]].forward;
+    float length = (float)sqrt(d.x * d.x + d.z * d.z);
+    d.x /= length;
+    d.z /= length;
+    switch (direction) {
+    case 0:
+        d3d_objects[vehicles[object].d3d].yaw = (float)((atan2(d.z, d.x) - pi * 0.5f) * angle_units / two_pi + (angle_units / 2.0f));
+        break;
+    case 1:
+        d3d_objects[vehicles[object].d3d].yaw = (float)((atan2(d.z, d.x) - pi * 0.5f) * angle_units / two_pi);
+        break;
+    }
+}
+
+// Puts an object on its chunk's slope: turns its matrix, but keeps its place and last column.
+// FUNCTION: SPEL 0x442390
+void rceng_set_on_slope(int object)
+{
+    float keep[7];
+    int d3d = vehicles[object].d3d;
+    keep[0] = ((Matrix *)d3d_objects[d3d].matrix)->m[0][3];
+    keep[1] = ((Matrix *)d3d_objects[d3d].matrix)->m[1][3];
+    keep[2] = ((Matrix *)d3d_objects[d3d].matrix)->m[2][3];
+    keep[3] = ((Matrix *)d3d_objects[d3d].matrix)->m[3][3];
+    keep[4] = ((Matrix *)d3d_objects[d3d].matrix)->m[3][2];
+    keep[5] = ((Matrix *)d3d_objects[d3d].matrix)->m[3][1];
+    keep[6] = ((Matrix *)d3d_objects[d3d].matrix)->m[3][0];
+    Matrix slope = chunks[road_engine.m_chunks[vehicles[object].chunk]].matrix;
+    *(Matrix *)d3d_objects[d3d].matrix = multiply(slope, *(Matrix *)d3d_objects[d3d].matrix);
+    ((Matrix *)d3d_objects[d3d].matrix)->m[0][3] = keep[0];
+    ((Matrix *)d3d_objects[d3d].matrix)->m[1][3] = keep[1];
+    ((Matrix *)d3d_objects[d3d].matrix)->m[2][3] = keep[2];
+    ((Matrix *)d3d_objects[d3d].matrix)->m[3][3] = keep[3];
+    ((Matrix *)d3d_objects[d3d].matrix)->m[3][2] = keep[4];
+    ((Matrix *)d3d_objects[d3d].matrix)->m[3][1] = keep[5];
+    ((Matrix *)d3d_objects[d3d].matrix)->m[3][0] = keep[6];
+}
+
 // FUNCTION: SPEL 0x4426c0
 void add_to_physics_list(int object)
 {

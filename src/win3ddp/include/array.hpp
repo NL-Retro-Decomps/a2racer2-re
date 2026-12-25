@@ -12,6 +12,7 @@
 #ifndef ARRAY_HPP
 #define ARRAY_HPP
 
+#include <stdlib.h>
 #include <string.h>
 
 #ifndef ARRAY_FILE
@@ -172,6 +173,20 @@ public:
             used[i] = 0;
         last = 0;
     }
+    // Sorts the elements in front that are in use.
+    void sort(int (*compare)(const void *, const void *))
+    {
+        int n = 0;
+        if (!state)
+#line 534
+            fatal_error(" %s(%d) : T_ARRAY::sort %s[%d] of type %s not initialized\n", ARRAY_FILE, __LINE__, name, count, type);
+        for (int i = 0; i < count; i++) {
+            if (used[i] != 1)
+                break;
+            n++;
+        }
+        qsort(data, n, sizeof(T), compare);
+    }
     void init(int n)
     {
         int i;
@@ -250,6 +265,24 @@ public:
 #endif
         return data[i];
     }
+#ifdef ARRAY_LONG_INDEX
+    // The second [] of the game. The texture formats are written through it (0x461c00), so there it
+    // is not const; LIKELY its index has another type.
+    T &operator[](long i)
+    {
+        int n = i;
+        if (!state)
+#line 448
+            fatal_error(" %s(%d) : T_ARRAY::[] %s[%d] of type %s not initialized\n", ARRAY_FILE, __LINE__, name, count, type);
+        if (n < 0 || n >= count)
+#line 452
+            fatal_error(" %s(%d) : out of boundaries %s[%d] while definition is [0..%d]\n", ARRAY_FILE, __LINE__, name, n, count);
+        if (!used[n])
+#line 456
+            fatal_error(" %s(%d) : array element not registered %s[%d]\n", ARRAY_FILE, __LINE__, name, n);
+        return data[n];
+    }
+#else
     // The second [] of the game; LIKELY the const one.
     const T &operator[](int i) const
     {
@@ -267,6 +300,7 @@ public:
         int n = i;           // LIKELY: with it the input library takes in as much as the game
         return data[n];
     }
+#endif
 };
 #pragma pack(pop)
 

@@ -48,48 +48,6 @@ template class T_ARRAY<DeviceEntry>;
 // SYNTHETIC: SPEL 0x4649a0
 // ?exit@?$T_ARRAY@VDeviceEntry@@@@QAEXXZ
 
-class TextureFormat {
-public:
-    TextureFormat();
-    ~TextureFormat();
-    char pad00[0x6c];
-    int f6c, f70, f74, f78, f7c; // +0x6c
-    int f80;
-    int f84, f88, f8c;           // +0x84
-    int f90;
-    int f94, f98, f9c;           // +0x94
-    int fa0;
-    int fa4, fa8, fac;           // +0xa4
-};
-
-// FUNCTION: SPEL 0x4619f0
-TextureFormat::TextureFormat()
-{
-    fa8 = 0;
-    fa4 = 0;
-    fac = 0;
-    f6c = 0;
-    f70 = 0;
-    f74 = 0;
-    f78 = 0;
-    f7c = 0;
-    f84 = 0;
-    f88 = 0;
-    f8c = 0;
-    f94 = 0;
-    f98 = 0;
-    f9c = 0;
-}
-
-// FUNCTION: SPEL 0x464150
-TextureFormat::~TextureFormat()
-{
-}
-
-template class T_ARRAY<TextureFormat>;
-// SYNTHETIC: SPEL 0x4640e0
-// ?exit@?$T_ARRAY@VTextureFormat@@@@QAEXXZ
-
 class c_texture {
 public:
     ~c_texture();

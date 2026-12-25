@@ -72,7 +72,7 @@ void exit_text3d()
 }
 
 #pragma auto_inline(off)
-inline float sine(int angle) { return sin_table[angle & angle_mask]; }
+inline float sine(int angle) { angle &= angle_mask; return sin_table[angle]; }
 inline C3dObject &object3d(int i) { return d3d_objects[i]; }
 inline t_3d_effect_object &letter(int e) { return letters[e]; }
 inline t_3d_effect_object &effect_of(int object) { return letters[d3d_objects[object].effect]; }
