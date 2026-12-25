@@ -15,7 +15,6 @@ struct Vertex {
     float x, y, z;
     float nx, ny, nz;
     float u, v;
-    Vertex() {}
 };
 struct LVertex {
     float x, y, z;
@@ -23,7 +22,6 @@ struct LVertex {
     unsigned long colour;
     unsigned long specular;
     float u, v;
-    LVertex() {}
 };
 struct ScreenVertex {
     float x, y, z, rhw;
@@ -354,6 +352,14 @@ void c_mesh::release()
     release_triangles();
 }
 
+// As arrays of them are made: with a constructor, which does nothing. These two types are ours.
+struct NewVertex : Vertex {
+    NewVertex() {}
+};
+struct NewLVertex : LVertex {
+    NewLVertex() {}
+};
+
 // FUNCTION: SPEL 0x4543d0
 int c_mesh::create_vertices(int n)
 {
@@ -362,12 +368,12 @@ int c_mesh::create_vertices(int n)
     release_vertices();
     switch (type) {
     case 1:
-        vertices = new Vertex[n];
+        vertices = new NewVertex[n];
         vertex_count = n;
         allocated = 1;
         break;
     case 2:
-        lvertices = new LVertex[n];
+        lvertices = new NewLVertex[n];
         lvertex_count = n;
         allocated = 2;
         break;
