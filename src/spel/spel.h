@@ -513,7 +513,7 @@ struct Vehicle {
 
     // Puts an upgrade on the car: the changes of a level and region of its mesh's damages.
     // FUNCTION: SPEL 0x43fc40
-    void set_part(int slot, int part);
+    void set_part(int region, int level);
     void init(int object, D3DVECTOR pos, D3DVECTOR angles, int anim, int frame, void (*on_tick)(int),
               void (*on_collision)(int), int f10_, int sample_);
     void draw();

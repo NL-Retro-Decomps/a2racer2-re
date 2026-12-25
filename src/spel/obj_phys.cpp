@@ -8,8 +8,9 @@
 
 // GLOBAL: SPEL 0x4ea9e0
 extern C3dObjectArray d3d_objects;
+typedef int (*object_tick)();
 // FUNCTION: SPEL 0x458340
-int new_anim_object(D3DVECTOR pos, D3DVECTOR angles, int anim, int frame, int (*tick)());
+int new_anim_object(D3DVECTOR pos, D3DVECTOR angles, int anim, int frame, object_tick tick);
 // FUNCTION: SPEL 0x458fc0
 int fn_458fc0();
 // FUNCTION: SPEL 0x4527b0
@@ -130,12 +131,13 @@ void Vehicle::init(int object, D3DVECTOR pos, D3DVECTOR angles, int anim, int fr
 }
 
 // FUNCTION: SPEL 0x43fc40
-void Vehicle::set_part(int slot, int part)
+void Vehicle::set_part(int region, int level)
 {
-    if (slot == -1)
+    if (level == -1)
         return;
     if (damage_mesh != -1 && damage != -1) {
         int mesh;
+        int i;
         trace("Checking object type...\n");
         switch (d3d_objects[d3d].type) {
         case 2:
@@ -151,10 +153,9 @@ void Vehicle::set_part(int slot, int part)
         if (damage != mesh)
             fatal_error("%s(%d): Mesh used by object has changed!", "obj_main.cpp", 273);
         trace("Hmmm 1\n");
-        MeshDamage *l_changes = g_damages[damage]->get_changes(slot, part);
+        MeshDamage *l_changes = g_damages[damage]->get_changes(level, region);
         trace("Hmmm 2\n");
         trace("l_changes->get_change_count() = %d.\n", l_changes->get_change_count());
-        int i;
         for (i = 0; i < l_changes->get_change_count(); i++) {
             trace("Hmmm %d A\n", i);
             DamageItem *item = l_changes->get_change(i);

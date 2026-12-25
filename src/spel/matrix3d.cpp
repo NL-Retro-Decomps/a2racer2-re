@@ -84,11 +84,25 @@ Mat rotate_z(float angle)
     return m;
 }
 
+// A number from the tables. LIKELY inline functions of the game: with a local in them the three matrices match.
+inline float cosine(int angle)
+{
+    angle &= angle_mask;
+    float f = cos_table[angle];
+    return f;
+}
+inline float sine(int angle)
+{
+    angle &= angle_mask;
+    float f = sin_table[angle];
+    return f;
+}
+
 // FUNCTION: SPEL 0x45e060
 Mat table_rotate_x(int angle)
 {
-    float c = cos_table[angle & angle_mask];
-    float s = sin_table[angle & angle_mask];
+    float c = cosine(angle);
+    float s = sine(angle);
     Mat m = identity;
     m.m[1][1] = c;
     m.m[2][2] = c;
@@ -100,8 +114,8 @@ Mat table_rotate_x(int angle)
 // FUNCTION: SPEL 0x45e0d0
 Mat table_rotate_y(int angle)
 {
-    float c = cos_table[angle & angle_mask];
-    float s = sin_table[angle & angle_mask];
+    float c = cosine(angle);
+    float s = sine(angle);
     Mat m = identity;
     m.m[0][0] = c;
     m.m[2][2] = c;
@@ -113,8 +127,8 @@ Mat table_rotate_y(int angle)
 // FUNCTION: SPEL 0x45e140
 Mat table_rotate_z(int angle)
 {
-    float c = cos_table[angle & angle_mask];
-    float s = sin_table[angle & angle_mask];
+    float c = cosine(angle);
+    float s = sine(angle);
     Mat m = identity;
     m.m[0][0] = c;
     m.m[1][1] = c;

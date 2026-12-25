@@ -9075,3 +9075,25 @@ the pair 0x450e70 and 0x450ef0 (they ask for different counts, so a function bet
   `18.0f * 0.01f`; how it was written is not known.
 - A local's place on the stack depends on which locals share one variable, on the order of the declarations and on
   the order of independent statements at the start. A search over these three found both functions within a minute.
+
+## Session 51: a part for a region, and names before a function
+
+- CONFIRMED (0x43fc40, byte-identical): `Vehicle::set_part(region, level)` tests the second argument for -1, not the
+  first. The first is the region of the car, the second the level of damage; the game's own message
+  ("p_level = %d, p_region = %d") names them. Our version had the two the wrong way round inside the function.
+- CONFIRMED (0x445e10, byte-identical): the average of two colours reads the old colour through the pointer each time;
+  there is no copy of it.
+- CONFIRMED (0x461c00, byte-identical): the search for a texture format. The chosen format and the total of the bits
+  stand with the function's other locals at its top.
+- 0x43fc40 matches with one declaration more before it, of any kind (1 to 16 make no difference, 0 and 17 do). The
+  type of an object's hook is a typedef now, which gives that one; whether the game had it is not known.
+- 0x44c440 went from 43 differing instructions to 20 (brackets around the two squares).
+- CONFIRMED (0x45e060, 0x45e0d0, 0x45e140, 0x44cd90, byte-identical): the turns about the three axes from the tables and
+  the planes of the view. LIKELY the 3D library has one inline `sine` and one `cosine`, which mask their argument
+  and keep the number in a local before they return it. Only this form fits all four and changes nothing else.
+- CONFIRMED (0x445d70, byte-identical): which chunks to draw around one. The count of chunks comes from an inline
+  function with a local too.
+- CONFIRMED (0x40e7f0, byte-identical): the wheels' forces added to the car. It needs one name more before it; `tuning`
+  got a local for that, but which of the inline functions had it is not known.
+- An inline function that returns a local is not the same to the compiler as one that returns the expression. It is worth
+  trying for every inline function that a near miss uses.

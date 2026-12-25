@@ -600,7 +600,11 @@ extern int chunks_used;
 // GLOBAL: SPEL 0x4e5d30
 extern int chunk_count;
 
-inline int get_chunk_count() { return chunk_count; }
+inline int get_chunk_count()
+{
+    int count = chunk_count;
+    return count;
+}
 
 // FUNCTION: SPEL 0x445cf0
 int calc_start_and_end_chunk(int start, int n, int *from, int *to, int *from2, int *to2)
@@ -654,10 +658,9 @@ int chunks_around(int chunk, int n, int *from, int *to, int *from2, int *to2)
 // FUNCTION: SPEL 0x445e10
 void average_color(int *to, int color)
 {
-    int other = *to;
-    int r = (((other >> 16) & 255) + ((color >> 16) & 255)) / 2;
-    int g = (((other >> 8) & 255) + ((color >> 8) & 255)) / 2;
-    int b = ((other & 255) + (color & 255)) / 2;
+    int r = (((*to >> 16) & 255) + ((color >> 16) & 255)) / 2;
+    int g = (((*to >> 8) & 255) + ((color >> 8) & 255)) / 2;
+    int b = ((*to & 255) + (color & 255)) / 2;
     if (r > 255)
         r = 255;
     if (g > 255)

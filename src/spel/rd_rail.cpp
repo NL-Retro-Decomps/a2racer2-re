@@ -108,7 +108,7 @@ void c_rail::set(D3DVECTOR from, D3DVECTOR to)
     pos = from;
     along = to;
     length = (float)sqrt(to.x * to.x + to.z * to.z);
-    float n = (float)sqrt(to.x * to.x + to.z * to.z);
+    float n = (float)sqrt((to.x * to.x) + (to.z * to.z));
     to.x /= n;
     to.z /= n;
     heading = (float)((atan2(to.z, to.x) - pi * 0.5f) * angle_units / two_pi);
