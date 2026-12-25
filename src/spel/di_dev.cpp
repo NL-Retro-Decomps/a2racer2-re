@@ -37,6 +37,12 @@ DIDevice::DIDevice() : objects(256)
     state = 0;
 }
 
+// FUNCTION: SPEL 0x43b970
+DIDevice::~DIDevice()
+{
+    close();
+}
+
 // FUNCTION: SPEL 0x43b9c0
 void DIDevice::init()
 {
@@ -67,7 +73,7 @@ void DIDevice::create()
         fatal_error(" %s(%d) : error creating device <%s>\n", "di_dev.cpp", 56, di_error(result));
     state = 1;
     objects.create(device);
-    objects.enumerate();
+    objects.print();
 }
 
 // FUNCTION: SPEL 0x43bac0
@@ -419,6 +425,6 @@ void DIForceJoystick::init()
     set_coop_level();
     acquire();
     get_capabilities();
-    kinds.set_device(device);
-    kinds.find();
+    kinds.create(device);
+    kinds.print();
 }
