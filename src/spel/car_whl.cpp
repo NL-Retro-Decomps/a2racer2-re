@@ -53,12 +53,23 @@ extern int *chunk_map;
 inline float object_x(int d3d) { return d3d_objects[d3d].pos.x; }
 inline float object_z(int d3d) { return d3d_objects[d3d].pos.z; }
 
+// The road's height under an object. The game reads the chunk's number before the position, which this
+// compiler only does for a number that is used twice: LIKELY a check, of which nothing else is left.
+inline float road_under(int object)
+{
+    int chunk = chunk_map[vehicles[object].chunk];
+    if (chunk == -1)
+        chunk = chunk;
+    return chunks[chunk].height(object_x(vehicles[object].d3d), object_z(vehicles[object].d3d));
+}
+
 // Turns the wheels with the speed and the steering, and holds them on the road.
+// Not matching yet.
 // FUNCTION: SPEL 0x413900
 void move_wheels(int object)
 {
+    float turn = vehicles[object].speed * (((10.0f * angle_units) / (pi * 7.0f)) * game_timer.get_dt());
     float most = 0.497213f * angle_units;
-    float turn = vehicles[object].speed * (game_timer.get_dt() * (angle_units * 10.0f / (7.0f * pi)));
     if (turn > most)
         turn = most;
     d3d_objects[vehicles[object].sub_object(0)].pitch -= turn;
@@ -67,8 +78,38 @@ void move_wheels(int object)
     d3d_objects[vehicles[object].sub_object(3)].pitch -= turn;
     d3d_objects[vehicles[object].sub_object(0)].yaw = angle_units * (30.0f / 360.0f) * (steering * -0.01f);
     d3d_objects[vehicles[object].sub_object(1)].yaw = angle_units * (30.0f / 360.0f) * (steering * -0.01f);
-    int chunk = chunk_map[vehicles[object].chunk];
-    float height = chunks[chunk].height(d3d_objects[vehicles[object].d3d].pos.x, d3d_objects[vehicles[object].d3d].pos.z) - d3d_objects[vehicles[object].d3d].pos.y;
+    float height = road_under(object) - d3d_objects[vehicles[object].d3d].pos.y;
+    if (height > 1.05f)
+        height = 1.05f;
+    if (height < -1.05f)
+        height = -1.05f;
+    d3d_objects[vehicles[object].sub_object(0)].pos.y = height - -3.5f;
+    d3d_objects[vehicles[object].sub_object(1)].pos.y = height - -3.5f;
+    d3d_objects[vehicles[object].sub_object(2)].pos.y = height - -3.5f;
+    d3d_objects[vehicles[object].sub_object(3)].pos.y = height - -3.5f;
+}
+
+// The same for a racer's car, which steers by its own yaw rate.
+// Not matching yet.
+// FUNCTION: SPEL 0x413be0
+void move_racer_wheels(int object)
+{
+    float turn = vehicles[object].speed * (((10.0f * angle_units) / (pi * 7.0f)) * game_timer.get_dt());
+    float most = 0.497213f * angle_units;
+    if (turn > most)
+        turn = most;
+    d3d_objects[vehicles[object].sub_object(0)].pitch -= turn;
+    d3d_objects[vehicles[object].sub_object(1)].pitch -= turn;
+    d3d_objects[vehicles[object].sub_object(2)].pitch -= turn;
+    d3d_objects[vehicles[object].sub_object(3)].pitch -= turn;
+    float yaw = vehicles[object].yaw_rate * 400.0f;
+    if (yaw > 500.0f)
+        yaw = 500.0f;
+    if (yaw < -500.0f)
+        yaw = -500.0f;
+    d3d_objects[vehicles[object].sub_object(0)].yaw = yaw;
+    d3d_objects[vehicles[object].sub_object(1)].yaw = yaw;
+    float height = road_under(object) - d3d_objects[vehicles[object].d3d].pos.y;
     if (height > 1.05f)
         height = 1.05f;
     if (height < -1.05f)

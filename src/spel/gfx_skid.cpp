@@ -28,14 +28,14 @@ void transform_point(D3DVECTOR *to, const D3DVECTOR *v, const float *matrix);
 // FUNCTION: SPEL 0x41d880
 void skid_wheel(int object, SkidVertex *to, float *matrix, float x, float z);
 // FUNCTION: SPEL 0x441ef0
-void set_vehicle_hook(void (*hook)());
+void set_vehicle_hook(void (*hook)(int object));
 // FUNCTION: SPEL 0x41d460
-void skid_hook();
+void draw_shadow(int object);
 
 // FUNCTION: SPEL 0x41d810
-void init_skid_hook()
+void init_shadows()
 {
-    set_vehicle_hook(skid_hook);
+    set_vehicle_hook(draw_shadow);
 }
 
 // FUNCTION: SPEL 0x41d850

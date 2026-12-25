@@ -79,7 +79,7 @@ struct RacerSlot {
     int object;              // +0x0c
     int finished;            // +0x10
     int f14;                 // +0x14 turned over at the marker of chunk 0 (0x42ae20)
-    char pad18[0x20];
+    float values[8];         // +0x18 how worn each part is; GAME.INI writes them as VAL%d
     int parts[8];            // +0x38 the upgrades on its car, -1 for none (0x424e30)
 };
 
@@ -102,17 +102,20 @@ struct t_ai_state {
     char pad28[4];
     int f2c;                 // +0x2c 0: "No collision" (the ADAC handler's log)
     float f30;               // +0x30 how long f2c has been 1; cleared after 0.5 s
-    char pad34[8];
+    int racer_state;         // +0x34 0 on its own, 1 follows the player, 2 has finished
+    int wish;                // +0x38 passed to change_lane; 7 stands still
     int lanes;               // +0x3c the road's lanes by the last sign, 1..4 ("2-baans")
-    char pad40[4];
+    int finish_armed;        // +0x40
     int cop;                 // +0x44 a police car's index into cop_states
-    char pad48[4];
+    int old_sample;          // +0x48 before the siren
     int sample_loop;         // +0x4c passed to sndfx_play_object_sample
-    char pad50[0xc];
+    float stuck_time;        // +0x50
+    char pad54[4];
+    int collisions;          // +0x58 -1: free again after 5 seconds
     float skill;             // +0x5c times the top speed, about 0.9 to 1.1 (0x406ae5)
     int progress;            // +0x60 chunks travelled
     int chunk;               // +0x64 the chunk it was on in the last frame
-    char pad68[4];
+    int laps;                // +0x68
 };
 
 // GLOBAL: SPEL 0x4a5b40
@@ -502,7 +505,7 @@ struct Vehicle {
     float roll_w;            // +0x80 the body's roll rate (0x40ebd0)
     D3DVECTOR force;         // +0x84
     float torque;            // +0x90
-    char pad94[4];
+    int damage_frame;        // +0x94 the frame it was last damaged in
     int damage;              // +0x98 the mesh that is damaged
     int damage_mesh;         // +0x9c its own copy of it
 
@@ -700,7 +703,7 @@ void fn_40c4a0();
 
 // Called first by the ADAC handler; not known yet.
 // FUNCTION: SPEL 0x4084b0
-void fn_4084b0(int object);
+void check_collision(int object);
 
 // Returns a float the ADAC handler stores as the car's height (c_3dobject +0x54).
 // FUNCTION: SPEL 0x40ede0

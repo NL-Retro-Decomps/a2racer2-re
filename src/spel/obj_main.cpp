@@ -28,7 +28,7 @@ public:
     void clear_forces();
     int sub_object(int i);
     void set_sub_object(int i, int object);
-    int damage_f04();
+    int damage_levels();
 
     // As Vehicle in spel.h.
     int f00, f04, f08, f0c, f10, f14, f18, f1c, f20, f24, f28, f2c, f30, f34, f38, f3c, f40, f44, f48;
@@ -109,7 +109,7 @@ void c_obj_main::set_sub_object(int i, int object)
 }
 
 // FUNCTION: SPEL 0x43fc20
-int c_obj_main::damage_f04()
+int c_obj_main::damage_levels()
 {
     return g_damages[damage]->f04;
 }
