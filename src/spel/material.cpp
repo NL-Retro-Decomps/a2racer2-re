@@ -387,3 +387,27 @@ Textured::Textured(int texture)
     set_ambient(colour_full_white);
     update();
 }
+
+// GLOBAL: SPEL 0x4eabac
+extern int viewports_ready;
+// GLOBAL: SPEL 0x49b028
+extern int background_material;
+// GLOBAL: SPEL 0x49b02c
+extern int background_handle;
+
+// Shows another texture behind the scene. In the game's VIEWPORT.CPP.
+// FUNCTION: SPEL 0x45cef0
+void change_background(int texture)
+{
+    if (!viewports_ready)
+        fatal_error(" %s(%d) : viewport array not initialised\n", "VIEWPORT.CPP", 127);
+    if (background_material != texture) {
+        background_material = texture;
+        if (background_handle == -1)
+            background_handle = set_background(background_material, active_viewport);
+        else {
+            material_ptr.get_data(background_handle, "VIEWPORT.CPP", 137)->set_texture_index(background_material);
+            material_ptr.get_data(background_handle, "VIEWPORT.CPP", 138)->set_background(active_viewport);
+        }
+    }
+}

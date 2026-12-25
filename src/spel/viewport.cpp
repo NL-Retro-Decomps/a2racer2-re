@@ -3,6 +3,7 @@
 // COMPILED WITH: /Ox /Ob2 /Gy
 #define ARRAY_FILE "c:\\visual~1\\dplib\\array.hpp"
 #include <string.h>
+#include <stdlib.h>
 #include <array.hpp>
 #include "com.h"
 
@@ -67,6 +68,24 @@ public:
         if (result)
             fatal_error(" %s(%d) :D3DError Setting viewport : %s\n", "c:\\visual~1\\dplib\\viewport.inl", 70, d3d_error(result));
     }
+    void set(int x_, int y_, int width_, int height_)
+    {
+        x = x_;
+        y = y_;
+        width = abs(width_);
+        height = abs(height_);
+        ratio = (float)(unsigned long)height / (unsigned long)width;
+        clip_x = -1.0f;
+        clip_y = ratio;
+        clip_width = 2.0f;
+        clip_height = ratio * 2.0f;
+        changed = 1;
+        if (ready == 1) {
+            long result = viewport->SetViewport2(this);
+            if (result)
+                fatal_error(" %s(%d) :D3DError Creating viewport : %s\n", "c:\\visual~1\\dplib\\viewport.inl", 13, d3d_error(result));
+        }
+    }
     // D3DVIEWPORT2
     int size;                // +0x00
     int x;                   // +0x04
@@ -81,7 +100,8 @@ public:
     float max_z;             // +0x28
     IViewport_ *viewport;    // +0x2c
     int ready;               // +0x30
-    char pad34[8];
+    int changed;             // +0x34
+    int f38;
     float ratio;             // +0x3c the screen's height by its width
 };
 // GLOBAL: SPEL 0x4ea9c8
@@ -147,6 +167,19 @@ void use_viewport(int i)
         fatal_error(" %s(%d) : viewport array not initialised\n", "VIEWPORT.CPP", 73);
     active_viewport = i;
     viewports->get_data(i, "VIEWPORT.CPP", 77)->use();
+}
+
+// The message about the height gives x in place of y.
+// FUNCTION: SPEL 0x45ccf0
+void set_viewport(int i, int x, int y, int width, int height)
+{
+    if (!viewports_ready)
+        fatal_error(" %s(%d) : viewport array not initialised\n", "VIEWPORT.CPP", 95);
+    if (x + width < 0 || x + width > display_width)
+        fatal_error(" %s(%d) : error illegal x size of the viewport (%d+%d) [0..%d]\n", "VIEWPORT.CPP", 99, x, width, display_width);
+    if (y + height < 0 || y + height > display_height)
+        fatal_error(" %s(%d) : error illegal y size of the viewport (%d+%d) [0..%d]\n", "VIEWPORT.CPP", 103, x, height, display_height);
+    viewports->get_data(i, "VIEWPORT.CPP", 106)->set(x, y, width, height);
 }
 
 // FUNCTION: SPEL 0x45d1f0

@@ -8944,3 +8944,27 @@ the pair 0x450e70 and 0x450ef0 (they ask for different counts, so a function bet
   as a call; a small wrapper gives it. The wrapper is ours.
 - Parentheses that change nothing for the value (`(radius * radius) - distance * distance`,
   `(lateral * dt * 10.0f)`) solved two functions of bbox.cpp.
+
+## Session 44: how the 2D library starts, the picture files, and the last fonts and texts
+
+- CONFIRMED (0x465bc0): the library first asks for a full screen with a back buffer. When that surface cannot be
+  locked, it gives both interfaces back, sets the full screen flag to 0 and starts again with one that it copies to.
+- CONFIRMED (0x466110): the random numbers start with the time. The log says "init input" there, but nothing is
+  done for it.
+- CONFIRMED (0x46c1c0): a picture file has an index of 4-byte offsets after 2 bytes; each picture is width, height
+  and two numbers of 16 bits, then its pixels. On a 16-bit screen the pixels of a 24-bit picture are read 1 byte at
+  a time.
+- CONFIRMED (0x46d490): the resource file's list is a 16-bit count and 24 bytes for each file: 20 for the name, 4
+  for the start. The sizes are worked out from the starts, the last one from the length of the file.
+- CONFIRMED (0x431d60): LANGUAGE.INI has the language (0 NEDERLANDS, 1 ENGELS, 2 DUITS) and the number of texts, at
+  most 56.
+- CONFIRMED (0x440b30): the older way to draw the objects goes twice through the list: first those with a texture
+  of a page, then the others. It counts them and never uses the count.
+- CONFIRMED (0x45ccf0): the message about an illegal height of a viewport gives its x in place of its y.
+- LIKELY (0x45dc50): the view matrices come from ViewMatrix of the DirectX samples. `==` and the access to a matrix
+  item must be inline functions, or the compiler takes in too much after them.
+- The order in which the locals are declared can turn round base and index of an address: `load_pcx` needed its
+  integers first.
+- `make_surfaces` needed COM calls in the form of C (`p->lpVtbl->Method(p, ...)`) in two places: they load the table
+  after the store before them.
+- Two names of globals can clash: the matcher goes by the plain name, so `fonts` of font.cpp became `font_settings`.

@@ -56,6 +56,12 @@ public:
         int result = load_single(file, a);
         return result;
     }
+    int load_own_flag(const char *file, int a)
+    {
+        int b = a;
+        int result = load_single(file, b);
+        return result;
+    }
     // FUNCTION: SPEL 0x45b840
     void release();
     int load(const char *file, int a);
@@ -148,6 +154,20 @@ int load_texture(const char *name)
     int i = new_texture();
     d3d_textures.get_data(i, "TEXT.CPP", 176).load(name, 0);
     d3d_textures.get_data(i, "TEXT.CPP", 177).paged = 1;
+    return i;
+}
+
+// The same with a flag to pass on, and for a texture of its own.
+// FUNCTION: SPEL 0x45aa60
+int load_single_texture_flag(const char *name, int a)
+{
+    int i = new_texture();
+    d3d_textures.get_data(i, "TEXT.CPP", 196).load_own_flag(name, a);
+    d3d_textures.get_data(i, "TEXT.CPP", 197).u = 0.0f;
+    d3d_textures.get_data(i, "TEXT.CPP", 198).v = 0.0f;
+    d3d_textures.get_data(i, "TEXT.CPP", 199).width = 1.0f;
+    d3d_textures.get_data(i, "TEXT.CPP", 200).height = 1.0f;
+    d3d_textures.get_data(i, "TEXT.CPP", 201).paged = 0;
     return i;
 }
 
