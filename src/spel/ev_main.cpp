@@ -21,14 +21,19 @@ inline int check_action(int index, int line)
     return index;
 }
 
+inline void clear_action(int i)
+{
+    game_actions[check_action(i, 39)].f0c = 1;
+    game_actions[check_action(i, 40)].tick = 0;
+    game_actions[check_action(i, 41)].begin = 0;
+    game_actions[check_action(i, 42)].end = 0;
+}
+
 // FUNCTION: SPEL 0x4164c0
 void init_game_actions()
 {
     for (int i = 0; i < 13; i++) {
-        game_actions[check_action(i, 39)].f0c = 1;
-        game_actions[check_action(i, 40)].tick = 0;
-        game_actions[check_action(i, 41)].begin = 0;
-        game_actions[check_action(i, 42)].end = 0;
+        clear_action(i);
     }
     game_actions_ready = 1;
 }
@@ -51,4 +56,26 @@ void add_sequence(int index, sequence_step begin, sequence_step tick, sequence_s
         begin_action(index);
         game_actions[check_action(index, 217)].f0c = 0;
     }
+}
+
+inline void end_action(int index)
+{
+    if (!game_actions_ready)
+        fatal_error("%s (%d) Game Actions not initted!", "C:\\work\\A2racII\\Game\\ev_main.cpp", 235);
+    if (game_actions[check_action(index, 239)].f0c)
+        fatal_error("%s (%d) Trying to delete a free game action slot! Index=%d", "C:\\work\\A2racII\\Game\\ev_main.cpp", 241, index);
+    if (game_actions[check_action(index, 98)].end)
+        game_actions[check_action(index, 100)].end();
+    clear_action(index);
+}
+
+// FUNCTION: SPEL 0x416590
+void exit_game_actions()
+{
+    if (!game_actions_ready)
+        fatal_error("%s (%d) Game actions not initted!", "C:\\work\\A2racII\\Game\\ev_main.cpp", 165);
+    for (int i = 0; i < 13; i++)
+        if (!game_actions[check_action(i, 172)].f0c)
+            end_action(i);
+    game_actions_ready = 0;
 }

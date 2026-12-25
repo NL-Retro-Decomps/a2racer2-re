@@ -1,5 +1,6 @@
 // ai_misc.cpp: the racers' progress, their triggers and their cars' tuning. The file's name is not
 // known; this one and the functions' names are ours.
+#include <math.h>
 #include "spel.h"
 
 // GLOBAL: SPEL 0x4d9ed4
@@ -65,6 +66,7 @@ void track_racer_progress(int ai)
         ai_records[ai].chunk_time += game_timer.get_dt();
 }
 
+#pragma auto_inline(off)
 // FUNCTION: SPEL 0x408c00
 int racers_ahead()
 {
@@ -83,6 +85,7 @@ int racers_ahead()
     }
     return n;
 }
+#pragma auto_inline(on)
 
 // FUNCTION: SPEL 0x4108d0
 void tune_racers()
@@ -261,4 +264,291 @@ void init_ai_records()
     init_cop_rules();
     tune_racers();
     clear_mappers();
+}
+
+// State 3 handler. The name is ours.
+// FUNCTION: SPEL 0x409df0
+void ai_state_3(int rec_idx);
+
+// Does what a record's state asks for.
+// FUNCTION: SPEL 0x408a50
+void ai_run_state(int rec)
+{
+    switch (ai_records[rec].state) {
+    case 3:
+        ai_state_3(rec);
+        break;
+    case 2:
+        ai_state_cut_in(rec);
+        break;
+    case 9:
+        ai_state_9(rec);
+        break;
+    case 0:
+    case 1:
+        ai_state_drive(rec);
+        break;
+    case 4:
+        ai_state_cop_ahead(rec);
+        break;
+    case 10:
+        ai_state_unstick(rec);
+        break;
+    case 6:
+        ai_state_6(rec);
+        break;
+    case 7:
+        ai_state_7(rec);
+        break;
+    case 8:
+        ai_state_coast_down(rec);
+        break;
+    case 5:
+        ai_state_caught(rec);
+        break;
+    case 15:
+        ai_state_15(rec);
+        break;
+    case 11:
+        ai_state_pinned(rec);
+        break;
+    case 14:
+        ai_state_14(rec);
+        break;
+    case 17:
+        ai_state_17(rec);
+        break;
+    case 16:
+        ai_state_16(rec);
+        break;
+    default:
+        fatal_error("Illegal state. Function: HandleAIObject");
+    }
+    track_racer_progress(rec);
+}
+
+// GLOBAL: SPEL 0x4d9e54
+extern int f_4d9e54;
+// GLOBAL: SPEL 0x4d9e60
+extern int player_position;
+// FUNCTION: SPEL 0x408cb0
+void fn_408cb0();
+
+// Every frame: the racers and the police that have a record.
+// FUNCTION: SPEL 0x408ed0
+void ai_run()
+{
+    if (race_running && flag_4d9a78) {
+        for (int i = 0; i < 15; i++) {
+            if (ai_records[i].object == -1)
+                continue;
+            ai_run_state(i);
+            if (i < 3) {
+                int chunk = vehicles[ai_records[i].object].chunk;
+                for (int j = 0; j < 2; j++)
+                    ai_handle_trigger(i, chunks[chunk].trigger[j]);
+                ai_handle_trigger(i, waypoints[vehicles[ai_records[i].object].waypoint].trigger);
+            } else {
+                if (game_mode == 3 || game_mode == 6)
+                    siren(ai_records[i].object, 0);
+                int chunk = vehicles[ai_records[i].object].chunk;
+                for (int j = 0; j < 2; j++) {
+                    int trigger = chunks[chunk].trigger[j];
+                    if (trigger >= 14 && trigger <= 15 && !tracks[etappe].city)
+                        ai_records[i].state = 9;
+                }
+                int trigger = waypoints[vehicles[ai_records[i].object].waypoint].trigger;
+                if (trigger >= 14 && trigger <= 15 && !tracks[etappe].city)
+                    ai_records[i].state = 9;
+            }
+        }
+        if (!f_4d9e54)
+            player_position = racers_ahead();
+        fn_408cb0();
+    }
+}
+
+// GLOBAL: SPEL 0x4e5d30
+extern int chunk_count;
+// GLOBAL: SPEL 0x4d9a8c
+extern int chunks_visible;
+// FUNCTION: SPEL 0x445d70
+int chunks_around(int chunk, int n, int *from, int *to, int *from2, int *to2);
+// FUNCTION: SPEL 0x40c5f0
+void turn_off_adac();
+// FUNCTION: SPEL 0x4426e0
+int wrap_chunk(int chunk);
+// FUNCTION: SPEL 0x442150
+int rceng_get_waypoint_index(int chunk, int lane, int side);
+// FUNCTION: SPEL 0x4420f0
+D3DVECTOR rceng_get_waypoint_position(int chunk, int lane, int side);
+// FUNCTION: SPEL 0x442230
+void rceng_set_object_to_chunk_angle(int object, int chunk, int direction);
+// FUNCTION: SPEL 0x442520
+void rceng_remove_object_in_waypoint_obstacle_list(int object);
+// FUNCTION: SPEL 0x4424b0
+void rceng_add_object_in_waypoint_obstacle_list(int object, int is_player);
+// FUNCTION: SPEL 0x406bf0
+void ai_reset_triggers(int object, int lane);
+
+#pragma auto_inline(off)
+// Puts a car on the first lane of another chunk, or switches it off when there is no room.
+// FUNCTION: SPEL 0x40b480
+void move_car_to(int object, int chunk, int always)
+{
+    int direction;
+    chunk = wrap_chunk(chunk);
+    if (vehicles[object].ai == -1)
+        return;
+    int side = vehicles[object].side;
+    switch (side) {
+    case 0:
+        direction = reversed != 0;
+        break;
+    case 1:
+        direction = reversed == 0;
+        break;
+    }
+    if (!reversed) {
+        if (chunks[chunk].n_waypoints[1] == 1)
+            return;
+    } else {
+        if (chunks[chunk].n_waypoints[0] == 1)
+            return;
+    }
+    int waypoint = rceng_get_waypoint_index(chunk, 0, side);
+    if (waypoint_free(waypoint, object, always)) {
+        rceng_remove_object_in_waypoint_obstacle_list(object);
+        D3DVECTOR pos;
+        pos = rceng_get_waypoint_position(chunk, 0, side);
+        rceng_set_object_to_chunk_angle(object, chunk, direction);
+        d3d_objects[vehicles[object].d3d].pos = pos;
+        vehicles[object].prev_chunk = chunk;
+        vehicles[object].chunk = chunk;
+        ai_reset_triggers(object, 0);
+        vehicles[object].waypoint = waypoint;
+        ai_instances[vehicles[object].ai].waypoint = waypoint;
+        ai_instances[vehicles[object].ai].next_waypoint = waypoint;
+        rceng_add_object_in_waypoint_obstacle_list(object, 0);
+        vehicles[object].on = 1;
+    } else
+        vehicles[object].on = 0;
+}
+#pragma auto_inline(on)
+
+// Cars that are left behind come back at the other end of what is seen of the road.
+// FUNCTION: SPEL 0x40b2d0
+void move_cars(int object)
+{
+    int half = chunk_count / 2;
+    int from, to, from2, to2;
+    int wraps = chunks_around(vehicles[object].chunk, chunks_visible - 1, &from, &to, &from2, &to2);
+    for (int i = 0; i < 250; i++) {
+        if (!car_list[i].used || car_list[i].object == object)
+            continue;
+        int chunk = vehicles[car_list[i].object].chunk;
+        if (wraps) {
+            if (chunk < half) {
+                if (chunk > to2) {
+                    switch (car_list[i].kind) {
+                    case 3:
+                        break;
+                    case 4:
+                        break;
+                    case 5:
+                        turn_off_adac();
+                        break;
+                    default:
+                        move_car_to(car_list[i].object, from, 0);
+                    }
+                }
+            } else {
+                if (chunk < from) {
+                    switch (car_list[i].kind) {
+                    case 3:
+                        break;
+                    case 4:
+                        if (cop_states[ai_instances[vehicles[car_list[i].object].ai].cop].state == 1)
+                            siren(car_list[i].object, 0);
+                        break;
+                    case 5:
+                        turn_off_adac();
+                        break;
+                    default:
+                        move_car_to(car_list[i].object, to2, 0);
+                    }
+                }
+            }
+        } else {
+            if (chunk < from) {
+                switch (car_list[i].kind) {
+                case 3:
+                    break;
+                case 4:
+                    if (cop_states[ai_instances[vehicles[car_list[i].object].ai].cop].state == 1)
+                        siren(car_list[i].object, 0);
+                    break;
+                case 5:
+                    turn_off_adac();
+                    break;
+                default:
+                    move_car_to(car_list[i].object, to, 0);
+                }
+            } else if (chunk > to) {
+                switch (car_list[i].kind) {
+                case 3:
+                    break;
+                case 4:
+                    break;
+                case 5:
+                    turn_off_adac();
+                    break;
+                default:
+                    move_car_to(car_list[i].object, from, 0);
+                }
+            }
+        }
+    }
+}
+
+// Whether a point lies behind the car, by the road's direction at its waypoint. On a waypoint without
+// links the game asks for the bearing of a point it has not set.
+// FUNCTION: SPEL 0x408780
+int is_behind(int object, const float *point)
+{
+    D3DVECTOR p, d;
+    int waypoint = vehicles[object].waypoint;
+    int next = waypoints[waypoint].next;
+    if (next < 0) {
+        next = waypoints[waypoint].lane_down;
+        if (next < 0) {
+            next = waypoints[waypoint].lane_up;
+            if (next < 0) {
+                next = waypoints[waypoint].prev;
+                if (next < 0) {
+                    int angle = bearing(object, &p.x);
+                    if (angle > 1024 && angle < 3072)
+                        return 1;
+                    return 0;
+                }
+            }
+        }
+    }
+    get_waypoint_pos(next, &p.x);
+    d.x = p.x;
+    d.z = p.z;
+    get_waypoint_pos(waypoint, &p.x);
+    d.x -= p.x;
+    d.z -= p.z;
+    int d3d = vehicles[object].d3d;
+    D3DVECTOR q;
+    q.x = point[0] - d3d_objects[d3d].pos.x;
+    q.z = point[2] - d3d_objects[d3d].pos.z;
+    double a = sqrt(d.x * d.x + d.z * d.z);
+    double b = sqrt(q.x * q.x + q.z * q.z);
+    float n = d.x * q.x + d.z * q.z;
+    float l = a + b;
+    if (n / l < 0.0f)
+        return 1;
+    return 0;
 }

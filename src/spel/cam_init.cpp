@@ -27,7 +27,11 @@ public:
     // FUNCTION: SPEL 0x4475a0
     void enable_dampening(float factor);
     void set_f7c(int n) { f7c = n; }
-    char pad00[0x70];
+    char pad00[8];
+    D3DVECTOR position;      // +0x08
+    char pad14[0x40];
+    D3DVECTOR target;        // +0x54
+    char pad60[0x10];
     int position_locked;     // +0x70
     int target_locked;       // +0x74
     int f78;
@@ -241,4 +245,37 @@ void follow_with_path_camera()
     cameras[camera].lock_target(d3d, target);
     cameras[camera].update();
     change_active_camera(6);
+}
+
+// GLOBAL: SPEL 0x4e5d30
+extern int chunk_count;
+// GLOBAL: SPEL 0x4d9a8c
+extern int chunks_visible;
+inline float dot(const D3DVECTOR &a, const D3DVECTOR &b) { return a.x * b.x + a.y * b.y + a.z * b.z; }
+
+// The first chunk that is drawn: by the way the camera looks along the road.
+// FUNCTION: SPEL 0x4252b0
+int first_visible_chunk(int behind)
+{
+    int first;
+    D3DVECTOR road = chunks[game_cameras.view_chunk].forward;
+    c_camera &c = cameras[game_cameras.ids[game_cameras.active]];
+    D3DVECTOR view = c.target - c.position;
+    road = Normalize(road);
+    view = Normalize(view);
+    float a = dot(view, road);
+    if (a > 0.0f) {
+        if (a > 0.5736f)
+            first = game_cameras.view_chunk - behind;
+        else
+            first = game_cameras.view_chunk - chunks_visible / 2;
+    } else {
+        if (a < -0.5736f)
+            first = game_cameras.view_chunk + behind - chunks_visible;
+        else
+            first = game_cameras.view_chunk - chunks_visible / 2;
+    }
+    if (first < 0)
+        first += chunk_count - 1;
+    return first;
 }
