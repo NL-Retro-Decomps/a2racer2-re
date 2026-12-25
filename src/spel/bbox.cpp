@@ -164,9 +164,9 @@ void get_box(int object, Candidate *c)
 void reach(int object, D3DVECTOR *box, float dt)
 {
     D3DVECTOR pos = d3d_objects[vehicles[object].d3d].pos;
-    float way = vehicles[object].lateral * dt * 10.0f;
+    float way = (vehicles[object].lateral * dt * 10.0f);
     float r = d3d_meshes[object_mesh(object)].get_radius() * 1.2f;
-    box[0].x = pos.x - r;
+    box[0].x = (pos.x - r);
     box[0].y = 0.0f;
     box[0].z = pos.z - r;
     box[1].x = pos.x + (r + way);
@@ -386,7 +386,7 @@ int crosses(float distance, int turn, int corner, int turned, float radius, int 
         float h = s / c * distance;
         if (h == 0.0f)
             return 0;
-        angle -= (int)((radius * radius - distance * distance) / (h * h) * angle);
+        angle -= (int)(((radius * radius) - distance * distance) / (h * h) * angle);
         return angle < 0;
     }
     return 0;

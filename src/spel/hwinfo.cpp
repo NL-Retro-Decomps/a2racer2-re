@@ -265,3 +265,152 @@ int list_drives(int n)
     drives_listed = 1;
     return 0;
 }
+
+struct MemoryStatus {
+    unsigned long length;    // +0x00
+    unsigned long load;      // +0x04
+    unsigned long physical;  // +0x08
+    unsigned long free;      // +0x0c
+    unsigned long rest[4];
+};
+struct SystemInfo {
+    char pad00[0x18];
+    unsigned long processor; // +0x18
+    char pad1c[8];
+};
+extern "C" {
+__declspec(dllimport) int __stdcall GetComputerNameA(char *name, unsigned long *size);
+__declspec(dllimport) int __stdcall GetUserNameA(char *name, unsigned long *size);
+__declspec(dllimport) void __stdcall GlobalMemoryStatus(MemoryStatus *m);
+__declspec(dllimport) void __stdcall GetSystemInfo(SystemInfo *i);
+__declspec(dllimport) int __stdcall GetSystemMetrics(int index);
+}
+// GLOBAL: SPEL 0x4effa8
+extern char computer_name[];
+// GLOBAL: SPEL 0x4effd8
+extern char user_name[];
+// GLOBAL: SPEL 0x4f0004
+extern int has_mouse;
+// GLOBAL: SPEL 0x4f0008
+extern int has_network;
+// GLOBAL: SPEL 0x4f000c
+extern int slow_machine;
+// GLOBAL: SPEL 0x4f0010
+extern int safe_mode;
+// GLOBAL: SPEL 0x4f0014
+extern int processor;
+// GLOBAL: SPEL 0x4f0018
+extern int physical_memory;
+// GLOBAL: SPEL 0x4f001c
+extern int free_memory;
+// GLOBAL: SPEL 0x4f0020
+extern int memory_load;
+
+// Writes what computer this is in the log.
+// FUNCTION: SPEL 0x46cd30
+int read_system_info()
+{
+    unsigned long size;
+    MemoryStatus memory;
+    SystemInfo info;
+    trace("Getting system information\n");
+    size = 39;
+    if (GetComputerNameA(computer_name, &size))
+        trace("Computername = %s\n", computer_name);
+    size = 39;
+    if (GetUserNameA(user_name, &size))
+        trace("Username = %s\n", user_name);
+    list_drives(27);
+    GlobalMemoryStatus(&memory);
+    physical_memory = memory.physical;
+    free_memory = memory.free;
+    memory_load = memory.load;
+    trace("Total Physical Memory     : %d Kb\n", physical_memory / 1024);
+    trace("Available Physical Memory : %d Kb\n", free_memory / 1024);
+    trace("Memory Load (of total)    : %d\n", memory_load);
+    GetSystemInfo(&info);
+    processor = info.processor;
+    switch (processor) {
+    case 386:
+        trace("386 processor installed\n");
+        break;
+    case 486:
+        trace("486 processor installed\n");
+        break;
+    case 586:
+        trace("Pentium processor installed\n");
+        break;
+    default:
+        trace("Unknown processor installed\n");
+        break;
+    }
+    switch (GetSystemMetrics(67)) {
+    case 0:
+        safe_mode = 0;
+        trace("Startup = Normal Boot\n");
+        break;
+    case 1:
+        safe_mode = 1;
+        trace("Startup = Safe Mode Boot\n");
+        break;
+    case 2:
+        safe_mode = 1;
+        trace("Startup = Safe Mode Boot With Network\n");
+        break;
+    }
+    if (GetSystemMetrics(19)) {
+        trace("Mouse is present\n");
+        has_mouse = 1;
+    }
+    if (GetSystemMetrics(63)) {
+        trace("Network is present\n");
+        has_network = 1;
+    }
+    if (GetSystemMetrics(73)) {
+        trace("Windows 95 thinks this is a slow machine\n");
+        slow_machine = 1;
+    }
+    return 0;
+}
+
+// FUNCTION: SPEL 0x47d4f0
+int compare_names(const char *a, const char *b);
+
+// Puts a DirectDraw driver in the list and looks whether it is one the game knows.
+// FUNCTION: SPEL 0x46d090
+int __stdcall display_card_found(GUID_ *id, char *description, char *name, void *context)
+{
+    int i = next_display_card();
+    if (i == -1)
+        return 0;
+    trace("%s, %s\n", description, name);
+    strcpy(display_cards[i].description, description);
+    strcpy(display_cards[i].name, name);
+    if (strstr(strupr(name), "3DFX")) {
+        trace("3dfx driver found %d\n", i);
+        card_3dfx = i;
+    }
+    if (!strnicmp(name, "DD3Dfx", 6)) {
+        trace("dd3ddfx driver found %d\n", i);
+        card_3dfx = i;
+    }
+    if (!strnicmp(name, "R3D", 3)) {
+        trace("Righteous dd3ddfx driver found %d\n", i);
+        card_3dfx = i;
+    }
+    if (!strnicmp(name, "mnstr2", 6)) {
+        trace("Monster 2 driver found %d\n", i);
+        card_3dfx = i;
+    }
+    if (strnicmp(name, "display", 6) && !compare_names(name, ".VXD")) {
+        trace("secondary driver found %d\n", i);
+        second_card = i;
+    }
+    if (strrchr(name, '.') && !compare_names(name, ".VXD")) {
+        trace("secondary driver found %d\n", i);
+        second_card = i;
+    }
+    if (id)
+        display_cards[i].id = *id;
+    return 1;
+}

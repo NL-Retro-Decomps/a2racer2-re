@@ -32,6 +32,8 @@ struct DirectSoundMethods {
     void *slots00[2];
     unsigned long (__stdcall *Release)(DirectSound_ *self);                      // +0x08
     long (__stdcall *CreateSoundBuffer)(DirectSound_ *self, const BufferDescription *d, SoundBuffer_ **buffer, void *outer); // +0x0c
+    void *slots10[2];
+    long (__stdcall *SetCooperativeLevel)(DirectSound_ *self, void *window, unsigned long level); // +0x18
 };
 struct DirectSound_ {
     DirectSoundMethods *lpVtbl;
@@ -405,4 +407,157 @@ int set_sample_pan(int sample, int pan)
         }
     }
     return 0;
+}
+
+struct SoundCard {
+    GUID_ id;
+    char description[100];
+    char name[100];
+};
+// GLOBAL: SPEL 0x4eac34
+extern SoundCard *sound_cards;
+// GLOBAL: SPEL 0x49f828
+extern int sb16_card;
+// GLOBAL: SPEL 0x49f82c
+extern int second_sound_card;
+// GLOBAL: SPEL 0x4eabd0
+extern void *di_window;
+struct SoundFormat {
+    int rate, bits, stereo, block;
+};
+// GLOBAL: SPEL 0x49f748
+extern SoundFormat sound_formats[14];
+// FUNCTION: SPEL 0x466ce0
+void find_sound_cards();
+// FUNCTION: SPEL 0x47d428
+extern "C" long __stdcall DirectSoundCreate(const GUID_ *id, DirectSound_ **sound, void *outer);
+// GLOBAL: SPEL 0x4fd42c
+extern void *(__stdcall *global_alloc)(int flags, int size);
+
+// Starts the sound with n buffers in a format of the table; 11001 no card, 11002 not this format.
+// FUNCTION: SPEL 0x467560
+int try_format(int n, int format)
+{
+    long result;
+    find_sound_cards();
+    if (sound_ready)
+        return 0;
+    if (!f_4eac58) {
+        if (sb16_card != -1) {
+            trace("Attempting to use sb16 driver\n");
+            result = DirectSoundCreate(&sound_cards[sb16_card].id, &direct_sound, 0);
+            if (result) {
+                trace(" %s(%d) : error creating sound object (%s)\n", "C:\\work\\winlib\\Sound.cpp", 811, ds_error(result));
+                return 11001;
+            }
+            f_4eac58 = 1;
+            trace("Attempting to use sb16 driver succesful\n");
+        } else if (second_sound_card != -1) {
+            trace("Attempting to use secondary driver\n");
+            result = DirectSoundCreate(&sound_cards[second_sound_card].id, &direct_sound, 0);
+            if (result) {
+                trace(" %s(%d) : error creating sound object (%s)\n", "C:\\work\\winlib\\Sound.cpp", 820, ds_error(result));
+                return 11001;
+            }
+            f_4eac58 = 1;
+            trace("Attempting to use secondary (unknown) driver succesful\n");
+        } else {
+            trace("Using default driver\n");
+            result = DirectSoundCreate(0, &direct_sound, 0);
+            if (result) {
+                trace(" %s(%d) : error creating sound object (%s)\n", "C:\\work\\winlib\\Sound.cpp", 828, ds_error(result));
+                return 11001;
+            }
+            f_4eac58 = 1;
+            trace("Default driver init failure : No sound\n");
+        }
+    }
+    if (!f_4eac5c) {
+        result = direct_sound->lpVtbl->SetCooperativeLevel(direct_sound, di_window, 3) != 0;
+        if (result) {
+            trace(" %s(%d) : error setting the coop level (%s)\n", "C:\\work\\winlib\\Sound.cpp", 839, ds_error(result));
+            return 11001;
+        }
+        f_4eac5c = 1;
+    }
+    if (!f_4eac60) {
+        samples = (Sample *)global_alloc(0x40, n * sizeof(Sample));
+        if (!samples)
+            fatal_error(" %s(%d) : not enough memory to create sound buffers\n", "C:\\work\\winlib\\Sound.cpp", 847);
+        f_4eac60 = 1;
+    }
+    sample_count = n;
+    for (int i = 0; i < n; i++) {
+        samples[i].used = 0;
+        samples[i].f38 = 0;
+        samples[i].in_3d = 0;
+    }
+    if (format < 0 || format >= 14)
+        fatal_error(" %s(%d) : error illegal sound mode selected\n");
+    if (format != 14 && !f_4eac64) {
+        if (create_primary(sound_formats[format].rate, sound_formats[format].bits, sound_formats[format].block, sound_formats[format].stereo))
+            return 11002;
+        trace("setting sound format %dHz %dbits %s\n", sound_formats[format].rate, sound_formats[format].bits, sound_formats[format].stereo ? "STEREO" : "MONO");
+        f_4eac64 = 1;
+    }
+    sound_ready = 1;
+    return 0;
+}
+
+// FUNCTION: SPEL 0x467c30
+int load_sample(const char *name, int sample);
+// FUNCTION: SPEL 0x467010
+SoundBuffer_ *duplicate_buffer(SoundBuffer_ *buffer);
+
+// Plays a sample from its file; a second buffer when it plays already. Flag 4: do not throw it out.
+// FUNCTION: SPEL 0x467fe0
+int play_sample_at_volume(const char *name, int volume, int flags)
+{
+    int i, first, playing;
+    if (!sound_ready)
+        return -1;
+    i = find_sample(name, 0, 0, 0);
+    if (i == -1) {
+        i = find_free_sample(0);
+        if (i == -1)
+            i = drop_sample(-1);
+        trace("new buffer used %d\n", i);
+        if (load_sample(name, i))
+            return -1;
+        samples[i].used = 1;
+        strcpy(samples[i].name, name);
+    } else {
+        first = i;
+        playing = 1;
+        if (is_sample_playing(i)) {
+            i = find_sample(name, 0, i + 1, playing);
+            if (i == -1) {
+                i = find_free_sample(0);
+                if (i == -1)
+                    i = drop_sample(first);
+                playing = 0;
+            }
+        }
+        if (!playing) {
+            if (i == first)
+                fatal_error(" %s(%d) : duplicate buffers\n", "C:\\work\\winlib\\Sound.cpp", 1509);
+            trace("duplicate used %d\n", i);
+            samples[i].used = 1;
+            strcpy(samples[i].name, name);
+            samples[i].buffer = duplicate_buffer(samples[first].buffer);
+        }
+    }
+    if (flags & 4) {
+        samples[i].f38 = 1000000;
+        flags -= 4;
+    } else
+        samples[i].f38++;
+    if (!is_sample_playing(i)) {
+        set_sample_volume(i, volume);
+        long result = samples[i].buffer->lpVtbl->Play(samples[i].buffer, 0, 0, flags);
+        if (result)
+            fatal_error(" %s(%d) : error playing sound %d (%s)\n", "C:\\work\\winlib\\Sound.cpp", 1530, i, ds_error(result));
+    }
+    trace("playing %s buffer %d\n", name, i);
+    return i;
 }
