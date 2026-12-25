@@ -1,7 +1,7 @@
 // gfx_skid.cpp: the skid marks. The file is named by its __FILE__; the names are ours.
 #include "spel.h"
 
-struct LVertex {
+struct SkidVertex {
     D3DVECTOR pos;           // +0x00
     int reserved;            // +0x0c
     unsigned color;          // +0x10
@@ -10,7 +10,7 @@ struct LVertex {
 };
 struct SkidMark {
     int f00;                 // +0x00 the number of vertices along each side
-    LVertex vertices[2][100]; // +0x04 its two sides
+    SkidVertex vertices[2][100]; // +0x04 its two sides
     int f1904;               // +0x1904
     int f1908;               // +0x1908 it is gone when f190c reaches it, LIKELY
     int f190c;               // +0x190c
@@ -26,7 +26,7 @@ int get_texture(const char *name);
 // FUNCTION: SPEL 0x450e70
 void transform_point(D3DVECTOR *to, const D3DVECTOR *v, const float *matrix);
 // FUNCTION: SPEL 0x41d880
-void skid_wheel(int object, LVertex *to, float *matrix, float x, float z);
+void skid_wheel(int object, SkidVertex *to, float *matrix, float x, float z);
 // FUNCTION: SPEL 0x441ef0
 void set_vehicle_hook(void (*hook)());
 // FUNCTION: SPEL 0x41d460
@@ -50,7 +50,7 @@ int check_skid(int index)
 #pragma auto_inline(off)
 // One end of a skid mark: the place of a rear wheel, moved by z across the way the car goes.
 // FUNCTION: SPEL 0x41d880
-void skid_wheel(int object, LVertex *to, float *matrix, float x, float z)
+void skid_wheel(int object, SkidVertex *to, float *matrix, float x, float z)
 {
     D3DVECTOR out;
     D3DVECTOR p(x, 1.0f, -(car_table[player_car].field[5] * 10.0f));
@@ -71,7 +71,7 @@ struct Matrix4 {
 };
 
 // FUNCTION: SPEL 0x41d9b0
-void skid_wheels(int object, LVertex *left, LVertex *right)
+void skid_wheels(int object, SkidVertex *left, SkidVertex *right)
 {
     Matrix4 m = *(Matrix4 *)d3d_objects[vehicles[object].d3d].matrix;
     skid_wheel(object, left, m.m, -7.0f, 2.0f);
@@ -81,7 +81,7 @@ void skid_wheels(int object, LVertex *left, LVertex *right)
 }
 
 // FUNCTION: SPEL 0x41da70
-void skid_colour(int age, LVertex *a, LVertex *b)
+void skid_colour(int age, SkidVertex *a, SkidVertex *b)
 {
     int n = age - 4;
     if (n < 0)
@@ -120,7 +120,7 @@ void init_skids()
 
 // The place on the texture of a mark's piece: odd ones end where even ones begin.
 // FUNCTION: SPEL 0x41dad0
-void set_skid_texture(int piece, LVertex *a, LVertex *b)
+void set_skid_texture(int piece, SkidVertex *a, SkidVertex *b)
 {
     a[0].tu = 0.453125f;
     if (piece % 2) {
@@ -159,7 +159,7 @@ void fade_skid(int index)
 {
     if (skidmarks_fade) {
         int n = skid_marks[skid_index(index)].f00;
-        LVertex *v = skid_marks[skid_index(index)].vertices[0];
+        SkidVertex *v = skid_marks[skid_index(index)].vertices[0];
         int left = skid_marks[skid_index(index)].f1908 - skid_marks[skid_index(index)].f190c;
         if (left > 0) {
             for (int i = 0; i < n; i++) {
@@ -181,11 +181,137 @@ void fade_skid(int index)
 
 // Puts the next piece at the end of a mark: two vertices for each side.
 // FUNCTION: SPEL 0x41db50
-void set_skid_piece(int index, LVertex *left, LVertex *right)
+void set_skid_piece(int index, SkidVertex *left, SkidVertex *right)
 {
     int n = skid_marks[skid_index(index)].f00;
     skid_marks[skid_index(index)].vertices[0][check_skid_vertex(n)] = left[0];
     skid_marks[skid_index(index)].vertices[0][check_skid_vertex(n + 1)] = left[1];
     skid_marks[skid_index(index)].vertices[1][check_skid_vertex(n)] = right[0];
     skid_marks[skid_index(index)].vertices[1][check_skid_vertex(n + 1)] = right[1];
+}
+
+// GLOBAL: SPEL 0x4d9ae8
+extern int skidmarks_on;
+// How hard the car skidded the last time.
+// GLOBAL: SPEL 0x4cc014
+extern int last_skid;
+// The mark that is being made, -1 for none.
+// GLOBAL: SPEL 0x4892dc
+extern int current_skid;
+
+inline int free_skid()
+{
+    for (int i = 0; i < 20; i++)
+        if (!skid_marks[skid_index(i)].f1904)
+            return i;
+    return -1;
+}
+inline void go_on_skid(int index, int object, int skid)
+{
+    if (skid_marks[skid_index(index)].f00 + 2 < 100) {
+        SkidVertex left[2], right[2];
+        Matrix4 m = *(Matrix4 *)d3d_objects[vehicles[object].d3d].matrix;
+        skid_wheel(object, left, m.m, -7.0f, 2.0f);
+        skid_wheel(object, left + 1, m.m, -7.0f, -2.0f);
+        skid_wheel(object, right, m.m, 7.0f, 2.0f);
+        skid_wheel(object, right + 1, m.m, 7.0f, -2.0f);
+        skid_colour(skid, left, right);
+        set_skid_texture(0, left, right);
+        set_skid_piece(index, left, right);
+        skid_marks[check_skid(index)].f00 += 2;
+    }
+}
+
+// While the car skids: starts a mark or makes the current one longer.
+// FUNCTION: SPEL 0x41dd00
+void make_skid(int object, int skid)
+{
+    if (skidmarks_on) {
+        if (skid >= 4) {
+            if (last_skid < 4) {
+                int i = free_skid();
+                if (i == -1) {
+                    last_skid = 3;
+                    return;
+                }
+                SkidVertex left[2], right[2];
+                skid_wheels(object, left, right);
+                skid_colour(skid, left, right);
+                set_skid_texture(0, left, right);
+                set_skid_piece(i, left, right);
+                skid_marks[skid_index(i)].f00 = 2;
+                skid_marks[skid_index(i)].f1908 = (int)(20.0f / game_timer.get_dt());
+                skid_marks[skid_index(i)].f1904 = 1;
+                current_skid = i;
+            } else {
+                if (current_skid == -1)
+                    fatal_error("%s (%d) No current skidmark!", "C:\\work\\A2racII\\Game\\gfx_skid.cpp", 402);
+                if (!skid_marks[skid_index(current_skid)].f1904) {
+                    last_skid = 3;
+                    current_skid = -1;
+                    return;
+                }
+                go_on_skid(current_skid, object, skid);
+            }
+        }
+        last_skid = skid;
+    }
+}
+
+// The game was compiled with its own copy of the library's headers.
+#define D3DEV_INL "n:\\libraries\\a2racerii\\win3ddp\\versie_1\\include\\d3dev.inl"
+#include "d3dev.h"
+
+// GLOBAL: SPEL 0x4d9a70
+extern int lores;
+inline void use_material(int texture)
+{
+    material_ptr[current_material]->set_texture_index(texture);
+}
+
+inline void age_skid(int index)
+{
+    skid_marks[check_skid(index)].f190c++;
+    if (skid_marks[check_skid(index)].f190c >= skid_marks[check_skid(index)].f1908)
+        clear_skid(index);
+    else
+        fade_skid(index);
+}
+
+inline void next_skid(int index)
+{
+    age_skid(index);
+}
+
+// The marks get older and fade; then both sides of each are drawn.
+// FUNCTION: SPEL 0x41e3a0
+void draw_skids()
+{
+    if (skidmarks_on) {
+        int i;
+        use_material(skid_texture);
+        d3_device.set_texture(skid_texture);
+        if (!lores) {
+            d3_device.device->SetRenderState(27, 1);
+            d3_device.device->SetRenderState(19, 6);
+            d3_device.device->SetRenderState(20, 5);
+        }
+        for (i = 0; i < 20; i++) {
+            if (skid_marks[skid_index(i)].f1904) {
+                next_skid(i);
+            }
+        }
+        Matrix m = identity;
+        d3_device.set_world(m);
+        for (i = 0; i < 20; i++) {
+            if (skid_marks[skid_index(i)].f1904 && skid_marks[skid_index(i)].f00 > 2) {
+                if (d3_device.device->DrawPrimitive(5, 2, skid_marks[skid_index(i)].vertices[0], skid_marks[skid_index(i)].f00, 1))
+                    fatal_error("%s (%d) DramPrimitive error\n", "C:\\work\\A2racII\\Game\\gfx_skid.cpp", 659);
+                if (d3_device.device->DrawPrimitive(5, 2, skid_marks[skid_index(i)].vertices[1], skid_marks[skid_index(i)].f00, 1))
+                    fatal_error("%s (%d) DramPrimitive error\n", "C:\\work\\A2racII\\Game\\gfx_skid.cpp", 665);
+            }
+        }
+        if (!lores)
+            d3_device.device->SetRenderState(27, 0);
+    }
 }

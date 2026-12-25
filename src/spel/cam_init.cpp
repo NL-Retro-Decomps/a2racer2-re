@@ -279,3 +279,100 @@ int first_visible_chunk(int behind)
         first += chunk_count - 1;
     return first;
 }
+
+// The game was compiled with its own copy of the library's headers.
+#define D3DEV_INL "n:\\libraries\\a2racerii\\win3ddp\\versie_1\\include\\d3dev.inl"
+#include "d3dev.h"
+
+#include <math.h>
+
+class RoadEngine {
+public:
+    // FUNCTION: SPEL 0x445a10
+    int find_chunk(int hint, D3DVECTOR pos);
+};
+// GLOBAL: SPEL 0x4e5d28
+extern RoadEngine road_engine;
+// GLOBAL: SPEL 0x4eab84
+extern int clip_meshes;
+// GLOBAL: SPEL 0x4d9b24
+extern int follow_allowed;
+// The view from before the look behind.
+// GLOBAL: SPEL 0x4863cc
+extern int last_view;
+// FUNCTION: SPEL 0x466910
+int is_key_down(int key);
+// FUNCTION: SPEL 0x45d910
+Matrix view_matrix(const D3DVECTOR &from, const D3DVECTOR &at, const D3DVECTOR &up, float roll);
+// FUNCTION: SPEL 0x45dc50
+Matrix clipped_view_matrix(const D3DVECTOR &from, const D3DVECTOR &at, const D3DVECTOR &up);
+// FUNCTION: SPEL 0x41eac0
+void turn_sky(float direction);
+
+inline c_camera &active_camera()
+{
+    return cameras[game_cameras.ids[game_cameras.active]];
+}
+inline void set_view_transform(const Matrix &m)
+{
+    Matrix &view = *(Matrix *)&d3_device.pad00[0x1dc];
+    view = m;
+    long result = d3_device.device->SetTransform(2, &view);
+    if (result)
+        fatal_error(" %s(%d) : *FOG* error setting transform state <%s>\n", D3DEV_INL, 54, d3d_error(result));
+}
+
+inline int to_angle(float radians)
+{
+    return (int)(radians * angle_units / two_pi);
+}
+
+// The keys for the cameras, then the view of the one that is active. The name is the game's own.
+// FUNCTION: SPEL 0x4144b0
+void handle_game_cameras()
+{
+    if (is_key_down('1') && !game_mode)
+        set_view(1);
+    if (is_key_down('2') && !game_mode)
+        set_view(3);
+    if (!game_mode) {
+        if (is_key_down('3')) {
+            if (get_view() != 5) {
+                last_view = get_view();
+                set_view(5);
+            }
+        } else if (get_view() == 5)
+            set_view(last_view);
+    }
+    if (is_key_down('4') && !game_mode)
+        set_view(0);
+    if (follow_allowed) {
+        if (is_key_down('5') && !game_mode)
+            set_view(4);
+        if (is_key_down('7') && !game_mode)
+            set_view(6);
+        if (is_key_down('8') && !game_mode)
+            set_view(7);
+        if (is_key_down('9') && !game_mode)
+            set_view(8);
+        if (is_key_down('0') && !game_mode)
+            set_view(9);
+    }
+    int chunk = road_engine.find_chunk(game_cameras.chunks[game_cameras.active], active_camera().position);
+    game_cameras.view_chunk = chunk;
+    game_cameras.chunks[game_cameras.active] = chunk;
+    active_camera().update();
+    c_camera &c = active_camera();
+    Matrix m;
+    if (clip_meshes)
+        m = clipped_view_matrix(c.position, c.target, *(D3DVECTOR *)c.pad60);
+    else
+        m = view_matrix(c.position, c.target, *(D3DVECTOR *)c.pad60, 0.0f);
+    set_view_transform(m);
+    c_camera &now = active_camera();
+    D3DVECTOR d = now.target - now.position;
+    float n = (float)sqrt((d.x * d.x) + (d.z * d.z));
+    d.x /= n;
+    d.z /= n;
+    turn_sky(cosine(to_angle(atan2(d.z, d.x) - (pi * 0.5f))));
+}

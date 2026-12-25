@@ -350,3 +350,53 @@ void load_track_info()
         tracks[i].f85 = get_ini_argument_value(10);
     }
 }
+
+// GLOBAL: SPEL 0x4d9e2c
+extern int player_car;
+// GLOBAL: SPEL 0x4d9e0c
+extern int f_4d9e0c;
+// FUNCTION: SPEL 0x4281c0
+void set_damage(int n);
+// FUNCTION: SPEL 0x428150
+void set_score(int n);
+
+// The player as the menu left him: the car, the money, the race position and the damage. The name is
+// the game's own.
+// FUNCTION: SPEL 0x4228b0
+void load_player_info()
+{
+    char key[32];
+    char line[200];
+    trace("Entry load_player_info\n");
+    open_ini("GAME.INI");
+    set_score(read_ini_value_setting("PLAYER", "money"));
+    trace("set_game_playercar\n");
+    player_car = read_ini_value_setting("PLAYER", "CAR");
+    if (player_car < 0 || player_car > 7)
+        fatal_error("(set_player_info) %s(%d) : Invalid car %d", GM_INI, 609, player_car);
+    f_4d9e0c = read_ini_value_setting("PLAYER", "copland");
+    player_position = read_ini_value_setting("PLAYER", "position");
+    set_damage(read_ini_value_setting("PLAYER", "DAMAGE"));
+    sprintf(key, "DAMAGE_MESH");
+    read_ini_string_setting("PLAYER", key, line, 199);
+    trace("Buffer read: %s.\n", line);
+    if (strlen(line) == 0)
+        fatal_error("(load_player_info) %s(%d) : No valid ini settings for damage", GM_INI, 633);
+    if (get_ini_arguments_online(line, 0) != 8)
+        fatal_error("(load_player_info) %s(%d) : Invalid number of arguments for player damage", GM_INI, 640);
+    for (int i = 0; i < 8; i++) {
+        player_parts[i] = get_ini_argument_value(i);
+        trace("Region %d: value %d.\n", i, get_ini_argument_value(i));
+    }
+    sprintf(key, "DAMAGE_VALUE");
+    read_ini_string_setting("PLAYER", key, line, 199);
+    trace("Buffer read: %s.\n", line);
+    if (strlen(line) == 0)
+        fatal_error("(load_player_info) %s(%d) : No valid ini settings for damage", GM_INI, 654);
+    if (get_ini_arguments_online(line, 0) != 8)
+        fatal_error("(load_player_info) %s(%d) : Invalid number of arguments for player damage", GM_INI, 661);
+    for (i = 0; i < 8; i++) {
+        player_part_values[i] = (float)get_ini_argument_value(i);
+        trace("Region %d: value %f.\n", i, get_ini_argument_value(i));
+    }
+}

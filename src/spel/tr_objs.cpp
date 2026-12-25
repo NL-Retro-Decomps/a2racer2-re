@@ -37,7 +37,7 @@ typedef T_ARRAY<int> ChunkList;
 extern ChunkList chunk_list;
 
 // FUNCTION: SPEL 0x429020
-int near_object(int object, int angle, float distance);
+int tumble_object(int object, int angle, float distance);
 // FUNCTION: SPEL 0x428ea0
 int hit_object(int object, float speed);
 // FUNCTION: SPEL 0x428de0
@@ -84,7 +84,7 @@ int hit_cop(int object)
         }
         break;
     case 1:
-        if (near_object(object, 0x400, 4.0f))
+        if (tumble_object(object, 0x400, 4.0f))
             vehicles[object].sample = 0x13;
         break;
     }
@@ -113,7 +113,7 @@ int hit_sign(int object)
             vehicles[object].sample = 0x10;
         break;
     case 1:
-        if (near_object(object, 0x4fb, 4.0f))
+        if (tumble_object(object, 0x4fb, 4.0f))
             vehicles[object].sample = 0x11;
         break;
     }
@@ -131,7 +131,7 @@ int hit_barrier(int object)
             vehicles[object].sample = 0x12;
         break;
     case 1:
-        if (near_object(object, 0x400, 2.0f))
+        if (tumble_object(object, 0x400, 2.0f))
             vehicles[object].sample = 0x13;
         break;
     }

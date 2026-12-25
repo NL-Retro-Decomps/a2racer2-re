@@ -8837,3 +8837,23 @@ the pair 0x450e70 and 0x450ef0 (they ask for different counts, so a function bet
 - A float that goes through an inline getter, or into an inline function's reference, is moved with fld/fstp;
   read directly it is moved with mov.
 - /Ob2 also takes in functions that stand later in the file.
+
+## Session 39: one frame of the race, the landscape, the drawing of clouds and skid marks
+
+- CONFIRMED (0x424a70): `handle_game()` is one frame; the log names its steps. When it runs below 10 frames
+  per second the road that is drawn gets one chunk shorter, down to 25 (or 15).
+- CONFIRMED (0x424a70): the race ends in mode 6 when the clock runs out, or at 99 damage. The last six seconds
+  each make a sound.
+- CONFIRMED (0x425090): `render_game()` draws the sky, the road, the objects, the radar, the lights, the sparks,
+  the landscape, the skid marks, the clouds and the texts, in that order.
+- CONFIRMED (0x427de0): a hit gives damage by its force between 18000 and 35000, 12 at most when difficulty
+  is 1 and 6 otherwise, and a push in a joystick with force feedback.
+- CONFIRMED (0x418ab0 to 0x4190d0): gfx_bkg.cpp (its __FILE__) draws a picture behind the road. The eight
+  vertices at 0x4a7c68, first taken for the texts', are its two parts; its light and the fog change along the road.
+- CONFIRMED (0x4228b0): `load_player_info` reads the car (0 to 7), the money, the position and the damage from GAME.INI.
+- CONFIRMED (0x41c9a0): `draw_road_in_radar_surface` draws the road once, in two colours, 60 units a dot.
+- CONFIRMED (0x4203d0): below 10 frames per second all clouds are taken away; else the far ones are drawn first.
+- CONFIRMED (0x4144b0): `handle_game_cameras()`: keys 1 to 4 choose a view, 3 only while it is held; 5 and 7 to 0
+  work only with the flag at 0x4d9b24.
+- A local for an index (`int at = y * pitch + x`) keeps the compiler from making a running pointer of it.
+- What an inline function calls is not always taken in: one more helper level gives the game's calls.

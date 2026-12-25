@@ -305,3 +305,49 @@ void new_cloud(int index, D3DVECTOR pos, D3DVECTOR direction)
     clouds[check_cloud(index)].height = 7.0f;
     clouds[check_cloud(index)].vertices[0].color = cloud_fan[0].color;
 }
+
+// The game was compiled with its own copy of the library's headers.
+#define D3DEV_INL "n:\\libraries\\a2racerii\\win3ddp\\versie_1\\include\\d3dev.inl"
+#include "d3dev.h"
+
+inline void use_material(int texture)
+{
+    material_ptr[current_material]->set_texture_index(texture);
+}
+
+// Moves the clouds on and draws them, the ones far away first. When the game is slow it takes them all
+// away.
+// FUNCTION: SPEL 0x4203d0
+void draw_clouds()
+{
+    if (clouds_on) {
+        int i;
+        if (1.0f / game_timer.get_dt() < 10.0f) {
+            for (i = 0; i < 70; i++)
+                clouds[check_cloud(i)].active = 0;
+            return;
+        }
+        use_material(cloud_texture);
+        d3_device.set_texture(cloud_texture);
+        if (f_4d9aac) {
+            d3_device.device->SetRenderState(27, 1);
+            d3_device.device->SetRenderState(19, 5);
+            d3_device.device->SetRenderState(20, 2);
+        }
+        for (i = 0; i < 70; i++)
+            if (clouds[check_cloud(i)].active)
+                move_cloud(i);
+        qsort(clouds, 70, sizeof(Cloud), (int (*)(const void *, const void *))compare_clouds);
+        for (i = 0; i < 70; i++) {
+            if (clouds[check_cloud(i)].active) {
+                d3_device.set_world(*(Matrix *)&clouds[check_cloud(i)].matrix);
+                if (d3_device.device->DrawPrimitive(6, 2, clouds[check_cloud(i)].vertices, 6, 1))
+                    fatal_error("%s (%d) DramPrimitive error\n", "C:\\work\\A2racII\\Game\\gfx_wolk.cpp", 693);
+                if (++get_cloud(i).age >= get_cloud(i).steps)
+                    clouds[check_cloud(i)].active = 0;
+            }
+        }
+        if (f_4d9aac)
+            d3_device.device->SetRenderState(27, 0);
+    }
+}
