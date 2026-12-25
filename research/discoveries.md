@@ -8904,3 +8904,23 @@ the pair 0x450e70 and 0x450ef0 (they ask for different counts, so a function bet
   the fog functions needed it.
 - `set_background_fog` depends on how many names the headers before it declare; two headers of the C runtime
   give the right number. Such a count says nothing about which headers the game had.
+
+## Session 42: how the 3D library makes, loads and draws meshes and objects
+
+- CONFIRMED (0x455b50): a mesh file is a number of vertices, a number of triangles, 33 bytes for each vertex (a
+  D3DVERTEX and a byte that is not used) and 9 bytes for each triangle (three 16-bit indices and 3 bytes that
+  are not used).
+- CONFIRMED (0x455f20, 0x456110): a mesh has a box of 8 corners and a radius of its width and depth only; its
+  height does not count.
+- CONFIRMED (0x455080, 0x4553b0): a texture that lies in a page moves the mesh's coordinates into the page, and
+  back when a flag asks for it. The mesh remembers which texture it is placed on (+0xb8).
+- CONFIRMED (0x457060 to 0x459790): object3d.cpp is complete but for its constructor. An object is one mesh or an
+  animation, has a function that is called every n-th update, and draws itself directly or by way of the draw
+  order.
+- CONFIRMED (0x458690): the number of updates is counted for each object in use, not for each frame, so how often
+  an object's function runs depends on how many objects there are. LIKELY a mistake.
+- How much VC 5.0 puts inline depends on the weight of the functions before: a setter that returns what it set
+  weighs more and leaves no instructions. Four makers of objects needed that. The mesh's `set_vertex` needed
+  about as much more; what the game had there is not known, and the filler is commented as one.
+- `(x * x) + (z * z)` and `x * x + z * z` give another order of the FPU's instructions.
+- A float local that is used once is loaded before the rest of the sum: 0x455080 and 0x4553b0 needed it.
