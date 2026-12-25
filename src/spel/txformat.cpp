@@ -1,6 +1,7 @@
 // txformat.cpp: the list of the card's texture formats. The file is named by its __FILE__
 // (TXFORMAT.CPP, 0x49deec); the array's name and its type's are in the strings of its constructor.
 // The other names are ours, but the four kinds' (TXF_4BPP_RAMP ..., by the messages of 0x4629f0).
+// COMPILED WITH: /Ox /Ob2 /Gy
 #define ARRAY_FILE "c:\\visual~1\\dplib\\array.hpp"
 #define ARRAY_LONG_INDEX
 #include <array.hpp>

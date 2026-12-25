@@ -1,6 +1,7 @@
 // dplib.cpp: small methods of the 3D library's lights, materials and viewports, and its settings.
 // The files' names are not known (viewport.inl is, by its __FILE__); this one and the names are
 // ours.
+// COMPILED WITH: /Ox /Ob2 /Gy
 #include "com.h"
 
 #pragma auto_inline(off)

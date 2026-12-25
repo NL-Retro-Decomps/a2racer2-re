@@ -3,6 +3,7 @@
 // COMPILED AS: D3DEVDSC.CPP
 // The names of the class, its members and its methods are ours; the structure is DirectX 5's
 // D3DDEVICEDESC, its names from D3DCAPS.H.
+// COMPILED WITH: /Ox /Ob2 /Gy
 #include <string.h>
 
 void trace(const char *fmt, ...);

@@ -144,14 +144,10 @@ int print_text(int x, int y, int focus, const char *fmt, ...)
 // FUNCTION: SPEL 0x46a900
 int text_width(const char *text)
 {
-    int width = 0;
     int n = strlen(text);
+    int width = 0;
     for (int i = 0; i < n; i++)
-    {
-        int c = (unsigned char)text[i];
-        int w = current_font->glyphs[c].image->width;
-        width += w;
-    }
+        width += current_font->glyphs[(unsigned char)text[i]].image->width;
     if (n > 0)
         width += (n - 1) * current_font->f88;
     return width;

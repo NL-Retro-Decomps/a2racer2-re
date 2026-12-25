@@ -37,13 +37,18 @@ comes later; it shares `C:\work\winlib\` with spel.dat.
   111 instructions (discoveries "Build toolchain").
 - **C library: `LIBC.LIB` (`/ML`)**, CONFIRMED by the same start-up code (LIBCMT's has an extra
   `_mtinit` check).
-- **Options: `/Ox /Ob2 /Gy`** (with `/ML`, and `/GX`, see below). Each part has its evidence:
+- **Options: `/O2 /Ob2`, or `/Ox /Ob2 /Gy` for some files** (with `/ML`, and `/GX`, see below).
+  Each part has its evidence:
   - optimised for speed, frame pointers omitted, `__cdecl`: CONFIRMED. `CalculateStearing`
     (0x401230) does not match with `/O1`, `/Od`, `/Oy-` or `/Gr`.
   - intrinsics on (`/Oi`), no `/Op`: CONFIRMED by `ai_speed_control` (0x4012c0, `abs` inline).
-  - no string pooling, so `/Ox` and not `/O2` (which adds `/GF`): CONFIRMED. spel.dat keeps
-    duplicate literals ("MESH.CPP" 81 times, "cam_main.cpp" 11), and VC 5.0's `/O2` pools two
-    `__FILE__` uses into one where `/Ox` keeps two. `/O2 /GF-` would give the same code.
+  - string pooling depends on the file: CONFIRMED. The files whose `__FILE__` is a full path in
+    `C:\work\` (the game's own and the window library's) have one copy of it in spel.dat, as VC 5.0's
+    `/O2` gives; `draw_mouse` (0x46e260), `save_under_mouse` (0x46dfe0) and `set_sample_volume`
+    (0x467950) match only so, since the compiler then joins the ends of equal calls. The files with a
+    bare name keep every copy ("MESH.CPP" 81 times, "cam_main.cpp" 11), as `/Ox` does, and 0x442b00
+    (`rd_main.cpp`) and 0x463ca0 (`D3DINFO.CPP`) match only with `/Ox`. Such a file has a line
+    `// COMPILED WITH: /Ox /Ob2 /Gy`; the others get `/O2 /Ob2`.
   - `/Ob2` (inline any suitable function): STRONGLY SUPPORTED. `ai_drive` (0x4013c0) has
     `CalculateStearing` inlined, which other files call out of line (0x40a30a, 0x40a7cb,
     0x40abdb), so it is not an `inline` function; `/Ob1` does not inline it, `/Ob2` matches.
@@ -94,7 +99,7 @@ src/check.sh        # compile src/spel/*.cpp (one object per file), compare ever
 src/check.sh -v     # also the differing offsets, the reference problems and the inferred addresses
 ```
 
-Each `src/spel/*.cpp` is compiled with `cl /nologo /c /GX /Ox /Ob2 /Gy /ML` into `.work/src/spel/`, and
+Each `src/spel/*.cpp` is compiled with `cl /nologo /c /GX /O2 /Ob2 /ML` (or its `COMPILED WITH:` line) into `.work/src/spel/`, and
 `tools/msvc/objmatch.py` compares each function the objects define with the game at the address
 its annotation gives. Annotations are comments in the style of reccmp (isledecomp):
 

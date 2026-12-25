@@ -1,5 +1,6 @@
 // rd_main.cpp: the road engine's object: the road in four groups of triangles, its loading, drawing
 // and lighting. The file is named by its __FILE__; "m_chunks" is the game's name, the others are ours.
+// COMPILED WITH: /Ox /Ob2 /Gy
 #include "rceng.h"
 #include "d3dev.h"
 

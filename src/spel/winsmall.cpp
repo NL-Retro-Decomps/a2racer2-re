@@ -217,8 +217,12 @@ int is_key_in_tables(int key)
     return 0;
 }
 
+struct BoxItem {
+    int a, id;
+};
 struct Box {
-    int a, b, c;
+    int count, b;
+    BoxItem *items;          // +0x08
 };
 // GLOBAL: SPEL 0x4f03c0
 extern int box_table[10000];
@@ -252,5 +256,59 @@ void release_4fa56c()
     if (object_4fa56c) {
         object_4fa56c->Release();
         object_4fa56c = 0;
+    }
+}
+
+// GLOBAL: SPEL 0x4fa560
+extern int input_objects_ready;
+struct InputDevice_ : IUnknown_ {
+    virtual void __stdcall m0c() = 0;
+    virtual void __stdcall m10() = 0;
+    virtual void __stdcall m14() = 0;
+    virtual void __stdcall m18() = 0;
+    virtual void __stdcall m1c() = 0;
+    virtual long __stdcall Unacquire() = 0;                                      // +0x20
+};
+// GLOBAL: SPEL 0x4fa558
+extern InputDevice_ *input_device_1;
+// GLOBAL: SPEL 0x4fa450
+extern InputDevice_ *input_device_2;
+// GLOBAL: SPEL 0x4fa564
+extern int input_device_1_ready;
+// GLOBAL: SPEL 0x4fa568
+extern int input_device_2_ready;
+// GLOBAL: SPEL 0x4fa55c
+extern IUnknown_ *direct_input;
+
+// FUNCTION: SPEL 0x46ff20
+void release_input_devices()
+{
+    if (input_objects_ready) {
+        if (input_device_1_ready) {
+            input_device_1_ready = 0;
+            input_device_1->Unacquire();
+            input_device_1->Release();
+        }
+        if (input_device_2_ready) {
+            input_device_2_ready = 0;
+            input_device_2->Unacquire();
+            input_device_2->Release();
+        }
+        direct_input->Release();
+        input_objects_ready = 0;
+    }
+}
+
+// FUNCTION: SPEL 0x46fb40
+void add_box(Box *box)
+{
+    for (int i = 0; i < box->count; i++) {
+        int id = box->items[i].id;
+        for (int j = 0; j < box_count; j++)
+            if (box_table[j] == id)
+                goto next;
+        box_table[box_count] = id;
+        box_count++;
+    next:;
     }
 }

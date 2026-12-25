@@ -70,7 +70,8 @@ DOS stub of each file (`.work/game`).
   (src/spel/unplaced.cpp), every reference checked. It matches with `/O2`, `/Ox`, `/G3`-`/G5`,
   `/GB`, and with `/Zp1`, `/GX`, `/MT` added; not with `/O1`, `/Od`, `/Oy-` or `/Gr`. So the game
   is optimised for speed, without frame pointers, `__cdecl`.
-- CONFIRMED: the options are `/Ox` (or `/O2 /GF-`), not `/O2`: the game's string literals are not
+- CORRECTED (session 30: true for the files with a bare `__FILE__` only, the others are `/O2`): the
+  options are `/Ox` (or `/O2 /GF-`), not `/O2`: the game's string literals are not
   pooled ("MESH.CPP" 81 times, "cam_main.cpp" 11 times in .data), and VC 5.0's `/O2` pools them.
 - CONFIRMED: `/Oi` (intrinsics; `abs` inline in 0x4012c0), no `/Op`.
 - STRONGLY SUPPORTED: `/Ob2`. 0x4013c0 has CalculateStearing inlined while 0x40a30a, 0x40a7cb
@@ -8635,3 +8636,23 @@ All names here are ours unless a string of the game gives them.
 - Not yet equal. Two instructions: 0x442cb0 (where the plane is stored), 0x449f50. Up to six: 0x442390,
   0x44cd90, 0x44cfb0, 0x449c10, 0x44ae10, 0x461c00, 0x468230, 0x468380. More: 0x44c440, 0x4489e0, 0x448d40,
   0x44aa70, 0x44ab40, 0x44aef0, 0x44b860, 0x44b980, 0x44cec0, 0x446a10, 0x448e30, 0x4636d0.
+
+## Session 30: the window library, and two sets of options
+
+- CONFIRMED: spel.dat's files were built with two sets of options. A count of the `__FILE__` strings
+  shows it: every name under `C:\work\A2racII\Game\` and `C:\work\winlib\` is there once (but
+  `plr_car.cpp` and `Clipblit.cpp`, twice), the bare names many times (`MESH.CPP` 81, `rd_main.cpp` 11).
+  The first are `/O2` (which pools strings), the second `/Ox`. This corrects the earlier note "the
+  options are `/Ox`, not `/O2`". With pooled strings the compiler joins the ends of equal error calls:
+  0x46dfe0, 0x46e260, 0x467800 and 0x467950 match only with `/O2`, 0x442b00 and 0x463ca0 only with `/Ox`.
+- CONFIRMED (bytes): the window library calls DirectSound and DirectDraw in the C form (`lpVtbl`).
+- CONFIRMED (bytes): the joysticks' margin (0x4a1ba8, 0.1) is `volatile`; the code reads it anew for each
+  use. The sticks' record is 92 bytes: found, eight keys with their state, the middle and the ends.
+- CONFIRMED: 0x46f180 is the window procedure. Twenty pointers (0x4f01f0 on) hold what the game does
+  with each message; without one the message goes to DefWindowProc.
+- CONFIRMED: `stop_timer` (0x46fde0) sets the timer's number to -1 before it passes it to KillTimer, so
+  it stops timer -1 and not the one asked for.
+- CONFIRMED: the variable NOCD gives the drive's letter and skips the search for the CD (0x46db80).
+- Near misses: `find_joysticks` 0x46e690 and `open_mixer` 0x46f740 (the game keeps 0 in ebp),
+  `save_bmp` 0x46fbc0, `seek_resource` 0x46d780 (4 rows: which operand of a sum comes first),
+  `text_width` 0x46a900 (3 rows).

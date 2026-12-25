@@ -1,6 +1,7 @@
 // rd_drmap.cpp: the list of waypoints.
 // The names of the functions are ours; the array's and its type's are in the strings of its
 // constructor. The file is named by its __FILE__.
+// COMPILED WITH: /Ox /Ob2 /Gy
 #include "rceng.h"
 
 // Built without /Ob2: the initialisers call their parts.

@@ -3,6 +3,7 @@
 // (DRWORDER.CPP, 0x463270).
 // The names of the functions are ours; the array's and its type's are in the strings of its
 // constructor.
+// COMPILED WITH: /Ox /Ob2 /Gy
 #define ARRAY_FILE "c:\\visual~1\\dplib\\array.hpp"
 #include <array.hpp>
 #include "lib3d.h"

@@ -1,5 +1,6 @@
 // str.cpp: the 3D library's string. The file is named by its __FILE__, "STR.CPP".
 // COMPILED AS: STR.CPP
+// COMPILED WITH: /Ox /Ob2 /Gy
 #include <string.h>
 #include "str.h"
 

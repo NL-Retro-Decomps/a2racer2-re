@@ -1,5 +1,6 @@
 // di_eff.cpp: the input library's force feedback effects. The file is named by its __FILE__.
 // COMPILED AS: di_eff.cpp
+// COMPILED WITH: /Ox /Ob2 /Gy
 #include "di_dev.h"
 
 // LIKELY built without /Ob2, like di_dev.cpp.

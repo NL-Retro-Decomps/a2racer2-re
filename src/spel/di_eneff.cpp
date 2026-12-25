@@ -1,5 +1,6 @@
 // di_eneff.cpp: the list of the effects that a device knows. The file is named by its __FILE__;
 // the names are ours but those that a string gives.
+// COMPILED WITH: /Ox /Ob2 /Gy
 #include "di_dev.h"
 
 // Built without /Ob2.

@@ -1,5 +1,6 @@
 // bbox.cpp: the collision candidates and small helpers of the bounding boxes. The file is named by
 // its __FILE__; the names are ours.
+// COMPILED WITH: /Ox /Ob2 /Gy
 #include <math.h>
 #include "rail.h"
 #include "bbox.h"

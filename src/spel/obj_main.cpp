@@ -1,5 +1,6 @@
 // obj_main.cpp: small methods of the vehicles and other moving objects. The file is named by its
 // __FILE__; the methods' names are ours.
+// COMPILED WITH: /Ox /Ob2 /Gy
 
 // Built so that the functions are called, not taken in as /Ob2 would.
 #pragma auto_inline(off)

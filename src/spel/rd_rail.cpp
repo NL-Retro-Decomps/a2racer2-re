@@ -1,6 +1,7 @@
 // rd_rail.cpp: the list of crash barriers. The file is named by its __FILE__.
 // The names of the functions are ours; the array's and its type's are in the strings of its
 // constructor.
+// COMPILED WITH: /Ox /Ob2 /Gy
 #include <math.h>
 #include "rail.h"
 

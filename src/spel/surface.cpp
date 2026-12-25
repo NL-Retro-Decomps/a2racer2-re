@@ -213,7 +213,8 @@ int can_lock(int focus)
     restore_surface(surface);
     if (surface->lpVtbl->Lock(surface, 0, &d, 1, 0))
         return 0;
-    return surface->lpVtbl->Unlock(surface, 0) == 0;
+    long result = surface->lpVtbl->Unlock(surface, 0);
+    return result == 0;
 }
 
 // FUNCTION: SPEL 0x465900
@@ -226,4 +227,37 @@ void clear_surface(SurfaceC *surface, unsigned long colour)
     long result = surface->lpVtbl->Blt(surface, 0, 0, 0, 0x1000400, &e);
     if (result)
         fatal_error(" %s(%d) : clear surface blt error error (%s).", "C:\\work\\winlib\\surface.cpp", 1129, dd_error(result));
+}
+
+// FUNCTION: SPEL 0x465420
+void *lock_focus(int focus)
+{
+    SurfaceDescription d;
+    SurfaceC *surface;
+    switch (focus) {
+    case 0:
+        if (!back_ready)
+            return 0;
+        surface = back_buffer;
+        break;
+    case 1:
+        if (!front_ready)
+            return 0;
+        surface = front_buffer;
+        break;
+    case 2:
+        if (!third_ready)
+            return 0;
+        surface = third_surface;
+        break;
+    default:
+        fatal_error(" %s(%d) : unidentified focus error (%d).\n", "C:\\work\\winlib\\surface.cpp", 125, focus);
+    }
+    restore_surface(surface);
+    memset(&d, 0, sizeof(d));
+    d.size = sizeof(d);
+    long result = surface->lpVtbl->Lock(surface, 0, &d, 1, 0);
+    if (result)
+        fatal_error(" %s(%d) : could not lock surface (%s)\n", "C:\\work\\winlib\\surface.cpp", 136, dd_error(result));
+    return d.data;
 }

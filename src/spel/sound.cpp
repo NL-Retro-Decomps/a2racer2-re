@@ -1,27 +1,45 @@
 // Sound.cpp: the sound buffers. The file is named by its __FILE__; the functions' names are ours.
+#include <string.h>
 #include "com.h"
 
-struct SoundBuffer_ : IUnknown_ {
-    virtual void __stdcall m0c() = 0;
-    virtual void __stdcall m10() = 0;
-    virtual void __stdcall m14() = 0;
-    virtual void __stdcall m18() = 0;
-    virtual void __stdcall m1c() = 0;
-    virtual long __stdcall GetFrequency(unsigned long *hz) = 0;  // +0x20
-    virtual long __stdcall GetStatus(unsigned long *status) = 0; // +0x24
-    virtual void __stdcall m28() = 0;
-    virtual void __stdcall m2c() = 0;
-    virtual void __stdcall m30() = 0;
-    virtual void __stdcall m34() = 0;
-    virtual void __stdcall m38() = 0;
-    virtual long __stdcall SetVolume(long volume) = 0;           // +0x3c
-    virtual long __stdcall SetPan(long pan) = 0;                 // +0x40
-    virtual long __stdcall SetFrequency(unsigned long hz) = 0;   // +0x44
+struct WaveFormat;
+
+// The interfaces in their C form (DSOUND.H's lpVtbl). CONFIRMED (bytes): the virtual form compiles
+// create_buffer and set_sample_volume otherwise.
+struct SoundBuffer_;
+struct SoundBufferMethods {
+    long (__stdcall *QueryInterface)(SoundBuffer_ *self, const GUID_ &id, void **out); // +0x00
+    unsigned long (__stdcall *AddRef)(SoundBuffer_ *self);
+    unsigned long (__stdcall *Release)(SoundBuffer_ *self);                      // +0x08
+    void *slots0c[5];
+    long (__stdcall *GetFrequency)(SoundBuffer_ *self, unsigned long *hz);       // +0x20
+    long (__stdcall *GetStatus)(SoundBuffer_ *self, unsigned long *status);      // +0x24
+    void *slots28[2];
+    long (__stdcall *Play)(SoundBuffer_ *self, unsigned long a, unsigned long b, unsigned long flags); // +0x30
+    void *slot34;
+    long (__stdcall *SetFormat)(SoundBuffer_ *self, const WaveFormat *format);   // +0x38
+    long (__stdcall *SetVolume)(SoundBuffer_ *self, long volume);                // +0x3c
+    long (__stdcall *SetPan)(SoundBuffer_ *self, long pan);                      // +0x40
+    long (__stdcall *SetFrequency)(SoundBuffer_ *self, unsigned long hz);        // +0x44
+    long (__stdcall *Stop)(SoundBuffer_ *self);                                  // +0x48
+};
+struct SoundBuffer_ {
+    SoundBufferMethods *lpVtbl;
+};
+struct BufferDescription;
+struct DirectSound_;
+struct DirectSoundMethods {
+    void *slots00[2];
+    unsigned long (__stdcall *Release)(DirectSound_ *self);                      // +0x08
+    long (__stdcall *CreateSoundBuffer)(DirectSound_ *self, const BufferDescription *d, SoundBuffer_ **buffer, void *outer); // +0x0c
+};
+struct DirectSound_ {
+    DirectSoundMethods *lpVtbl;
 };
 struct Sample {
     char name[40];           // +0x00
     SoundBuffer_ *buffer;    // +0x28
-    IUnknown_ *buffer3d;     // +0x2c
+    SoundBuffer_ *buffer3d;  // +0x2c
     int used;                // +0x30
     int in_3d;               // +0x34
     int f38;                 // +0x38
@@ -34,7 +52,7 @@ extern int sample_count;
 // GLOBAL: SPEL 0x4eac38
 extern Sample *samples;
 // GLOBAL: SPEL 0x4eac28
-extern IUnknown_ *direct_sound;
+extern DirectSound_ *direct_sound;
 // GLOBAL: SPEL 0x4eac58
 extern int f_4eac58;
 // GLOBAL: SPEL 0x4eac5c
@@ -64,7 +82,7 @@ int is_sample_playing(int sample)
         fatal_error(" %s(%d) : illegal sound buffer index %d [0..%d]\n", "C:\\work\\winlib\\Sound.cpp", 367, sample, sample_count);
     if (!samples[sample].used)
         return 0;
-    long result = samples[sample].buffer->GetStatus(&status);
+    long result = samples[sample].buffer->lpVtbl->GetStatus(samples[sample].buffer, &status);
     if (result)
         fatal_error(" %s(%d) : getting sound status failed %d (%s)\n", "C:\\work\\winlib\\Sound.cpp", 375, sample, ds_error(result));
     if ((status & 1) == 1)
@@ -92,8 +110,8 @@ int free_samples()
     for (int i = 0; i < sample_count; i++) {
         if (samples[i].used) {
             if (samples[i].in_3d == 1)
-                samples[i].buffer3d->Release();
-            samples[i].buffer->Release();
+                samples[i].buffer3d->lpVtbl->Release(samples[i].buffer3d);
+            samples[i].buffer->lpVtbl->Release(samples[i].buffer);
             samples[i].used = 0;
             samples[i].f38 = 0;
         }
@@ -126,7 +144,7 @@ void exit_sound()
 {
     if (sound_ready) {
         free_samples();
-        direct_sound->Release();
+        direct_sound->lpVtbl->Release(direct_sound);
         virtual_free(samples, 0, 2);
         sound_ready = 0;
         f_4eac58 = 0;
@@ -178,7 +196,7 @@ int set_sample_frequency(int sample, int hz)
         if (samples[sample].used) {
             if (hz < 100 || hz > 100000)
                 fatal_error(" %s(%d) : attempt at setting buffer %d to illegal sound frequency %dHz\n", "C:\\work\\winlib\\Sound.cpp", 1019, sample, hz);
-            long result = samples[sample].buffer->SetFrequency(hz);
+            long result = samples[sample].buffer->lpVtbl->SetFrequency(samples[sample].buffer, hz);
             if (result)
                 fatal_error(" %s(%d) : sound buffer index illegal %d (%s)\n", "C:\\work\\winlib\\Sound.cpp", 1023, sample, ds_error(result));
         }
@@ -196,7 +214,7 @@ unsigned long get_sample_frequency(int sample)
         fatal_error(" %s(%d) : sound buffer index illegal %d\n", "C:\\work\\winlib\\Sound.cpp", 1052, sample);
     if (!samples[sample].used)
         return 0;
-    long result = samples[sample].buffer->GetFrequency(&hz);
+    long result = samples[sample].buffer->lpVtbl->GetFrequency(samples[sample].buffer, &hz);
     if (result)
         fatal_error(" %s(%d) : sound buffer index illegal %d (%s)\n", "C:\\work\\winlib\\Sound.cpp", 1061, sample, ds_error(result));
     return hz;
@@ -211,10 +229,137 @@ int set_sample_volume(int sample, int volume)
         if (samples[sample].used) {
             if (volume < -10000 || volume > -100)
                 fatal_error(" %s(%d) : attempt at setting buffer %d to illegal volume %dDb\n", "C:\\work\\winlib\\Sound.cpp", 1101, sample, volume);
-            long result = samples[sample].buffer->SetVolume(volume);
+            long result = samples[sample].buffer->lpVtbl->SetVolume(samples[sample].buffer, volume);
             if (result)
                 fatal_error(" %s(%d) : sound buffer index illegal %d (%s)\n", "C:\\work\\winlib\\Sound.cpp", 1105, sample, ds_error(result));
         }
     }
     return 0;
+}
+
+// PCMWAVEFORMAT and DSBUFFERDESC.
+struct WaveFormat {
+    unsigned short tag;      // +0x00
+    unsigned short channels; // +0x02
+    unsigned long rate;      // +0x04
+    unsigned long bytes_a_second; // +0x08
+    unsigned short block;    // +0x0c
+    unsigned short bits;     // +0x0e
+};
+struct BufferDescription {
+    unsigned long size;      // +0x00
+    unsigned long flags;     // +0x04
+    unsigned long bytes;     // +0x08
+    unsigned long reserved;  // +0x0c
+    WaveFormat *format;      // +0x10
+};
+// GLOBAL: SPEL 0x4eac30
+extern SoundBuffer_ *primary_buffer;
+// IID_IDirectSound3DBuffer
+// GLOBAL: SPEL 0x480408
+extern const GUID_ iid_3d_buffer;
+
+// FUNCTION: SPEL 0x466d00
+int create_primary(int rate, int bits, int block, int stereo)
+{
+    WaveFormat format;
+    BufferDescription d;
+    long result;
+    memset(&format, 0, sizeof(format));
+    format.tag = 1;
+    format.channels = stereo ? 2 : 1;
+    format.rate = rate;
+    format.block = block;
+    format.bytes_a_second = rate * block;
+    format.bits = bits;
+    memset(&d, 0, sizeof(d));
+    d.size = sizeof(d);
+    d.flags = 1;
+    d.bytes = 0;
+    d.format = 0;
+    result = direct_sound->lpVtbl->CreateSoundBuffer(direct_sound, &d, &primary_buffer, 0);
+    if (result) {
+        trace(" %s(%d) : error creating sound buffer (%s)\n", "C:\\work\\winlib\\Sound.cpp", 199, ds_error(result));
+        return 11002;
+    }
+    result = primary_buffer->lpVtbl->SetFormat(primary_buffer, &format);
+    if (result) {
+        trace(" %s(%d) : error setting format (%s)\n", "C:\\work\\winlib\\Sound.cpp", 204, ds_error(result));
+        return 11002;
+    }
+    result = primary_buffer->lpVtbl->Play(primary_buffer, 0, 0, 1);
+    if (result)
+        fatal_error(" %s(%d) : error starting primary sound buffer (%s)\n", "C:\\work\\winlib\\Sound.cpp", 214, ds_error(result));
+    return 0;
+}
+
+// FUNCTION: SPEL 0x466e40
+SoundBuffer_ *create_buffer(int bytes, int rate, int bits, int block, int stereo)
+{
+    WaveFormat format;
+    BufferDescription d;
+    SoundBuffer_ *buffer;
+    memset(&format, 0, sizeof(format));
+    format.tag = 1;
+    format.channels = stereo ? 2 : 1;
+    format.rate = rate;
+    format.block = block;
+    format.bytes_a_second = rate * block;
+    format.bits = bits;
+    memset(&d, 0, sizeof(d));
+    d.size = sizeof(d);
+    d.flags = 0xe0;
+    d.bytes = bytes;
+    d.format = &format;
+    long result = direct_sound->lpVtbl->CreateSoundBuffer(direct_sound, &d, &buffer, 0);
+    if (result)
+        fatal_error(" %s(%d) : error creating sound buffer (%s)\n", "C:\\work\\winlib\\Sound.cpp", 291, ds_error(result));
+    return buffer;
+}
+
+// FUNCTION: SPEL 0x466f10
+int create_3d_buffer(SoundBuffer_ **buffer, SoundBuffer_ **buffer3d, int bytes, int rate, int bits, int block, int stereo)
+{
+    WaveFormat format;
+    BufferDescription d;
+    long result;
+    memset(&format, 0, sizeof(format));
+    format.tag = 1;
+    format.channels = stereo ? 2 : 1;
+    format.rate = rate;
+    format.block = block;
+    format.bytes_a_second = rate * block;
+    format.bits = bits;
+    memset(&d, 0, sizeof(d));
+    d.size = sizeof(d);
+    d.flags = 0xb8;
+    d.bytes = bytes;
+    d.format = &format;
+    result = direct_sound->lpVtbl->CreateSoundBuffer(direct_sound, &d, buffer, 0);
+    if (result)
+        fatal_error(" %s(%d) : error creating sound buffer (%s)\n", "C:\\work\\winlib\\Sound.cpp", 322, ds_error(result));
+    result = (*buffer)->lpVtbl->QueryInterface(*buffer, iid_3d_buffer, (void **)buffer3d);
+    if (result)
+        fatal_error(" %s(%d) : error creating 3d sound buffer (%s)\n", "C:\\work\\winlib\\Sound.cpp", 326, ds_error(result));
+    return 0;
+}
+
+// Frees the sample with the lowest number at +0x38 (LIKELY the one used least lately), but not `keep`.
+// FUNCTION: SPEL 0x4673b0
+int drop_sample(int keep)
+{
+    int best = 0;
+    if (!keep)
+        best = 1;
+    for (int i = 0; i < sample_count; i++)
+        if (i != best && i != keep && samples[i].f38 < samples[best].f38)
+            best = i;
+    trace("deleting %d\n", best);
+    long result = samples[best].buffer->lpVtbl->Stop(samples[best].buffer);
+    if (result)
+        fatal_error(" %s(%d) : error releasing sound buffer (%s)\n", "C:\\work\\winlib\\Sound.cpp", 677, ds_error(result));
+    samples[best].buffer->lpVtbl->Release(samples[best].buffer);
+    samples[best].used = 0;
+    samples[best].f38 = 0;
+    return best;
 }

@@ -1,6 +1,6 @@
 #!/bin/sh
 # Compile each module of src/spel/ (src/spel/*.cpp, sharing src/spel/spel.h) with the game's
-# compiler and options (Visual C++ 5.0, cl /Ox /Ob2 /Gy /ML; reverse-engineering/msvc5.md) into
+# compiler and options (Visual C++ 5.0, cl /O2 /Ob2 /ML; reverse-engineering/msvc5.md) into
 # .work/src/spel/<module>.obj, and compare every annotated function with spel.dat
 # (reverse-engineering/tools/msvc/objmatch.py).     src/check.sh [-v]
 #
@@ -8,12 +8,14 @@
 # paths, so each file is compiled as C:\work\A2racII\Game\<file> (the Wine prefix maps that
 # directory to .work/src/spel). A file that came from elsewhere names its path in a line
 # "// COMPILED AS: <path>" (e.g. MESH.CPP for the 3D library, compiled from its own directory).
+# The files that keep every copy of their strings were built with /Ox /Ob2 /Gy instead of /O2 /Ob2;
+# they say so in a line "// COMPILED WITH: <options>" (MATCHING.md, "Options").
 set -eu
 cd "$(dirname "$0")/.."
 # The 3D library's headers come from its directory on the original machine (array.hpp's
 # __FILE__ is n:\libraries\a2racerii\win3ddp\versie_1\include\array.hpp): drive n: in the Wine
 # prefix holds that path, linked to .work/src/win3ddp.
-CFLAGS="/nologo /c /GX /Ox /Ob2 /Gy /ML /In:\\libraries\\a2racerii\\win3ddp\\versie_1\\include"
+CFLAGS="/nologo /c /GX /O2 /Ob2 /ML /In:\\libraries\\a2racerii\\win3ddp\\versie_1\\include"
 top=$(pwd)
 w=.work/src/spel; mkdir -p $w; rm -f $w/*
 cp src/spel/*.h src/spel/*.cpp $w/
@@ -32,7 +34,9 @@ for f in *.cpp; do
     m=${f%.cpp}
     as=$(sed -n 's/^\/\/ COMPILED AS: *//p' "$f" | head -1 | tr -d '\r')
     [ -n "$as" ] || as="C:\\work\\A2racII\\Game\\$f"
-    ("$top/reverse-engineering/tools/msvc5.sh" cl $CFLAGS /Fo$m.obj "$as" > $m.out 2>&1 || true) &
+    with=$(sed -n 's/^\/\/ COMPILED WITH: *//p' "$f" | head -1 | tr -d '\r')
+    [ -n "$with" ] || with="/O2 /Ob2"
+    ("$top/reverse-engineering/tools/msvc5.sh" cl $(printf '%s\n' "$CFLAGS" | sed "s#/O2 /Ob2#$with#") /Fo$m.obj "$as" > $m.out 2>&1 || true) &
     n=$((n + 1))
     [ $((n % 3)) -ne 0 ] || wait
 done

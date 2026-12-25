@@ -1,5 +1,6 @@
 // bbox2d.cpp: helpers of the bounding boxes, seen from above (bbox.cpp in the game). The functions'
 // names are ours.
+// COMPILED WITH: /Ox /Ob2 /Gy
 #include "bbox.h"
 
 #pragma auto_inline(off)

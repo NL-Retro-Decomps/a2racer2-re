@@ -1,5 +1,6 @@
 // cam_main.cpp: the cameras. The file is named by its __FILE__. The m_ names are the game's own
 // (its messages print them); the class, the other members and the methods are named by us.
+// COMPILED WITH: /Ox /Ob2 /Gy
 #include "spel.h"
 
 // Built like the input library, without /Ob2.

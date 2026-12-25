@@ -1,6 +1,7 @@
 // rd_chunk.cpp: the list of road chunks and what is worked out for each. The file is named by its
 // __FILE__; the array's name and its type's are in the strings of its constructor, the names of the
 // functions are ours.
+// COMPILED WITH: /Ox /Ob2 /Gy
 #include "rceng.h"
 
 // Built without /Ob2: the initialisers call their parts.

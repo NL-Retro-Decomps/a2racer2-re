@@ -1,4 +1,5 @@
 // tmg_main.cpp: the clock. The file is named by its __FILE__.
+// COMPILED WITH: /Ox /Ob2 /Gy
 #include "spel.h"
 
 // Built like the input library, without /Ob2: the initialisers call their parts.
