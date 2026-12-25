@@ -130,3 +130,11 @@ void set_color_key_index(int index)
         fatal_error("%s[%d] : Invalid texture colorkey index [%d]\n", "TEXT.CPP", 617, index);
     color_key = index;
 }
+
+// FUNCTION: SPEL 0x459d50
+void set_texture_size(float n)
+{
+    if (n <= 1.0 || n > 256.0)
+        fatal_error(" %s(%d) : illegal texture partion %f\n", "TEXT.CPP", 74, n);
+    texture_size = n;
+}

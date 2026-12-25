@@ -94,3 +94,82 @@ int anim_frame_index(const char *file, int line, int anim, int frame)
         fatal_error("%s(%d), (Anim: %d, Frame:%d ) : Illegal index %d\n", file, line, anim, frame, index);
     return index;
 }
+
+// Where the parts of the game screen stand: anim, x and y, for the high and the low resolution.
+struct ScreenItem {
+    int anim;
+    int x;
+    int y;
+};
+// GLOBAL: SPEL 0x488510
+extern ScreenItem screen_items[2][84];
+// GLOBAL: SPEL 0x4d9a6c
+extern int display_size;
+struct Font {
+    char pad00[0x68];
+    struct FontInfo *info;   // +0x68
+};
+struct FontInfo {
+    char pad00[0x30c];
+    AnimFrame *letters;      // +0x30c
+};
+struct LetterSize {
+    char pad00[8];
+    int height;              // +0x08
+};
+// GLOBAL: SPEL 0x4ead08
+extern Font *current_font;
+// FUNCTION: SPEL 0x469fb0
+void set_font(Font *font);
+// FUNCTION: SPEL 0x46a900
+int text_width(const char *text);
+// FUNCTION: SPEL 0x46a270
+int print_text(int x, int y, int focus, const char *fmt, ...);
+// FUNCTION: SPEL 0x468db0
+int clip_blit(int focus, int index, int x, int y, int mode);
+// FUNCTION: SPEL 0x4707f0
+extern "C" int __cdecl vsprintf(char *to, const char *fmt, char *args);
+
+// FUNCTION: SPEL 0x41bfc0
+void draw_2d_text(int focus, int item, Font *font, int centred, const char *fmt, ...)
+{
+    char text[400];
+    if (item < 0 || item > 84)
+        fatal_error("%s (%d) (draw_2d_text) illegal info index", "C:\\work\\A2racII\\Game\\gfx_main.cpp", 455);
+    if (focus <= 0 || focus > 2)
+        fatal_error("%s (%d) (draw_2d_text) illegal focus", "C:\\work\\A2racII\\Game\\gfx_main.cpp", 466);
+    int x = screen_items[!lores][item].x;
+    int y = screen_items[!lores][item].y;
+    if (display_size == 1 && lores)
+        x += 320;
+    vsprintf(text, fmt, (char *)(&fmt + 1));
+    set_font(font);
+    if (!centred)
+        print_text(focus, x, y, text);
+    else {
+        int height = ((LetterSize *)current_font->info->letters)->height;
+        int width = text_width(text);
+        print_text(focus, x - width / 2, y - height / 2, text);
+    }
+}
+
+// FUNCTION: SPEL 0x41c0f0
+void draw_2d_item(int focus, int item, int frame, int solid, int dx, int dy)
+{
+    if (item < 0 || item > 84)
+        fatal_error("(draw_2d_item) illegal info index");
+    if (focus <= 0 || focus > 2)
+        fatal_error("(draw_2d_item) illegal focus");
+    int anim = screen_items[!lores][item].anim;
+    int x = screen_items[!lores][item].x + dx;
+    int y = screen_items[!lores][item].y + dy;
+    if (display_size == 1 && lores)
+        x += 320;
+    if (frame >= *(int *)&anims[anim])
+        fatal_error("(draw_2d_item) Frame(%d) is not in the anim (%d)", frame, anim);
+    int index = anims[anim].frames[frame].index;
+    if (solid)
+        clip_blit(focus, index, x, y, 1);
+    else
+        clip_blit(focus, index, x, y, 3);
+}

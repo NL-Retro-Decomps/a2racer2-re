@@ -450,7 +450,7 @@ struct C3dObject {
     float roll;              // +0x7c the body's roll (0x40ebd0)
     char pad80[0x11];
     int (*tick)(int object); // +0x91 called every frame
-    char pad95[4];
+    int f95;                 // +0x95 2 for the lights of objects
 };
 #pragma pack(pop)
 #pragma pack(pop)
@@ -474,6 +474,7 @@ struct Timer {
     ~Timer();
     void init();
     void update();
+    void reset();
     float get_time();
     // The frame time for the game's movement: 0.1 s when it is 0 or above a limit.
     // FUNCTION: SPEL 0x441cd0
