@@ -22,7 +22,7 @@ extern Contact contact_record;
 // FUNCTION: SPEL 0x406800
 void init_ai(int object, int a, int waypoint, int b);
 // FUNCTION: SPEL 0x427de0
-void player_hit(int object);
+int player_hit(int object);
 
 // FUNCTION: SPEL 0x4258f0
 void player_to_ai()
@@ -418,4 +418,70 @@ void init_player_car()
         steering_curve[i] = (int)((float)pow((v - 1.0f) * 0.58197671f, power) * 30.0f);
     }
     init_player_lights();
+}
+
+// GLOBAL: SPEL 0x4e47c8
+extern T_ARRAY<DIEffect *> di_effects;
+// GLOBAL: SPEL 0x4d8e80
+extern int input_device;
+// GLOBAL: SPEL 0x4d8e8c
+extern int force_feedback;
+// The effects of a hit, sideways and along the car; -1 for none.
+// GLOBAL: SPEL 0x4d8e54
+extern int hit_effect_x;
+// GLOBAL: SPEL 0x4d8e50
+extern int hit_effect_z;
+// GLOBAL: SPEL 0x4d9e04
+extern int f_4d9e04;
+// FUNCTION: SPEL 0x428390
+void add_damage(int n);
+// FUNCTION: SPEL 0x4281f0
+void spark_at_hit();
+
+inline float sign(float n)
+{
+    return n < 0.0f ? -1.0f : 1.0f;
+}
+
+inline int hit_damage()
+{
+    int force = (int)impact;
+    if (force < 18000)
+        return 0;
+    if (force > 35000)
+        force = 35000;
+    int percent = (int)(force * (1.0f / 350.0f));
+    int most;
+    if (difficulty == 1)
+        most = 12;
+    else
+        most = 6;
+    int damage = (int)(percent * (0.01f * most));
+    if (damage < 0)
+        damage = 0;
+    if (damage > most)
+        damage = most;
+    return damage;
+}
+
+// The player's car hit something: a push in the joystick, a sound, damage and sparks.
+// FUNCTION: SPEL 0x427de0
+int player_hit(int object)
+{
+    if (input_device == 4 && force_feedback && hit_effect_x != -1 && hit_effect_z != -1) {
+        D3DVECTOR normal = contact_record.normal;
+        di_effects[hit_effect_x]->set_duration(200000);
+        di_effects[hit_effect_z]->set_duration(200000);
+        ((DIConstantEffect *)di_effects[hit_effect_x])->set_magnitude(10000);
+        ((DIConstantEffect *)di_effects[hit_effect_z])->set_magnitude(10000);
+        di_effects[hit_effect_x]->set_direction((int)-sign(normal.x), 0, 0);
+        di_effects[hit_effect_z]->set_direction(0, (int)sign(normal.z), 0);
+        di_effects[hit_effect_x]->start();
+        di_effects[hit_effect_z]->start();
+    }
+    play_crash();
+    add_damage(hit_damage());
+    spark_at_hit();
+    f_4d9e04 = 1;
+    return 1;
 }

@@ -409,3 +409,66 @@ void update_radar()
     blit_to_radar(surface, x - r.left, y - r.top, 1);
     reload_texture(radar_texture);
 }
+
+// FUNCTION: SPEL 0x465620
+void unlock_surface(RadarSurface *surface, void *data);
+
+// Draws the whole road once: a dark line and a light one in it. The name is the game's own.
+// FUNCTION: SPEL 0x41c9a0
+void draw_road_in_radar_surface()
+{
+    trace("Entry draw_road_in_radar_surface\n");
+    if (!road_box.left && !road_box.top && !road_box.right && !road_box.bottom)
+        fatal_error("%s (%d) Road bounding box not initted!", "C:\\work\\A2racII\\Game\\gfx_radr.cpp", 296);
+    int count = chunk_count;
+    int pitch;
+    unsigned char *bytes;
+    unsigned short *words;
+    if (lores)
+        bytes = (unsigned char *)lock_surface_pitch(radar_surface, &pitch);
+    else
+        words = (unsigned short *)lock_surface_pitch(radar_surface, &pitch);
+    unsigned long light = palette_color(13, 8);
+    unsigned long dark = palette_color(0, 8);
+    for (int i = 0; i < count; i++) {
+        D3DVECTOR pos = chunks[i].pos;
+        int x = ((int)pos.x - road_box.left) / 60;
+        int y = (road_box.bottom - (int)pos.z) / 60;
+        if (x < 0)
+            x = 0;
+        if (x >= radar_width)
+            x = radar_width - 1;
+        if (y < 0)
+            y = 0;
+        if (y >= radar_height)
+            y = radar_height - 1;
+        int j, k;
+        if (lores) {
+            bytes[y * pitch + x] = (unsigned char)light;
+            for (j = -2; j < 2; j++)
+                for (k = -2; k < 2; k++) {
+                    int at = (k + y) * pitch + j + x;
+                    if (bytes[at] != light)
+                        bytes[at] = (unsigned char)dark;
+                }
+            for (j = -1; j < 2; j++)
+                for (k = -1; k < 2; k++)
+                    bytes[(k + y) * pitch + j + x] = (unsigned char)light;
+        } else {
+            words[(pitch >> 1) * y + x] = (unsigned short)light;
+            for (j = -3; j < 4; j++)
+                for (k = -3; k < 4; k++) {
+                    int at = (k + y) * (pitch >> 1) + j + x;
+                    if (words[at] != light)
+                        words[at] = (unsigned short)dark;
+                }
+            for (j = -1; j < 2; j++)
+                for (k = -1; k < 2; k++)
+                    words[(k + y) * (pitch >> 1) + j + x] = (unsigned short)light;
+        }
+    }
+    if (lores)
+        unlock_surface(radar_surface, bytes);
+    else
+        unlock_surface(radar_surface, words);
+}
