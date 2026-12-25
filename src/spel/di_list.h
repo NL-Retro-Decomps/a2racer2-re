@@ -123,7 +123,7 @@ struct DIInput {
     void set_joystick_range(int joystick, int x_min, int x_max, int y_min, int y_max);
     void set_joystick_deadzone(int joystick, int value);
     void set_joystick_autocenter(int joystick, int on);
-    int create_effect(int joystick, int kind);
+    int create_effect(int joystick, const char *name);
     int has_force_feedback(int joystick);
     int is_joystick(int device);
     int add_device(int kind);
@@ -134,6 +134,13 @@ struct DIInput {
         if (state != 1)
             fatal_error(di_not_initialised, file, line);
         return input;
+    }
+
+    // The check alone.
+    void check(const char *file, int line)
+    {
+        if (state != 1)
+            fatal_error(di_not_initialised, file, line);
     }
 
     IDirectInput *input;         // +0x00

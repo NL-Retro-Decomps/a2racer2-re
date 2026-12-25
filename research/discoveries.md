@@ -8581,3 +8581,14 @@ All names here are ours unless a string of the game gives them.
   has one more than its body shows (0x43acc0). The four add_joystick functions (0x437650, 0x437af0, 0x437f90,
   0x438430) still take in one operator[] too many. Also not equal yet: 0x433710 and 0x434460 (registers),
   0x432520 (order of the float loads).
+
+## The input library's lists, and what the compiler still takes in (session 27)
+
+- CONFIRMED (code): a device keeps its objects in "m_object_list" of "c_di_object_info" (328 bytes: a
+  DIDEVICEOBJECTINSTANCE of 316 and two links) and a force feedback joystick its effects in "m_effect_list"
+  of "c_di_effect_info" (304 bytes: a DIEFFECTINFO of 292 and two links). Both lists run newest first.
+- CONFIRMED (code): a joystick makes an effect by its name; the global list "di_effects" (0x4e47c8) holds it.
+  For an effect type that it has no class for the game uses an index that was never set (0x43c728).
+- CONFIRMED (bytes): the four add_joystick functions are equal once their "not initialised" check is an inline
+  method. An inline call that adds no code of its own still changes how many operator[] are taken in after it:
+  worth trying whenever a function has one inlined copy too many or too few.

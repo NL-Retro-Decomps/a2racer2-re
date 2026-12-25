@@ -153,21 +153,9 @@ struct IDirectInput {
     virtual long __stdcall EnumDevices(unsigned long type, void *callback, void *ref, unsigned long flags) = 0; // +0x10
 };
 
-// The device's objects, 82 bytes at +0x6c; not known yet.
-#pragma pack(push, 1)
-class DIObjects {
-public:
-    // FUNCTION: SPEL 0x43cae0
-    DIObjects(int max);
-    // FUNCTION: SPEL 0x43cc90
-    ~DIObjects();
-    // FUNCTION: SPEL 0x43cd40
-    void create(IDirectInputDevice2 *device);
-    // FUNCTION: SPEL 0x43d150
-    void enumerate();
-    char pad00[0x52];
-};
+#include "di_obj.h"
 
+#pragma pack(push, 1)
 // A device. Its state: 0 not created, 1 created, 2 acquired.
 class DIDevice {
 public:
@@ -249,16 +237,6 @@ public:
     void *event;                 // +0x14a
 };
 
-// The effects a joystick knows; the layout is not known.
-class DIEffectKinds {
-public:
-    // FUNCTION: SPEL 0x43d920
-    void set_device(IDirectInputDevice2 *device);
-    // FUNCTION: SPEL 0x43de30
-    void find();
-    char pad00[0x52];            // by the size that new gets (0x437650)
-};
-
 class DIJoystick : public DIDevice {
 public:
     DIJoystick();
@@ -284,7 +262,7 @@ public:
     // ??0DIForceJoystick@@QAE@UGUID@@@Z
     DIForceJoystick(GUID id);
     // FUNCTION: SPEL 0x43c570
-    int create_effect(int kind);
+    int create_effect(const char *name);
     virtual void init();
 
     DIEffectKinds kinds;         // +0x10e
@@ -326,6 +304,40 @@ public:
     long direction[32];          // +0xec
     int axis_count;              // +0x16c
     unsigned long flags;         // +0x170 added to SetParameters' flags
+};
+
+// A constant force: DICONSTANTFORCE behind the effect.
+class DIConstantEffect : public DIEffect {
+public:
+    DIConstantEffect();
+    DIConstantEffect(int n);
+    DIConstantEffect(int n, int duration);
+    void set_magnitude(int n);
+
+    int magnitude;               // +0x174
+};
+
+// A periodic force: DIPERIODIC behind the effect.
+class DIPeriodicEffect : public DIEffect {
+public:
+    DIPeriodicEffect();
+    DIPeriodicEffect(int duration);
+    void set_magnitude(int n);
+    void set_period(int n);
+    void set_phase(int n);
+    void set_offset(int n);
+
+    int magnitude;               // +0x174
+    int offset;                  // +0x178
+    int phase;                   // +0x17c
+    int period;                  // +0x180
+};
+
+// An effect with nothing of its own; kind 6.
+class DIPlainEffect : public DIEffect {
+public:
+    DIPlainEffect();
+    DIPlainEffect(int duration);
 };
 #pragma pack(pop)
 

@@ -156,8 +156,7 @@ int DIInput::get_mouse_button(int button)
 // FUNCTION: SPEL 0x437650
 int DIInput::add_joystick1()
 {
-    if (state != 1)
-        fatal_error(di_not_initialised, "di_input.cpp", 208);
+    check("di_input.cpp", 208);
     int i = list.joystick1;
     trace("joystick1 : %d\n", i);
     if (i == -1) {
@@ -182,8 +181,7 @@ int DIInput::add_joystick1()
 // FUNCTION: SPEL 0x437af0
 int DIInput::add_joystick2()
 {
-    if (state != 1)
-        fatal_error(di_not_initialised, "di_input.cpp", 236);
+    check("di_input.cpp", 236);
     int i = list.joystick2;
     trace("joystick2 : %d\n", i);
     if (i == -1) {
@@ -208,8 +206,7 @@ int DIInput::add_joystick2()
 // FUNCTION: SPEL 0x437f90
 int DIInput::add_joystick3()
 {
-    if (state != 1)
-        fatal_error(di_not_initialised, "di_input.cpp", 265);
+    check("di_input.cpp", 265);
     int i = list.joystick3;
     trace("joystick3 : %d\n", i);
     if (i == -1) {
@@ -234,8 +231,7 @@ int DIInput::add_joystick3()
 // FUNCTION: SPEL 0x438430
 int DIInput::add_joystick4()
 {
-    if (state != 1)
-        fatal_error(di_not_initialised, "di_input.cpp", 293);
+    check("di_input.cpp", 293);
     int i = list.joystick4;
     trace("joystick4 : %d\n", i);
     if (i == -1) {
@@ -384,12 +380,12 @@ void DIInput::set_joystick_autocenter(int joystick, int on)
 }
 
 // FUNCTION: SPEL 0x439cb0
-int DIInput::create_effect(int joystick, int kind)
+int DIInput::create_effect(int joystick, const char *name)
 {
     if (joystick == -1)
         fatal_error(" %s(%d) : you need to ADD a joystick device first\n", "di_input.cpp", 475);
     if (((DIJoystick *)devices[joystick])->has_force_feedback())
-        return ((DIForceJoystick *)devices[joystick])->create_effect(kind);
+        return ((DIForceJoystick *)devices[joystick])->create_effect(name);
     return -1;
 }
 
