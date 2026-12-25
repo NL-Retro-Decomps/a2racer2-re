@@ -1013,6 +1013,8 @@ phrasing may not be the original's.)*
     from prebuilt `.lib` files with other options. Next: with the toolchain from
     reverse-engineering/msvc5.md, compile a small leaf function (a `winlib` one that appears in
     both games) with each candidate set and compare the bytes.
+    For `winlib` this is answered in part (discoveries, session 52): it is not from VC 5.0 RTM. Which build it is
+    from is open; the test is the 3 bytes before the jump table of `ds_error` (0x466a71), `8D 49 00`.
 
 63. ~~**Why does the state 4 handler 0x409f60 resist a byte-exact reconstruction?**~~
     **ANSWERED: the number of `ai_drive` calls was wrong.** The source has two, not three or
