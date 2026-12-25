@@ -370,8 +370,18 @@ extern int angle_mask;
 extern float *sin_table;
 // GLOBAL: SPEL 0x4ea4b4
 extern float *cos_table;
-inline float sine(int angle) { angle &= angle_mask; return sin_table[angle]; }
-inline float cosine(int angle) { angle &= angle_mask; return cos_table[angle]; }
+inline float sine(int angle)
+{
+    angle &= angle_mask;
+    float f = sin_table[angle];
+    return f;
+}
+inline float cosine(int angle)
+{
+    angle &= angle_mask;
+    float f = cos_table[angle];
+    return f;
+}
 // FUNCTION: SPEL 0x4505e0
 void vec_set(Vec *v, float x, float y, float z);
 

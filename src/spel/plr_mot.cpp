@@ -16,7 +16,11 @@ extern float engine_volume;
 float ai_rubber_band(int ai);
 
 inline float car_value(CarRecord &c, int i) { return c.field[i]; }
-inline float tuning(int i) { return car_value(car_table[player_car], i); }
+inline float tuning(int i)
+{
+    float value = car_value(car_table[player_car], i);
+    return value;
+}
 
 // The weight on the front and the rear wheels on a slope.
 // Not matching yet.

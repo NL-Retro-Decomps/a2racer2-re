@@ -149,7 +149,7 @@ TextureFormats::TextureFormats()
 long __stdcall texture_format_found(SurfaceDescription *d, void *context)
 {
     TextureFormats *list = (TextureFormats *)context;
-    int rb, gb, bb, ab, rp, gp, bp, ap;
+    int rb, gb, bb, ab, chosen, total, rp, gp, bp, ap;
     long i = list->get_new();
     if (i == -1)
         return 0;
@@ -200,8 +200,8 @@ long __stdcall texture_format_found(SurfaceDescription *d, void *context)
               i, rb, gb, bb, rp, gp, bp, r_bits, g_bits, b_bits, r_pos, g_pos, b_pos);
         (*list)[i].kind = 3;
         (*list)[i].bits = 16;
-        int total = rb + gb + bb;
-        int chosen = list->rgb16;
+        total = rb + gb + bb;
+        chosen = list->rgb16;
         int screen = r_bits + g_bits + b_bits;
         if (chosen == -1) {
             if (total <= screen) {
