@@ -413,15 +413,23 @@ void side_normal(D3DVECTOR *to, int side, const Candidate *c, int angle)
     to->z = -x;
 }
 
+// The speed of a point of something that turns.
+inline D3DVECTOR turning_speed(const D3DVECTOR &r, float w)
+{
+    D3DVECTOR v;
+    v.x = -r.z * w;
+    v.y = 0.0f;
+    v.z = r.x * w;
+    return v;
+}
+
 // The direction against which a point of a vehicle moves.
 // FUNCTION: SPEL 0x44b980
 void against_velocity(D3DVECTOR *to, int object, const D3DVECTOR *point)
 {
+    D3DVECTOR r = *point * 0.1f;
     float w = vehicles[object].yaw_rate;
-    D3DVECTOR r;
-    r.x = point->x * 0.1f;
-    r.z = point->z * 0.1f;
-    D3DVECTOR v = D3DVECTOR(-r.z * w, 0.0f, r.x * w) + *(D3DVECTOR *)&vehicles[object].lateral;
+    D3DVECTOR v = *(D3DVECTOR *)&vehicles[object].lateral + turning_speed(r, w);
     *to = -v;
     float length = (float)sqrt(to->x * to->x + to->z * to->z);
     if (length != 0.0f) {

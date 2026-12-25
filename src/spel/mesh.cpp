@@ -738,6 +738,13 @@ extern int display_height;
 // GLOBAL: SPEL 0x4ea83c
 extern int zbuffer_on;
 
+inline Corner *corner_of(int type, Vertex *vertices, LVertex *lvertices, int i)
+{
+    if (type == 2)
+        return (Corner *)&lvertices[i];
+    return (Corner *)&vertices[i];
+}
+
 // Works out where the corners are on the screen and which triangles have one there.
 // Not matching yet.
 // FUNCTION: SPEL 0x454ab0
@@ -755,8 +762,7 @@ void c_mesh::prepare()
     int i;
     for (i = 0; i < screen_count; i++) {
         unsigned char inside = 1;
-        Corner *corner = type == 2 ? (Corner *)&lvertices[i] : (Corner *)&vertices[i];
-        Vec4 v(*corner);
+        Vec4 v(*corner_of(type, vertices, lvertices, i));
         v = v * m;
         float scale = half_width / v.w;
         screen[i].x = v.x * scale + half_width;
@@ -1099,9 +1105,6 @@ int c_mesh::load(const char *file)
 }
 
 #define sign(d) ((d) > 0.0 ? 1.0 : (d) == 0.0 ? 0.0 : -1.0)
-inline int in_triangle_a(float px, float py, float x1, float x2, float y1, float y2);
-inline int in_triangle_b(float px, float py, float x1, float x2, float y1, float y2);
-
 // The compiler puts the first five of on_screen's tests inline and calls these two for the other seven.
 // Is the point in the right-angled triangle with the corners 1 and 2 and the right angle at (x1, y2)?
 // FUNCTION: SPEL 0x456c80
@@ -1115,6 +1118,7 @@ inline int in_triangle_a(float px, float py, float x1, float x2, float y1, float
     return 0;
 }
 
+inline int in_triangle_b(float px, float py, float x1, float x2, float y1, float y2);
 // FUNCTION: SPEL 0x456da0
 inline int in_triangle_b(float px, float py, float x1, float x2, float y1, float y2)
 {

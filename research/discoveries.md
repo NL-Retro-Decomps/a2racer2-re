@@ -9043,3 +9043,8 @@ the pair 0x450e70 and 0x450ef0 (they ask for different counts, so a function bet
 - LIKELY: `sign` was a macro. As an inline function it uses up the compiler's room for inline code after two calls.
 - A vector times a matrix is an inline `operator*` with `operator[]`, and the three matrices are separate locals.
   In 0x454ab0 the same forms take the difference from 128 instructions to 97.
+- 0x454ab0 is at 76 instructions now: LIKELY the corner of a vertex comes from an inline helper with two returns, as
+  the game joins both kinds of vertex in one register before it reads x. What is left is the order in which the three
+  indices of a triangle are read.
+- 0x44b980 went from 54 to 35: LIKELY the speed of the turning point comes from an inline helper too, with y = 0 kept
+  in memory and added to the car's own y speed.
