@@ -10,7 +10,7 @@ extern int difficulty_modifier;
 // FUNCTION: SPEL 0x40b030
 void check_trigger(int trigger, int ai, int object);
 // FUNCTION: SPEL 0x408780
-int point_in_front(int object, const D3DVECTOR *p);
+int is_behind(int object, const D3DVECTOR *p);
 
 // FUNCTION: SPEL 0x40af90
 void check_racer_trigger(int object, int chunk)
@@ -79,7 +79,7 @@ int racers_ahead()
             D3DVECTOR p;
             p.x = pos_x(ai_records[i].object);
             p.z = pos_z(ai_records[i].object);
-            if (!point_in_front(player_object, &p))
+            if (!is_behind(player_object, &p))
                 n++;
         }
     }
@@ -331,8 +331,57 @@ void ai_run_state(int rec)
 extern int f_4d9e54;
 // GLOBAL: SPEL 0x4d9e60
 extern int player_position;
+// The places of the racers, 0 for the first; equal ones, the player's too, are made different.
 // FUNCTION: SPEL 0x408cb0
-void fn_408cb0();
+void set_positions()
+{
+    int i, j;
+    D3DVECTOR p;
+    for (i = 0; i < 3; i++) {
+        int place = 0;
+        if (player_progress > ai_instances[vehicles[racer_slots[i].object].ai].progress)
+            place = 1;
+        else if (player_progress == ai_instances[vehicles[racer_slots[i].object].ai].progress) {
+            p.x = pos_x(player_object);
+            p.z = pos_z(player_object);
+            if (!is_behind(ai_records[i].object, &p))
+                place = 1;
+        }
+        for (j = 0; j < 3; j++) {
+            if (j == i)
+                continue;
+            if (ai_instances[vehicles[racer_slots[j].object].ai].progress > ai_instances[vehicles[racer_slots[i].object].ai].progress)
+                place++;
+            else if (ai_instances[vehicles[racer_slots[j].object].ai].progress == ai_instances[vehicles[racer_slots[i].object].ai].progress) {
+                    p.x = d3d_objects[vehicles[ai_records[j].object].d3d].pos.x;
+                p.z = d3d_objects[vehicles[ai_records[j].object].d3d].pos.z;
+                if (!is_behind(ai_records[i].object, &p))
+                    place++;
+            }
+        }
+        racer_slots[i].position = place;
+    }
+    for (int place = 0; place < 4; place++) {
+        int same = 0;
+        for (i = 0; i < 3; i++)
+            if (place == racer_slots[i].position)
+                same++;
+        if (place == player_position)
+            same++;
+        if (same <= 1)
+            same = 0;
+        else
+            same--;
+        if (same) {
+            int moved = 0;
+            for (i = 0; moved < same; i++)
+                if (racer_slots[i].position == place) {
+                    racer_slots[i].position += moved + 1;
+                    moved++;
+                }
+        }
+    }
+}
 
 // Every frame: the racers and the police that have a record.
 // FUNCTION: SPEL 0x408ed0
@@ -364,7 +413,7 @@ void ai_run()
         }
         if (!f_4d9e54)
             player_position = racers_ahead();
-        fn_408cb0();
+        set_positions();
     }
 }
 
@@ -514,7 +563,7 @@ void move_cars(int object)
 // Whether a point lies behind the car, by the road's direction at its waypoint. On a waypoint without
 // links the game asks for the bearing of a point it has not set.
 // FUNCTION: SPEL 0x408780
-int is_behind(int object, const float *point)
+int is_behind(int object, const D3DVECTOR *point)
 {
     D3DVECTOR p, d;
     int waypoint = vehicles[object].waypoint;
@@ -542,8 +591,8 @@ int is_behind(int object, const float *point)
     d.z -= p.z;
     int d3d = vehicles[object].d3d;
     D3DVECTOR q;
-    q.x = point[0] - d3d_objects[d3d].pos.x;
-    q.z = point[2] - d3d_objects[d3d].pos.z;
+    q.x = point->x - d3d_objects[d3d].pos.x;
+    q.z = point->z - d3d_objects[d3d].pos.z;
     double a = sqrt(d.x * d.x + d.z * d.z);
     double b = sqrt(q.x * q.x + q.z * q.z);
     float n = d.x * q.x + d.z * q.z;

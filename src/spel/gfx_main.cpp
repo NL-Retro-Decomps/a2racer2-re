@@ -295,3 +295,231 @@ void draw_checkpoint_time(int focus)
             draw_2d_text(focus, 76, &fonts[check_resolution(font_resolution)][check_font(10)], 1, "EXTRA TIJD");
     }
 }
+
+// The texts of the game, 256 characters each.
+// GLOBAL: SPEL 0x4dcc5c
+extern char game_texts[][256];
+// FUNCTION: SPEL 0x431d30
+int check_text(int index);
+// GLOBAL: SPEL 0x4d9ab4
+extern int pause_mode;
+// GLOBAL: SPEL 0x4d9b00
+extern int overlay_detail;
+// GLOBAL: SPEL 0x4d9e34
+extern int player_speed;
+// FUNCTION: SPEL 0x428050
+int get_turbo_tank();
+// FUNCTION: SPEL 0x466910
+int is_key_down(int key);
+
+// The window with the text of a pause, or with the question whether to stop.
+// FUNCTION: SPEL 0x419300
+void draw_pause(int focus)
+{
+    switch (pause_mode) {
+    case 2:
+        draw_2d_item(focus, 34, 0, 1, 0, 0);
+        draw_2d_text(focus, 35, &fonts[check_resolution(font_resolution)][check_font(10)], 1, game_texts[check_text(27)]);
+        draw_2d_text(focus, 36, &fonts[check_resolution(font_resolution)][check_font(6)], 1, game_texts[check_text(28)]);
+        draw_2d_text(focus, 37, &fonts[check_resolution(font_resolution)][check_font(6)], 1, game_texts[check_text(29)]);
+        break;
+    case 1:
+        draw_2d_item(focus, 34, 0, 1, 0, 0);
+        draw_2d_text(focus, 35, &fonts[check_resolution(font_resolution)][check_font(10)], 1, game_texts[check_text(24)]);
+        draw_2d_text(focus, 36, &fonts[check_resolution(font_resolution)][check_font(6)], 1, game_texts[check_text(25)]);
+        draw_2d_text(focus, 37, &fonts[check_resolution(font_resolution)][check_font(6)], 1, game_texts[check_text(26)]);
+        break;
+    }
+}
+
+// GLOBAL: SPEL 0x4d9acc
+extern int best_race;
+// GLOBAL: SPEL 0x4d9e5c
+extern int race_time;
+// GLOBAL: SPEL 0x4d9e60
+extern int player_position;
+// GLOBAL: SPEL 0x4dc964
+extern int cops_hit;
+// GLOBAL: SPEL 0x4dc970
+extern int lap_times[];
+// GLOBAL: SPEL 0x4d9ac8
+extern int best_lap;
+// GLOBAL: SPEL 0x4d9ad4
+extern int laps_done;
+// GLOBAL: SPEL 0x4d9ad0
+extern int lap_time;
+// GLOBAL: SPEL 0x4d9ad8
+extern int nr_laps;
+// FUNCTION: SPEL 0x4214d0
+int read_timer(int timer);
+// FUNCTION: SPEL 0x428140
+int get_score();
+// FUNCTION: SPEL 0x4280c0
+int get_prize();
+
+// The results after a race in the city.
+// FUNCTION: SPEL 0x4194e0
+void draw_city_results(int focus)
+{
+    draw_2d_item(focus, 62, 0, 0, 0, 0);
+    draw_2d_item(focus, 64, player_position, 1, 0, 0);
+    draw_2d_text(focus, 63, &fonts[check_resolution(font_resolution)][check_font(14)], 0, game_texts[check_text(17)]);
+    draw_2d_text(focus, 65, &fonts[check_resolution(font_resolution)][check_font(15)], 0, "%02d:%02d:%d", lap_times[0] / 1000 / 60, lap_times[0] / 1000 % 60, lap_times[0] / 100 % 10);
+    draw_2d_text(focus, 66, &fonts[check_resolution(font_resolution)][check_font(15)], 0, "%02d:%02d:%d", lap_times[1] / 1000 / 60, lap_times[1] / 1000 % 60, lap_times[1] / 100 % 10);
+    draw_2d_text(focus, 67, &fonts[check_resolution(font_resolution)][check_font(15)], 0, "%02d:%02d:%d", race_time / 1000 / 60, race_time / 1000 % 60, race_time / 100 % 10);
+    int score = get_score();
+    int prize = get_prize();
+    int bonus = cops_hit * 2000;
+    draw_2d_text(focus, 68, &fonts[check_resolution(font_resolution)][check_font(15)], 0, " %d", score);
+    draw_2d_text(focus, 69, &fonts[check_resolution(font_resolution)][check_font(15)], 0, "+%d", prize);
+    draw_2d_text(focus, 70, &fonts[check_resolution(font_resolution)][check_font(15)], 0, "+%d", bonus);
+    draw_2d_text(focus, 71, &fonts[check_resolution(font_resolution)][check_font(15)], 0, " %d", bonus + prize + score);
+}
+
+// The results after a race outside the city.
+// FUNCTION: SPEL 0x419870
+void draw_results(int focus)
+{
+    draw_2d_item(focus, 72, 0, 0, 0, 0);
+    draw_2d_text(focus, 63, &fonts[check_resolution(font_resolution)][check_font(14)], 0, game_texts[check_text(17)]);
+    draw_2d_item(focus, 64, player_position, 1, 0, 0);
+    draw_2d_text(focus, 82, &fonts[check_resolution(font_resolution)][check_font(15)], 0, "%02d:%02d:%d", race_time / 1000 / 60, race_time / 1000 % 60, race_time / 100 % 10);
+    int score = get_score();
+    int prize = get_prize();
+    int bonus = cops_hit * 2000;
+    draw_2d_text(focus, 78, &fonts[check_resolution(font_resolution)][check_font(15)], 0, " %d", score);
+    draw_2d_text(focus, 79, &fonts[check_resolution(font_resolution)][check_font(15)], 0, "+%d", prize);
+    draw_2d_text(focus, 80, &fonts[check_resolution(font_resolution)][check_font(15)], 0, "+%d", bonus);
+    draw_2d_text(focus, 81, &fonts[check_resolution(font_resolution)][check_font(15)], 0, " %d", bonus + prize + score);
+}
+
+// The race's time, the best one and the place, on the stages outside the city.
+// FUNCTION: SPEL 0x419b10
+void draw_race_times(int focus)
+{
+    if (overlay_detail > 2) {
+        draw_2d_item(focus, 57, 0, 0, 0, 0);
+        int time = read_timer(3);
+        int seconds = time / 1000;
+        draw_2d_text(focus, 38, &fonts[check_resolution(font_resolution)][check_font(10)], 0, game_texts[check_text(33)]);
+        draw_2d_text(focus, 39, &fonts[check_resolution(font_resolution)][check_font(11)], 0, "%02d:%02d:%d", seconds / 60, seconds % 60, time / 100 % 10);
+        draw_2d_text(focus, 58, &fonts[check_resolution(font_resolution)][check_font(10)], 0, game_texts[check_text(52)]);
+        if (best_race == 0xfffffff)
+            draw_2d_text(focus, 59, &fonts[check_resolution(font_resolution)][check_font(11)], 0, "--:--:-");
+        else
+            draw_2d_text(focus, 59, &fonts[check_resolution(font_resolution)][check_font(11)], 0, "%02d:%02d:%d", best_race / 1000 / 60, best_race / 1000 % 60, best_race / 100 % 10);
+        draw_2d_text(focus, 60, &fonts[check_resolution(font_resolution)][check_font(10)], 0, game_texts[check_text(38)]);
+        draw_2d_text(focus, 61, &fonts[check_resolution(font_resolution)][check_font(11)], 0, "%d/4", player_position + 1);
+    }
+}
+
+// The same for the city, with the laps.
+// FUNCTION: SPEL 0x419e00
+void draw_lap_times(int focus)
+{
+    if (overlay_detail > 2) {
+        draw_2d_item(focus, 51, 0, 0, 0, 0);
+        int time = read_timer(3);
+        int seconds = time / 1000;
+        draw_2d_text(focus, 38, &fonts[check_resolution(font_resolution)][check_font(10)], 0, game_texts[check_text(33)]);
+        draw_2d_text(focus, 39, &fonts[check_resolution(font_resolution)][check_font(11)], 0, "%02d:%02d:%d", seconds / 60, seconds % 60, time / 100 % 10);
+        draw_2d_text(focus, 40, &fonts[check_resolution(font_resolution)][check_font(10)], 0, game_texts[check_text(34)]);
+        time = read_timer(0);
+        seconds = time / 1000;
+        draw_2d_text(focus, 41, &fonts[check_resolution(font_resolution)][check_font(13)], 0, game_texts[check_text(35)]);
+        draw_2d_text(focus, 42, &fonts[check_resolution(font_resolution)][check_font(12)], 0, "%02d:%02d:%d", seconds / 60, seconds % 60, time / 100 % 10);
+        draw_2d_text(focus, 43, &fonts[check_resolution(font_resolution)][check_font(13)], 0, game_texts[check_text(36)]);
+        if (best_lap == 0xfffffff)
+            draw_2d_text(focus, 44, &fonts[check_resolution(font_resolution)][check_font(12)], 0, "--:--:-");
+        else
+            draw_2d_text(focus, 44, &fonts[check_resolution(font_resolution)][check_font(12)], 0, "%02d:%02d:%d", best_lap / 1000 / 60, best_lap / 1000 % 60, best_lap / 100 % 10);
+        draw_2d_text(focus, 45, &fonts[check_resolution(font_resolution)][check_font(13)], 0, game_texts[check_text(37)]);
+        if (laps_done == 0)
+            draw_2d_text(focus, 46, &fonts[check_resolution(font_resolution)][check_font(12)], 0, "--:--:-");
+        else
+            draw_2d_text(focus, 46, &fonts[check_resolution(font_resolution)][check_font(12)], 0, "%02d:%02d:%d", lap_time / 1000 / 60, lap_time / 1000 % 60, lap_time / 100 % 10);
+        draw_2d_text(focus, 47, &fonts[check_resolution(font_resolution)][check_font(10)], 0, game_texts[check_text(38)]);
+        draw_2d_text(focus, 48, &fonts[check_resolution(font_resolution)][check_font(11)], 0, "%d/4", player_position + 1);
+        int laps = nr_laps;
+        if (laps > 9)
+            laps = 9;
+        draw_2d_text(focus, 49, &fonts[check_resolution(font_resolution)][check_font(10)], 0, game_texts[check_text(39)]);
+        draw_2d_text(focus, 50, &fonts[check_resolution(font_resolution)][check_font(11)], 0, "%d/%d", laps_done + 1, laps);
+    }
+}
+
+// The speed, the turbo's tank and the damage.
+// FUNCTION: SPEL 0x41a410
+void draw_meters(int focus)
+{
+    if (overlay_detail > 1) {
+        draw_2d_item(focus, 52, 0, 0, 0, 0);
+        draw_2d_text(focus, 53, &fonts[check_resolution(font_resolution)][check_font(10)], 0, game_texts[check_text(53)]);
+        draw_2d_text(focus, 55, &fonts[check_resolution(font_resolution)][check_font(10)], 0, game_texts[check_text(54)]);
+        draw_2d_text(focus, 7, &fonts[check_resolution(font_resolution)][check_font(10)], 0, game_texts[check_text(55)]);
+        draw_2d_text(focus, 56, &fonts[check_resolution(font_resolution)][check_font(0)], 0, "%03d", abs(player_speed));
+        int tank = get_turbo_tank();
+        int frames = *(int *)&anims[screen_items[!lores][54].anim];
+        int frame = (int)(tank * (100.0 / 101.0)) * frames / 100;
+        if (frame < 0)
+            frame = 0;
+        if (frame >= frames)
+            frame = frames - 1;
+        draw_2d_item(focus, 54, frame, 0, 0, 0);
+        draw_damage(focus);
+    }
+}
+
+// GLOBAL: SPEL 0x4d9aa0
+extern int race_over;
+// GLOBAL: SPEL 0x4882c0
+extern int radio_message;
+// The message on the screen, and since when.
+// GLOBAL: SPEL 0x4882c4
+extern int shown_message;
+// GLOBAL: SPEL 0x4a7d84
+extern int message_time;
+// GLOBAL: SPEL 0x4d9b24
+extern int follow_allowed;
+// FUNCTION: SPEL 0x410a10
+int faces_road(int object);
+// FUNCTION: SPEL 0x420760
+int get_config_489629();
+// GLOBAL: SPEL 0x4d9e44
+extern int player_chunk;
+
+// What stands on the screen over the road.
+// FUNCTION: SPEL 0x41a8a0
+void draw_dashboard()
+{
+    trace("draw_dashboard()\n");
+    int focus = get_config_489629();
+    if (!race_over) {
+        if ((GetTickCount() / 300 & 1) && !faces_road(player_object))
+            draw_2d_item(focus, 29, 0, 1, 0, 0);
+        int focus2 = get_config_489629();
+        if (!tracks[etappe].city)
+            draw_race_times(focus2);
+        else
+            draw_lap_times(focus2);
+        draw_meters(focus2);
+        if (!tracks[etappe].city)
+            draw_checkpoint_time(focus);
+        else
+            draw_time_difference(focus);
+        if (radio_message != -1) {
+            shown_message = radio_message;
+            message_time = GetTickCount();
+            radio_message = -1;
+        }
+        if (GetTickCount() - message_time <= 2000 && shown_message != -1 && (GetTickCount() / 100 & 1))
+            draw_2d_text(focus, 76, &fonts[check_resolution(font_resolution)][check_font(10)], 1, game_texts[check_text(shown_message)]);
+    }
+    if (pause_mode)
+        draw_pause(focus);
+    if (follow_allowed && is_key_down('L')) {
+        set_font(&fonts[check_resolution(font_resolution)][check_font(11)]);
+        print_text(focus, 0, 100, "%d", player_chunk);
+    }
+    trace("end of draw_dashboard()\n");
+}

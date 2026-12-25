@@ -9,13 +9,22 @@ struct SparkVertex {
     SparkVertex() {}
 };
 // 308 bytes per spark.
-struct Spark {
-    SparkVertex vertices[6]; // +0x00
-    char padc0[0x30];
-    int active;              // +0xf0
-    char padf4[0x40];
+struct SparkMatrix {
+    float m[3][4];
+    D3DVECTOR pos;           // +0x30
+    float w;
 };
-// GLOBAL: SPEL 0x4cc0c8
+struct Spark {
+    SparkMatrix matrix;      // +0x00
+    SparkVertex vertices[6]; // +0x40
+    D3DVECTOR move;          // +0x100
+    char pad10c[0x18];
+    int age;                 // +0x124
+    float height;            // +0x128
+    int steps;               // +0x12c how long it lasts, LIKELY
+    int active;              // +0x130
+};
+// GLOBAL: SPEL 0x4cc088
 Spark sparks[100];
 // SYNTHETIC: SPEL 0x41eb30
 // $E10
@@ -110,4 +119,40 @@ void init_sparks()
         spark(i).active = 0;
     }
     spark_texture = get_texture("S_SFX.PCX");
+}
+
+// The camera of cam_main.cpp, as far as it is used here.
+struct SparkCamera {
+    char pad00[0x14];
+    SparkMatrix orientation; // +0x14
+    char pad54[0x10c];
+};
+// GLOBAL: SPEL 0x4e66a0
+extern T_ARRAY<SparkCamera> cameras;
+// GLOBAL: SPEL 0x4a7078
+extern int camera_ids[10];
+// GLOBAL: SPEL 0x4a70c8
+extern int active_camera;
+// GLOBAL: SPEL 0x49b018
+extern int angle_mask;
+// GLOBAL: SPEL 0x4ea4b4
+extern float *cos_table;
+
+// Moves a spark on, turned towards the camera.
+// FUNCTION: SPEL 0x41eb60
+void move_spark(int index)
+{
+    SparkMatrix m = spark(index).matrix;
+    D3DVECTOR move, pos;
+    pos = m.pos;
+    move = spark(index).move;
+    // The game checks the index here for nothing.
+    check_spark(index);
+    m = cameras[camera_ids[active_camera]].orientation;
+    m.pos.x = pos.x + move.x;
+    m.pos.y = pos.y + move.y;
+    m.pos.z = pos.z + move.z;
+    int angle = 2048 / spark(index).steps * spark(index).age;
+    m.pos.y += cos_table[(angle + 300) & angle_mask] * spark(index).height;
+    spark(index).matrix = m;
 }

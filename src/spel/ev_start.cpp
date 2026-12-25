@@ -11,6 +11,10 @@ public:
     void set_position(D3DVECTOR p);
     // FUNCTION: SPEL 0x4476f0
     void lock_position(int object, D3DVECTOR offset);
+    // FUNCTION: SPEL 0x447720
+    D3DVECTOR get_position_offset();
+    // FUNCTION: SPEL 0x447770
+    void set_position_offset(D3DVECTOR offset);
     // FUNCTION: SPEL 0x4477c0
     void unlock_position();
     // FUNCTION: SPEL 0x4477f0
@@ -137,4 +141,45 @@ void flight_begin()
     flight_start = GetTickCount();
     cameras[camera].update();
     change_active_camera(1);
+}
+
+// GLOBAL: SPEL 0x4a76d0
+extern int flight_steps;
+// GLOBAL: SPEL 0x4a76d4
+extern int flight_count;
+// GLOBAL: SPEL 0x4a76d8
+extern D3DVECTOR flight_move;
+// GLOBAL: SPEL 0x4a76fc
+extern D3DVECTOR flight_pos;
+
+// The camera waits a second and then flies to its place behind the car in two seconds; 1 when it is there.
+// FUNCTION: SPEL 0x416e00
+int flight_tick()
+{
+    int camera = camera_ids[1];
+    switch (flight_step) {
+    default:
+        fatal_error("%s (%d) Illegal mode start camera!\nMode was:%d", "C:\\work\\A2racII\\Game\\ev_stcam.cpp", 150, flight_step);
+        break;
+    case 1:
+        cameras[camera].set_position_offset(flight_pos);
+        flight_pos.x += flight_move.x;
+        flight_pos.y += flight_move.y;
+        flight_pos.z += flight_move.z;
+        flight_count++;
+        if (flight_count >= flight_steps)
+            return 1;
+        break;
+    case 0:
+        if (GetTickCount() - flight_start >= 1000) {
+            flight_steps = (int)(2.0f / game_timer.get_dt());
+            flight_count = 0;
+            cameras[camera_ids[0]].update();
+            flight_move = (D3DVECTOR(0.0f, 20.0f, -60.0f) - cameras[camera_ids[1]].get_position_offset()) / (float)flight_steps;
+            flight_pos = D3DVECTOR(-120.0f, 100.0f, 200.0f);
+            flight_step = 1;
+        }
+        break;
+    }
+    return 0;
 }
