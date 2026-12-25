@@ -9048,3 +9048,13 @@ the pair 0x450e70 and 0x450ef0 (they ask for different counts, so a function bet
   indices of a triangle are read.
 - 0x44b980 went from 54 to 35: LIKELY the speed of the turning point comes from an inline helper too, with y = 0 kept
   in memory and added to the car's own y speed.
+
+## Session 49: the camera's update, almost
+
+- 0x447ab0 went from 120 differing instructions to 2 (one `mov` that stands four instructions later in ours). The
+  statements were right already; what differed was which local vector each step uses. A search over that choice, one
+  step at a time, found it. The vectors' names are ours, and which steps share one is only LIKELY.
+- What stands before and after a function in the file changes the order of a float sum in it (`last_pos + step`). With
+  the update in front of the constructor the order is the game's; at the 21 other places tried in the file it is not. The
+  addresses put it last, so this is not evidence of the game's own order: something in the file's context is still
+  unknown.
