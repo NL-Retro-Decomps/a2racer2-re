@@ -3,6 +3,7 @@
 
 typedef void (*sequence_step)();
 // A running sequence: what begins it, what is called every frame and what ends it.
+typedef int (*sequence_done)();
 struct GameAction {
     sequence_step begin;     // +0x00
     sequence_step tick;      // +0x04
@@ -78,4 +79,23 @@ void exit_game_actions()
         if (!game_actions[check_action(i, 172)].f0c)
             end_action(i);
     game_actions_ready = 0;
+}
+
+inline int tick_action(int index)
+{
+    if (!game_actions[check_action(index, 58)].tick)
+        fatal_error("%s (%d) NULL pointer for command function. Index=%d", "C:\\work\\A2racII\\Game\\ev_main.cpp", 60, index);
+    return ((sequence_done)game_actions[check_action(index, 63)].tick)();
+}
+
+// Every frame: an action whose function returns not 0 is done.
+// FUNCTION: SPEL 0x4168c0
+void run_game_actions()
+{
+    if (!game_actions_ready)
+        fatal_error("%s (%d) Game actions not initted!", "C:\\work\\A2racII\\Game\\ev_main.cpp", 268);
+    for (int i = 0; i < 13; i++)
+        if (!game_actions[check_action(i, 275)].f0c)
+            if (tick_action(i))
+                end_action(i);
 }

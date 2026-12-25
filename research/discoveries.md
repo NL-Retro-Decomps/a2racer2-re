@@ -8792,3 +8792,22 @@ the pair 0x450e70 and 0x450ef0 (they ask for different counts, so a function bet
   plr_main.cpp said timeGetTime, which is 0x4fd4e4.
 - objmatch.py takes an unannotated name's address from the first function that uses it, a near miss too: a
   wrong name there made two functions in tmg_main.cpp differ.
+
+## Session 37: the dashboard, the results, the end of the race and the racers' places
+
+- CONFIRMED (0x41a8a0): `draw_dashboard` is the game's own name (its trace lines). A message (0x4882c0) stays
+  on the screen for 2 s and blinks every 100 ms; the picture 29 blinks every 300 ms while the player does not
+  face the road.
+- CONFIRMED (0x41a410, 0x419b10, 0x419e00): the meters are drawn from overlay detail 2 on, the times from 3 on.
+- CONFIRMED (0x4194e0, 0x419870): the results add up the score, the prize and 2000 for each police car that
+  was hit.
+- CONFIRMED (0x408cb0): racers with the same progress are put in order by who is behind whom; equal places
+  that remain, the player's too, are made different.
+- CONFIRMED (0x416060): after the race one of the texts 40, 41 and 42 is shown, by 0x4867a4 (0, 1, 2), and
+  text 43 under it.
+- CONFIRMED (0x4168c0): an action whose function returns not 0 is ended and its place is free again.
+- CONFIRMED (0x41eb60): a spark's record begins with its matrix, at 0x4cc088, 0x40 before what was taken for
+  its start. Its height follows a cosine over its life.
+- 0x408780 tells whether a point is behind a car; one file called it point_in_front.
+- The order of two locals decides their place on the stack: `D3DVECTOR move, pos` where `pos, move` differed.
+- An index check whose result is not used stays in the code (0x41eb60).

@@ -21,9 +21,9 @@ extern int sfx_texture;
 // FUNCTION: SPEL 0x420760
 int get_config_489629();
 // FUNCTION: SPEL 0x419870
-void fn_419870(int n);
+void draw_results(int focus);
 // FUNCTION: SPEL 0x4194e0
-void fn_4194e0(int n);
+void draw_city_results(int focus);
 // FUNCTION: SPEL 0x41ad40
 void init_flag();
 // FUNCTION: SPEL 0x42b220
@@ -34,9 +34,9 @@ void draw_background()
 {
     int n = get_config_489629();
     if (tracks[etappe].city == 0)
-        fn_419870(n);
+        draw_results(n);
     else
-        fn_4194e0(n);
+        draw_city_results(n);
 }
 
 // SYNTHETIC: SPEL 0x41ab90

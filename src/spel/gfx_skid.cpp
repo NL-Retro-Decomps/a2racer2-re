@@ -9,10 +9,10 @@ struct LVertex {
     float tu, tv;            // +0x18
 };
 struct SkidMark {
-    int f00;                 // +0x00
-    LVertex vertices[200];   // +0x04
+    int f00;                 // +0x00 the number of vertices along each side
+    LVertex vertices[2][100]; // +0x04 its two sides
     int f1904;               // +0x1904
-    int f1908;
+    int f1908;               // +0x1908 it is gone when f190c reaches it, LIKELY
     int f190c;               // +0x190c
 };
 // SYNTHETIC: SPEL 0x41d820
@@ -136,4 +136,45 @@ void set_skid_texture(int piece, LVertex *a, LVertex *b)
     b[0].tv = a[0].tv;
     b[1].tu = a[1].tu;
     b[1].tv = a[1].tv;
+}
+
+inline int check_skid_vertex(int index)
+{
+    if (index < 0 || index >= 100)
+        fatal_error("%s (%d) skidmark vertex index incorrect! Index was:%d", "C:\\work\\A2racII\\Game\\gfx_skid.cpp", 52, index);
+    return index;
+}
+inline int skid_index(int index)
+{
+    if (index < 0 || index >= 20)
+        fatal_error("%s (%d) skidmark index incorrect! Index was:%d", "C:\\work\\A2racII\\Game\\gfx_skid.cpp", 42, index);
+    return index;
+}
+// GLOBAL: SPEL 0x4d9aec
+extern int skidmarks_fade;
+
+// Raises the alpha of a mark, so that it reaches 255 when its time is over.
+// FUNCTION: SPEL 0x41e1e0
+void fade_skid(int index)
+{
+    if (skidmarks_fade) {
+        int n = skid_marks[skid_index(index)].f00;
+        LVertex *v = skid_marks[skid_index(index)].vertices[0];
+        int left = skid_marks[skid_index(index)].f1908 - skid_marks[skid_index(index)].f190c;
+        if (left > 0) {
+            for (int i = 0; i < n; i++) {
+                unsigned was = v[i].color;
+                unsigned alpha = was >> 24;
+                unsigned step = (255 - alpha) / left;
+                if (step <= 0)
+                    step = 1;
+                step += alpha;
+                if (step > 255)
+                    step = 255;
+                unsigned color = (step << 24) | (was & 0xffffff);
+                skid_marks[skid_index(index)].vertices[0][check_skid_vertex(i)].color = color;
+                skid_marks[skid_index(index)].vertices[1][check_skid_vertex(i)].color = color;
+            }
+        }
+    }
 }
