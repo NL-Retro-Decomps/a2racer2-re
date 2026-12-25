@@ -1,6 +1,10 @@
-// plr_mot.cpp: the car's engine and the forces of the wheels. The file's name is not known; this one
-// and the functions' names are ours.
+// plr_mot.cpp: the car's engine, the forces of the wheels and the step of the player's car in the shipped
+// driving model (discoveries, "stuur_model 0"). The file's name is not known; this one and the functions'
+// names are ours. That it is one file shows in the table of float constants (discoveries, session 50).
 #include "spel.h"
+
+// The game calls the small functions of this file; as in the input library, no /Ob2.
+#pragma auto_inline(off)
 
 // GLOBAL: SPEL 0x4d9dfc
 extern int skidding;
@@ -513,4 +517,477 @@ void tyre_forces(int object, D3DVECTOR *front_weight, D3DVECTOR *rear_weight, fl
     *rear = (*rear + last_rear_force) * 0.5f;
     last_front_force = *front;
     last_rear_force = *rear;
+}
+
+#include <math.h>
+#include "rceng.h"
+
+// GLOBAL: SPEL 0x4e5d28
+extern RoadEngine road_engine;
+// GLOBAL: SPEL 0x49b018
+extern int angle_mask;
+// GLOBAL: SPEL 0x4ea4b4
+extern float *cos_table;
+// GLOBAL: SPEL 0x4ea418
+extern float *sin_table;
+// GLOBAL: SPEL 0x4a63e0
+extern int current_gear;
+// GLOBAL: SPEL 0x4d9cdc
+extern float throttle;
+// GLOBAL: SPEL 0x4d9b24
+extern int follow_allowed;
+// Whether the brakes have stopped the car.
+// GLOBAL: SPEL 0x4a63e4
+char car_stopped;
+// GLOBAL: SPEL 0x4d9ecc
+extern int abs_upgrade;
+// FUNCTION: SPEL 0x40e9f0
+float player_acceleration(int object, int gear, float *part);
+// GLOBAL: SPEL 0x4a6498
+int car_held;
+// FUNCTION: SPEL 0x40ebd0
+void roll_spring(int object);
+// FUNCTION: SPEL 0x40ece0
+void pitch_spring(int object);
+// FUNCTION: SPEL 0x40f3c0
+void drive_sideways(int object, float steering, float gas);
+// FUNCTION: SPEL 0x412e90
+void tweak_car();
+// FUNCTION: SPEL 0x466910
+int is_key_down(int key);
+// How long the car slides, at most 1.
+// GLOBAL: SPEL 0x4a6480
+extern float slide_time;
+// How long the coupling is held with the gas down.
+// GLOBAL: SPEL 0x4a6484
+extern float rev_time;
+// GLOBAL: SPEL 0x4a6488
+extern float slide_speed;
+// GLOBAL: SPEL 0x4a648c
+extern float f_4a648c;
+// The heading at the start of a slide.
+// GLOBAL: SPEL 0x4a6490
+extern float slide_heading;
+// GLOBAL: SPEL 0x4a6494
+extern char sliding;
+
+// The body's height: a damped spring on the road under the place where the car will be 10 steps
+// further on. The game multiplies the sum of the sine and the cosine for that place's z.
+// Not matching yet.
+// FUNCTION: SPEL 0x40ee80
+void height_spring(int object)
+{
+    float damping = suspension_tweaks[player_car].height_damping;
+    float factor = suspension_tweaks[player_car].height_factor;
+    D3DVECTOR pos = d3d_objects[vehicles[object].d3d].pos;
+    D3DVECTOR v = *(D3DVECTOR *)&vehicles[object].lateral;
+    int angle = (int)d3d_objects[vehicles[object].d3d].yaw & angle_mask;
+    D3DVECTOR w;
+    w.x = cos_table[angle] * v.x - sin_table[angle] * v.z;
+    w.z = (sin_table[angle] + cos_table[angle]) * v.z;
+    pos.x -= game_timer.get_dt() * w.x * -10.0f;
+    pos.z -= game_timer.get_dt() * w.z * -10.0f;
+    int chunk = chunk_map[road_engine.find_chunk(vehicles[object].chunk, pos)];
+    float height = chunks[chunk].height(pos.x, pos.z);
+    float force = -(damping * vehicles[object].f70) - (pos.y - height) * factor;
+    vehicles[object].f70 += game_timer.get_dt() * force;
+    d3d_objects[vehicles[object].d3d].pos.y += vehicles[object].f70 * game_timer.get_dt();
+    if (pos.y < height - 0.5f) {
+        d3d_objects[vehicles[object].d3d].pos.y = height - 0.5f;
+        vehicles[object].f70 = -vehicles[object].f70;
+    }
+    if (height - -2.0f < pos.y) {
+        if (object == player_object)
+            skid = 0;
+        vehicles[object].f70 -= game_timer.get_dt() * 10.0f;
+    }
+}
+
+// The gas, the gears and the brakes. The brakes push the car's nose down.
+// FUNCTION: SPEL 0x40f0d0
+void drive_along(int object, float gas, float brake)
+{
+    int top_gear = 4 + (gearbox_upgrade ? 1 : 0);
+    float dt = game_timer.get_dt();
+    if (gas == 0.0f) {
+        if (vehicles[object].speed < 0.0f) {
+            vehicles[object].speed += car_tweaks[player_car].field[28] * dt;
+            if (vehicles[object].speed > 0.0f)
+                vehicles[object].speed = 0.0f;
+        } else {
+            vehicles[object].speed -= car_tweaks[player_car].field[28] * dt;
+            if (vehicles[object].speed < 0.0f)
+                vehicles[object].speed = 0.0f;
+        }
+    }
+    if (gas > 0.0f)
+        car_stopped = 0;
+    float speed = vehicles[object].speed;
+    float part;
+    float power = player_acceleration(object, current_gear, &part);
+    if (vehicles[object].speed > 1.0f) {
+        if (part > car_tweaks[player_car].field[24] && current_gear < top_gear) {
+            current_gear++;
+            power = player_acceleration(object, current_gear, &part);
+        }
+        if (part < car_tweaks[player_car].field[25] && current_gear > 0) {
+            current_gear--;
+            power = player_acceleration(object, current_gear, &part);
+        }
+    }
+    float stop = car_tweaks[player_car].field[27];
+    if (stop > 0.0f)
+        stop = -stop;
+    if (abs_upgrade)
+        stop -= 0.5f;
+    if (gear_button) {
+        power = 0.0f;
+        stop = 0.0f;
+    }
+    vehicles[object].speed = (gas * power + brake * stop) * dt + speed;
+    if (brake > 0.0f) {
+        against = 1;
+        if (fabs(vehicles[object].speed) < 0.4f && !car_stopped) {
+            vehicles[object].speed = 0.0f;
+            car_stopped = 1;
+        }
+        float dive = vehicles[object].speed * brake;
+        if (dive > 1000.0f)
+            dive = 1000.0f;
+        vehicles[object].pitch_w -= game_timer.get_dt() * dive * 0.5f;
+    } else
+        against = 0;
+    if (vehicles[object].speed <= 0.0f) {
+        against = 0;
+        engine_volume = 800.0f;
+    }
+    if (vehicles[object].speed < -13.333f)
+        vehicles[object].speed = -13.333f;
+}
+
+// GLOBAL: SPEL 0x4d9ec4
+extern int tyre_upgrade;
+// GLOBAL: SPEL 0x484ad0
+extern float step_angle;
+// GLOBAL: SPEL 0x47fc6c
+extern const float pi;
+
+#define TWO_PI 6.2831853f
+
+inline float length(float x, float z) { return (float)sqrt(x * x + z * z); }
+
+// Not matching yet.
+// FUNCTION: SPEL 0x40f3c0
+void drive_sideways(int object, float steering, float gas)
+{
+    float dt = game_timer.get_dt();
+    float loss;
+    if (!gear_button && rev_time == 0.0f) {
+        loss = vehicles[object].yaw_rate;
+        loss *= 10.0f;
+        vehicles[object].yaw_rate -= loss * dt;
+    }
+    if (gear_button && vehicles[object].speed == 0.0f && gas > 80.0f) {
+        float shake;
+        float wave = sin(rev_time * TWO_PI);
+        if (rev_time <= 4.0f) {
+            float size = rev_time * 0.1f;
+            shake = size * wave;
+        } else
+            shake = wave * 0.4f;
+        rev_time += game_timer.get_dt();
+        vehicles[object].yaw_rate += shake;
+    } else {
+        if (rev_time != 0.0f && gas > 0.0f) {
+            float start = rev_time * 0.25f;
+            vehicles[object].speed = start * car_tweaks[player_car].field[13 + gearbox_upgrade * 6] * gas * 0.01f;
+            if (vehicles[object].speed > car_tweaks[player_car].field[13 + gearbox_upgrade * 6])
+                vehicles[object].speed = car_tweaks[player_car].field[13 + gearbox_upgrade * 6];
+        }
+        rev_time = 0.0f;
+    }
+    if (!gear_button) {
+        f_4a648c = 0.0f;
+        slide_heading = 0.0f;
+        slide_time = 0.0f;
+        if (tyre_upgrade)
+            loss = vehicles[object].lateral * 10.0f;
+        else
+            loss = vehicles[object].lateral * 5.0f;
+        vehicles[object].lateral -= loss * dt;
+    }
+    float grip;
+    if (fabs(vehicles[object].speed) < 2.0f && fabs(vehicles[object].lateral) < 2.0f)
+        grip = sin(fabs(pi * vehicles[object].speed * 0.25f)) * car_tweaks[player_car].field[30];
+    else
+        grip = car_tweaks[player_car].field[30];
+    float half = steering * 0.5;
+    float along = vehicles[object].speed * 50.0f;
+    float angle = half * TWO_PI;
+    angle *= 1.0f / 360.0f;
+    if (angle > TWO_PI)
+        angle -= TWO_PI;
+    else if (angle < 0.0f)
+        angle += TWO_PI;
+    float slip = grip * dt * steering * step_angle + step_angle * (dt * (along * sin(angle)));
+    float turn = slip;
+    if (slip > TWO_PI)
+        slip -= TWO_PI;
+    else if (slip < 0.0f)
+        slip += TWO_PI;
+    int steps = (int)d3d_objects[vehicles[object].d3d].yaw % 4096;
+    if (steps < 0)
+        steps += 4096;
+    float heading = steps * (1.0f / 4096.0f);
+    heading *= TWO_PI;
+    if (!gear_button && slide_time == 0.0f) {
+        if (sliding && fabs(vehicles[object].lateral) < 3.0f)
+            sliding = 0;
+        float factor = 10.0 - fabs(vehicles[object].speed) * 0.15f;
+        if (factor < 2.5f)
+            factor = 2.5f;
+        if (slip > 0.0f && slip < TWO_PI) {
+            skid = (int)fabs((float)sin(slip) * 20.0f);
+            if (skid > 10)
+                skid = 10;
+            if (vehicles[object].speed < 10.0f && skid) {
+                skid = 5;
+                if (vehicles[object].speed < 0.0f)
+                    vehicles[object].yaw_rate += factor * turn;
+                else
+                    vehicles[object].yaw_rate -= factor * turn;
+                vehicles[object].speed -= (vehicles[object].speed * 2.0f) * dt;
+                d3d_objects[vehicles[object].d3d].roll += game_timer.get_dt() * car_tweaks[player_car].field[29] * steering;
+            } else {
+                if (vehicles[object].speed < 0.0f)
+                    vehicles[object].yaw_rate += factor * turn;
+                else
+                    vehicles[object].yaw_rate -= factor * turn;
+                if (fabs(steering) > 20.0f)
+                {
+                    float drag = (0.25f - vehicles[object].speed * 0.003f) * vehicles[object].speed;
+                    vehicles[object].speed -= drag * dt;
+                }
+                d3d_objects[vehicles[object].d3d].roll -= game_timer.get_dt() * car_tweaks[player_car].field[29] * steering;
+            }
+        } else {
+            skid = 0;
+            if (vehicles[object].speed < 0.0f)
+            {
+                float push = vehicles[object].speed * -0.05f;
+                vehicles[object].yaw_rate += push * factor * turn;
+            }
+            else
+                vehicles[object].yaw_rate -= factor * turn;
+            d3d_objects[vehicles[object].d3d].roll += game_timer.get_dt() * car_tweaks[player_car].field[29] * steering;
+        }
+        if (vehicles[object].speed < 1.0f)
+            skid = 0;
+        float turned = vehicles[object].yaw_rate * dt;
+        float side = vehicles[object].lateral * cos(turned) - vehicles[object].speed * sin(turned);
+        if (tyre_upgrade)
+            vehicles[object].lateral = side;
+        else
+            vehicles[object].lateral = side * 0.8f;
+    } else {
+        sliding = 1;
+        if (slide_heading == 0.0f)
+            slide_heading = heading;
+        float time = slide_time;
+        time += dt;
+        slide_time = time;
+        if (slide_time > 1.0f)
+            slide_time = 1.0f;
+        slide_speed = length(vehicles[object].lateral, vehicles[object].speed);
+        if (slide_speed > 1.0f) {
+            float amount = slide_time * steering * 0.27f;
+            float rate = sin(slide_speed * pi * 0.004f) * amount;
+            rate *= 0.5f;
+            if (vehicles[object].speed < 0.0f && car_stopped)
+                vehicles[object].yaw_rate = rate;
+            else
+                vehicles[object].yaw_rate = -rate;
+            if (steering == 0.0f) {
+                vehicles[object].lateral -= (vehicles[object].lateral * 2.0f) * dt;
+                vehicles[object].speed -= (vehicles[object].speed * 2.0f) * dt;
+            } else {
+                float loss = vehicles[object].lateral;
+                vehicles[object].lateral -= loss * dt;
+                loss = vehicles[object].speed;
+                vehicles[object].speed -= loss * dt;
+            }
+            skid = (int)(slide_speed * 2.0f);
+            if (skid > 10)
+                skid = 10;
+        } else {
+            if (rev_time == 0.0f)
+                skid = 0;
+            vehicles[object].lateral = 0.0f;
+            vehicles[object].speed = 0.0f;
+            vehicles[object].yaw_rate = 0.0f;
+        }
+    }
+}
+
+// Not matching yet.
+// FUNCTION: SPEL 0x40fc30
+void drive_player(int object, float steering, float gas, float brake)
+{
+    if (skidding)
+        gas = 100.0f;
+    if (d3d_objects[vehicles[object].d3d].yaw < 0.0f)
+        d3d_objects[vehicles[object].d3d].yaw -= -4096.0f;
+    if (d3d_objects[vehicles[object].d3d].yaw >= 4096.0f)
+        d3d_objects[vehicles[object].d3d].yaw -= 4096.0f;
+    if (gear_button == 1 && car_held == 1 && game_mode != 8 && game_mode != 6 && game_mode != 3) {
+        gear_button = 0;
+        car_held = 0;
+    }
+    if (game_mode == 8 || game_mode == 6 || game_mode == 3) {
+        gear_button = 1;
+        throttle = 0.0f;
+        gas = 0.0f;
+        car_held = 1;
+    }
+    int chunk = chunk_map[vehicles[object].chunk];
+    if (chunk == -1)
+        chunk = chunk;
+    if (chunks[chunk].height(object_x(vehicles[object].d3d), object_z(vehicles[object].d3d)) >= d3d_objects[vehicles[object].d3d].pos.y - 5.0f) {
+        drive_along(object, gas, brake);
+        drive_sideways(object, steering, gas);
+        if (current_gear <= 1 && gas > 80.0f)
+            skid = (int)(gas * 0.1f);
+    } else {
+        float slide = vehicles[object].lateral * 5.0f;
+        vehicles[object].lateral -= game_timer.get_dt() * slide;
+        float turn = vehicles[object].yaw_rate * 10.0f;
+        vehicles[object].yaw_rate -= (game_timer.get_dt() * turn);
+        engine_volume = 4000.0f - gas * -60.0f;
+    }
+    roll_spring(object);
+    pitch_spring(object);
+    height_spring(object);
+    if (is_key_down(9) && follow_allowed == 1)
+        tweak_car();
+}
+
+// The same for a racer; it takes the grip of the player's car.
+// FUNCTION: SPEL 0x410280
+void fn_410280(int racer)
+{
+    float factor;
+    float dt = game_timer.get_dt();
+    ai_records[racer].control.steer *= -1.0f;
+    int object = ai_records[racer].object;
+    float loss;
+    if (!ai_records[racer].control.coast) {
+        loss = vehicles[object].yaw_rate;
+        loss *= 10.0f;
+        vehicles[object].yaw_rate -= loss * dt;
+    }
+    if (!ai_records[racer].control.coast) {
+        ai_records[racer].control.drift_sum = 0.0f;
+        ai_records[racer].control.drift_start = 0.0f;
+        ai_records[racer].control.drift_timer = 0.0f;
+        if (tyre_upgrade)
+            loss = vehicles[object].lateral * 10.0f;
+        else
+            loss = vehicles[object].lateral * 5.0f;
+        vehicles[object].lateral -= loss * dt;
+    }
+    float grip;
+    if (fabs(vehicles[object].speed) < 2.0f && fabs(vehicles[object].lateral) < 2.0f)
+        grip = sin(fabs(pi * vehicles[object].speed * 0.25f)) * car_tweaks[player_car].field[30];
+    else
+        grip = car_tweaks[player_car].field[30];
+    float half = ai_records[racer].control.steer * 0.5;
+    float along = vehicles[object].speed * 50.0f;
+    float angle = half * TWO_PI;
+    angle *= 1.0f / 360.0f;
+    if (angle > TWO_PI)
+        angle -= TWO_PI;
+    else if (angle < 0.0f)
+        angle += TWO_PI;
+    float slip = grip * dt * step_angle * ai_records[racer].control.steer + step_angle * (dt * (along * sin(angle)));
+    float turn = slip;
+    if (slip > TWO_PI)
+        slip -= TWO_PI;
+    else if (slip < 0.0f)
+        slip += TWO_PI;
+    int steps = (int)d3d_objects[vehicles[object].d3d].yaw % 4096;
+    if (steps < 0)
+        steps += 4096;
+    float heading = steps * (1.0f / 4096.0f);
+    heading *= TWO_PI;
+    if (!ai_records[racer].control.coast && ai_records[racer].control.drift_timer == 0.0f) {
+        factor = 10.0 - fabs(vehicles[object].speed) * 0.15f;
+        if (factor < 2.5f)
+            factor = 2.5f;
+        if (slip > 0.0f && slip < TWO_PI) {
+            if (vehicles[object].speed < 10.0f && skid) {
+                if (vehicles[object].speed < 0.0f)
+                    vehicles[object].yaw_rate += turn * factor;
+                else
+                    vehicles[object].yaw_rate -= turn * factor;
+                d3d_objects[vehicles[object].d3d].roll += game_timer.get_dt() * car_tweaks[player_car].field[29] * ai_records[racer].control.steer;
+            } else {
+                if (vehicles[object].speed < 0.0f)
+                    vehicles[object].yaw_rate += turn * factor;
+                else
+                    vehicles[object].yaw_rate -= turn * factor;
+                d3d_objects[vehicles[object].d3d].roll -= game_timer.get_dt() * car_tweaks[player_car].field[29] * ai_records[racer].control.steer;
+            }
+        } else {
+            if (vehicles[object].speed < 0.0f)
+                vehicles[object].yaw_rate -= ai_records[racer].control.steer * -0.004f;
+            else
+                vehicles[object].yaw_rate -= turn * factor;
+            d3d_objects[vehicles[object].d3d].roll += game_timer.get_dt() * car_tweaks[player_car].field[29] * ai_records[racer].control.steer;
+            vehicles[object].speed -= loss * dt * 0.5f;
+        }
+        float turned = vehicles[object].yaw_rate * dt;
+        float side = vehicles[object].lateral * cos(turned) - vehicles[object].speed * sin(turned);
+        if (tyre_upgrade)
+            vehicles[object].lateral = side;
+        else
+            vehicles[object].lateral = side * 0.8f;
+    } else {
+        if (ai_records[racer].control.drift_start == 0.0f)
+            ai_records[racer].control.drift_start = heading;
+        ai_records[racer].control.drift_timer += dt;
+        if (ai_records[racer].control.drift_timer > 1.0f)
+            ai_records[racer].control.drift_timer = 1.0f;
+        float speed = length(vehicles[object].lateral, vehicles[object].speed);
+        if (speed > 1.0f) {
+            turn = sin(speed * pi * 0.004f) * (ai_records[racer].control.drift_timer * ai_records[racer].control.steer * (18.0f * 0.01f));
+            if (racer < 3)
+                turn *= 0.5f;
+            else
+                turn *= 1.25f;
+            if (vehicles[object].speed < 0.0f && car_stopped)
+                vehicles[object].yaw_rate = turn;
+            else
+                vehicles[object].yaw_rate = -turn;
+            ai_records[racer].control.drift_sum += game_timer.get_dt() * turn;
+            if (racer < 3) {
+                if (ai_records[racer].control.steer == 0.0f) {
+                    vehicles[object].lateral -= (vehicles[object].lateral * 2.0f) * dt;
+                    vehicles[object].speed -= (vehicles[object].speed * 2.0f) * dt;
+                } else {
+                    float loss = vehicles[object].lateral;
+                    vehicles[object].lateral -= loss * dt;
+                    loss = vehicles[object].speed;
+                    vehicles[object].speed -= loss * dt;
+                }
+            } else {
+                vehicles[object].lateral -= (vehicles[object].lateral * 3.0f) * dt;
+                vehicles[object].speed -= (vehicles[object].speed * 3.0f) * dt;
+            }
+        } else {
+            vehicles[object].lateral = 0.0f;
+            vehicles[object].speed = 0.0f;
+            vehicles[object].yaw_rate = 0.0f;
+        }
+    }
+    ai_records[racer].control.steer *= -1.0f;
 }
