@@ -17,9 +17,9 @@ struct Candidate {
 // SYNTHETIC: SPEL 0x448440
 // ??0D3DVECTOR@@QAE@XZ
 // SYNTHETIC: SPEL 0x4499f0
-// $E2
+// $E10
 // SYNTHETIC: SPEL 0x449a00
-// $E1
+// $E9
 // GLOBAL: SPEL 0x4e6790
 Candidate candidates[200];
 

@@ -4,7 +4,10 @@
 //                              a prototype only tells the check where the function is)
 //   // GLOBAL: SPEL 0xADDR     before a global variable
 // The evidence for names and layouts is in research/discoveries.md.
+// The game was built with the checks of the arrays' [] left out, unlike the 3D and input libraries.
+#define ARRAY_NO_CHECKS
 #include <math.h>
+#include <stdio.h>
 #include <array.hpp>
 #ifndef SPEL_H
 #define SPEL_H
@@ -176,33 +179,135 @@ struct t_cop {
 // GLOBAL: SPEL 0x4a5238
 extern T_ARRAY<t_cop> cop_states;
 
+// Direct3D's vector with the DirectX 5 SDK's D3D_OVERLOADS helpers (D3DTYPES.H, D3DVEC.INL),
+// written out here because VC 5.0 ships the DirectX 3 headers, which have no overloads. Only
+// the members the matched code uses. LIKELY the game's: Magnitude(a - b), with operator-
+// building its result through the three-float constructor, gives find_obstacle's (0x404600)
+// code where plain float arithmetic does not.
+struct D3DVECTOR {
+    float x, y, z;
+    D3DVECTOR() {}
+    D3DVECTOR(float f) { x = y = z = f; }
+    // FUNCTION: SPEL 0x407590
+    D3DVECTOR(float _x, float _y, float _z)
+    {
+        x = _x;
+        y = _y;
+        z = _z;
+    }
+    const float &operator[](int i) const { return (&x)[i]; }
+    float &operator[](int i) { return (&x)[i]; }
+};
+
+inline D3DVECTOR operator-(const D3DVECTOR &v1, const D3DVECTOR &v2)
+{
+    return D3DVECTOR(v1.x - v2.x, v1.y - v2.y, v1.z - v2.z);
+}
+
+inline D3DVECTOR operator+(const D3DVECTOR &v1, const D3DVECTOR &v2)
+{
+    return D3DVECTOR(v1.x + v2.x, v1.y + v2.y, v1.z + v2.z);
+}
+
+inline D3DVECTOR &operator+=(D3DVECTOR &v1, const D3DVECTOR &v2)
+{
+    v1.x += v2.x;
+    v1.y += v2.y;
+    v1.z += v2.z;
+    return v1;
+}
+
+inline D3DVECTOR operator*(const D3DVECTOR &v, const float s)
+{
+    return D3DVECTOR(v.x * s, v.y * s, v.z * s);
+}
+
+// FUNCTION: SPEL 0x4181d0
+inline D3DVECTOR operator/(const D3DVECTOR &v, const float s)
+{
+    return D3DVECTOR(v.x / s, v.y / s, v.z / s);
+}
+
+// FUNCTION: SPEL 0x4075b0
+inline float SquareMagnitude(const D3DVECTOR &v)
+{
+    return v.x * v.x + v.y * v.y + v.z * v.z;
+}
+
+inline float DotProduct(const D3DVECTOR &v1, const D3DVECTOR &v2)
+{
+    return v1.x * v2.x + v1.y * v2.y + v1.z * v2.z;
+}
+
+inline D3DVECTOR CrossProduct(const D3DVECTOR &v1, const D3DVECTOR &v2)
+{
+    D3DVECTOR result;
+    result[0] = v1[1] * v2[2] - v1[2] * v2[1];
+    result[1] = v1[2] * v2[0] - v1[0] * v2[2];
+    result[2] = v1[0] * v2[1] - v1[1] * v2[0];
+    return result;
+}
+
+inline float Magnitude(const D3DVECTOR &v)
+{
+    return (float)sqrt(SquareMagnitude(v));
+}
+
+struct Matrix {
+    Matrix() {}
+    float m[4][4];
+};
+
 // The engine's runtime road chunk, 388 bytes (discoveries, the trigger dispatcher).
 struct Chunk {
-    char pad00[0x20];
-    int f20;                 // +0x20
-    float pos[3];            // +0x24
-    char pad30[0xb0];
-    int fe0;                 // +0xe0
+    int first_b;             // +0x00 its triangles in the road engine's four groups, from first to end
+    int end_b;               // +0x04
+    int first_c;             // +0x08
+    int end_c;               // +0x0c
+    int first_a;             // +0x10
+    int end_a;               // +0x14
+    int first_d;             // +0x18
+    int end_d;               // +0x1c
+    int loaded;              // +0x20
+    D3DVECTOR pos;           // +0x24
+    D3DVECTOR right;         // +0x30 the road's axes here
+    D3DVECTOR up;            // +0x3c
+    D3DVECTOR forward;       // +0x48
+    int slope;               // +0x54 the angles of the last one, 0..4096
+    int heading;             // +0x58
+    Matrix axes;             // +0x5c the three axes as a matrix
+    Matrix matrix;           // +0x9c turns what stands on a level road onto this one
+    float plane;             // +0xdc up * a point = this
+    int fe0;                 // +0xe0 the numbers at +0xf4
     int n_waypoints[2];      // +0xe4 waypoints on each carriageway
     int trigger[2];          // +0xec the .pmp trigger slots
-    char padf4[0x30];
+    int numbers[12];         // +0xf4 not known what of
     int waypoints[2][12];    // +0x124 their numbers
 
+    // FUNCTION: SPEL 0x442ad0
     Chunk();
+    // FUNCTION: SPEL 0x442af0
     ~Chunk();
+    // FUNCTION: SPEL 0x442b00
+    void load(FILE *file);
+    // FUNCTION: SPEL 0x442cb0
+    void set_axes(const D3DVECTOR &next);
+    // FUNCTION: SPEL 0x442f00
+    float height(float x, float z);
+    // FUNCTION: SPEL 0x442f20
+    void set_matrix(const D3DVECTOR &next);
+    // FUNCTION: SPEL 0x442fe0
+    void set_angles();
+    // FUNCTION: SPEL 0x4431b0
+    void load_planes(FILE *file);
+    // FUNCTION: SPEL 0x4433d0
+    void add_planes(int *road, int n_road, int *land, int n_land, int *rail, int n_rail, int *extra, int n_extra);
+    // FUNCTION: SPEL 0x4437c0
+    void fn_4437c0(int a);
 };
 
-// g_chunks, a T_ARRAY<c_chunk> by the strings of its constructor (0x4427d0).
-struct ChunkArray {
-    Chunk *data;
-    int count;               // +0x04
-    int last;                // +0x08
-    int state;               // +0x0c
-    char *used;              // +0x10 one flag per chunk
-
-    // FUNCTION: SPEL 0x4437d0
-    void init(int n);
-};
+// g_chunks, by the strings of its constructor (0x4427d0).
+typedef T_ARRAY<Chunk> ChunkArray;
 
 // GLOBAL: SPEL 0x4e65e0
 extern ChunkArray chunks;
@@ -292,47 +397,9 @@ int is_ai_object(int object);
 // FUNCTION: SPEL 0x403380
 void ai_fsm_step(int idx);
 
-// Direct3D's vector with the DirectX 5 SDK's D3D_OVERLOADS helpers (D3DTYPES.H, D3DVEC.INL),
-// written out here because VC 5.0 ships the DirectX 3 headers, which have no overloads. Only
-// the members the matched code uses. LIKELY the game's: Magnitude(a - b), with operator-
-// building its result through the three-float constructor, gives find_obstacle's (0x404600)
-// code where plain float arithmetic does not.
-struct D3DVECTOR {
-    float x, y, z;
-    D3DVECTOR() {}
-    // FUNCTION: SPEL 0x407590
-    D3DVECTOR(float _x, float _y, float _z)
-    {
-        x = _x;
-        y = _y;
-        z = _z;
-    }
-};
-
-inline D3DVECTOR operator-(const D3DVECTOR &v1, const D3DVECTOR &v2)
-{
-    return D3DVECTOR(v1.x - v2.x, v1.y - v2.y, v1.z - v2.z);
-}
-
-inline D3DVECTOR operator/(const D3DVECTOR &v, const float s)
-{
-    return D3DVECTOR(v.x / s, v.y / s, v.z / s);
-}
-
-// FUNCTION: SPEL 0x4075b0
-inline float SquareMagnitude(const D3DVECTOR &v)
-{
-    return v.x * v.x + v.y * v.y + v.z * v.z;
-}
-
-inline float Magnitude(const D3DVECTOR &v)
-{
-    return (float)sqrt(SquareMagnitude(v));
-}
-
 // A runtime waypoint, 80 bytes (discoveries "the runtime waypoint"): its .dmp links.
 struct Waypoint {
-    char pad00[4];
+    int chunk;               // +0x00
     int trigger;             // +0x04 a trigger, like the chunk's (0x40803f)
     D3DVECTOR pos;           // +0x08
     int next;                // +0x14 L0: the same lane, next chunk
@@ -349,12 +416,16 @@ struct Waypoint {
     void add_obstacle(int object);
     // FUNCTION: SPEL 0x4442d0
     void remove_obstacle(int object);
+    // FUNCTION: SPEL 0x444210
+    Waypoint();
+    // FUNCTION: SPEL 0x444250
+    ~Waypoint();
+    // FUNCTION: SPEL 0x4443a0
+    void set(int chunk_, int trigger_, D3DVECTOR p, int next_, int prev_, int lane_down_, int lane_up_);
 };
 
-struct WaypointArray {
-    Waypoint *data;
-    int count;               // +0x04
-};
+// g_driver_map of c_waypoint, by the strings of its constructor.
+typedef T_ARRAY<Waypoint> WaypointArray;
 
 // GLOBAL: SPEL 0x4e6628
 extern WaypointArray waypoints;
@@ -407,25 +478,41 @@ struct Vehicle {
     int on;                  // +0x34 "Car is off" (0x4077cc)
     int f38;                 // +0x38 set again 0.5 s after AIInstance f2c (cop_pursuit)
     int f3c;                 // +0x3c 1 sets AIInstance f2c (cop_pursuit)
-    char pad40[0x2c];
+    int always;              // +0x40 moves also when it is out of sight
+    void (*tick)(int object);      // +0x44 called every frame
+    void (*collision)(int object); // +0x48 called when it hits something
+    int sub_objects[4];      // +0x4c the 3D objects that move with it
+    int sub_object_count;    // +0x5c
+    float inverse_mass;      // +0x60
+    float inverse_inertia;   // +0x64
+    float restitution;       // +0x68 0..1
     float lateral;           // +0x6c sideways velocity (the cop rules: |v_fwd| + |v_lat|)
     float f70;               // +0x70 vertical velocity
     float speed;             // +0x74 forward velocity
     float pitch_w;           // +0x78 the body's pitch rate (0x40ece0)
     float yaw_rate;          // +0x7c
     float roll_w;            // +0x80 the body's roll rate (0x40ebd0)
-    char pad84[0x1c];
+    D3DVECTOR force;         // +0x84
+    float torque;            // +0x90
+    char pad94[4];
+    int damage;              // +0x98 the mesh that is damaged
+    int damage_mesh;         // +0x9c its own copy of it
 
-    // Puts an upgrade on the car.
+    // Puts an upgrade on the car: the changes of a level and region of its mesh's damages.
     // FUNCTION: SPEL 0x43fc40
     void set_part(int slot, int part);
+    void init(int object, D3DVECTOR pos, D3DVECTOR angles, int anim, int frame, void (*on_tick)(int),
+              void (*on_collision)(int), int f10_, int sample_);
+    void draw();
+    // FUNCTION: SPEL 0x43fbe0
+    void set_sub_object(int i, int object);
+    void init_physics(D3DVECTOR velocity, float yaw_rate_, float mass, float e, float width, float length);
+    void integrate(float dt, float t, int hit, int moved, const D3DVECTOR *v);
 };
 
 // dplib's T_ARRAY (c:\visual~1\dplib\array.hpp): the element pointer comes first.
 // The rest of the layout is not known yet.
-struct VehicleArray {
-    Vehicle *data;
-};
+typedef T_ARRAY<Vehicle> VehicleArray;
 
 // GLOBAL: SPEL 0x4e48e0
 extern VehicleArray vehicles;
@@ -444,8 +531,9 @@ D3DVECTOR matrix_row2(const float *m);
 #pragma pack(push, 1)
 #pragma pack(push, 1)
 struct C3dObject {
-    char pad00[8];
-    int f08;                 // +0x08
+    int type;                // +0x00 1 a mesh, 2 a frame of an animation
+    int anim;                // +0x04
+    int f08;                 // +0x08 the frame
     int effect;              // +0x0c a letter's index into letters (gfx_3dft.cpp)
     float matrix[16];        // +0x10 its orientation; row 2 (+0x30) is the forward vector
     D3DVECTOR pos;           // +0x50
@@ -454,16 +542,23 @@ struct C3dObject {
     float pitch;             // +0x74 the body's pitch (0x40ece0)
     float yaw;               // +0x78 0..4096 = one turn
     float roll;              // +0x7c the body's roll (0x40ebd0)
-    char pad80[0x11];
+    int pad80;
+    char visible;            // +0x84
+    char pad85[8];
+    int mesh;                // +0x8d
     int (*tick)(int object); // +0x91 called every frame
     int f95;                 // +0x95 2 for the lights of objects
+
+    // FUNCTION: SPEL 0x459360
+    void update_lod();
+    // FUNCTION: SPEL 0x459460
+    void draw();
+    void set_kind(int n) { f95 = n; }
 };
 #pragma pack(pop)
 #pragma pack(pop)
 
-struct C3dObjectArray {
-    C3dObject *data;
-};
+typedef T_ARRAY<C3dObject> C3dObjectArray;
 
 // GLOBAL: SPEL 0x4ea9e0
 extern C3dObjectArray d3d_objects;
@@ -474,7 +569,6 @@ struct Timer {
     float frequency;         // +0x04 ticks per second, 1000 without the high resolution timer
     float time;              // +0x08 seconds
     float frame_time;        // +0x0c the smoothed time of the last frame
-    int slot;                // +0x10 the next one of g_elapsed_buffer
 
     Timer();
     ~Timer();
@@ -718,9 +812,9 @@ extern MapperSlot mapper_slots[8];
 
 // The position parts of an object's d3d object; each call reads vehicles[object].d3d
 // again, as the game's code does. The names are ours.
-inline float pos_x(int object) { return d3d_objects.data[vehicles.data[object].d3d].pos.x; }
-inline float pos_y(int object) { return d3d_objects.data[vehicles.data[object].d3d].pos.y; }
-inline float pos_z(int object) { return d3d_objects.data[vehicles.data[object].d3d].pos.z; }
+inline float pos_x(int object) { return d3d_objects[vehicles[object].d3d].pos.x; }
+inline float pos_y(int object) { return d3d_objects[vehicles[object].d3d].pos.y; }
+inline float pos_z(int object) { return d3d_objects[vehicles[object].d3d].pos.z; }
 // The road-driving states' parts, defined in unplaced.cpp.
 // FUNCTION: SPEL 0x401230
 void CalculateStearing(int idx, const float *point);

@@ -32,10 +32,7 @@ extern int posted_limit;
 extern int has_turbo;
 // GLOBAL: SPEL 0x4d9e6c
 extern int f_4d9e6c;
-struct ChunkList {
-    int *data;
-    int count;
-};
+typedef T_ARRAY<int> ChunkList;
 // GLOBAL: SPEL 0x4e5d2c
 extern ChunkList chunk_list;
 
@@ -72,74 +69,74 @@ struct StaticObject {
     int f10;
     int sample;              // +0x14
 };
-inline Vehicle &vehicle(int i) { return vehicles.data[i]; }
+inline Vehicle &vehicle(int i) { return vehicles[i]; }
 
 // FUNCTION: SPEL 0x428d30
 int hit_cop(int object)
 {
-    switch (vehicles.data[object].f10) {
+    switch (vehicles[object].f10) {
     case 0:
         if (hit_object(object, 10.0f)) {
             fn_428de0(object);
-            vehicles.data[object].sample = 0x12;
+            vehicles[object].sample = 0x12;
             cops_hit++;
             radio_message = 0x33;
         }
         break;
     case 1:
         if (near_object(object, 0x400, 4.0f))
-            vehicles.data[object].sample = 0x13;
+            vehicles[object].sample = 0x13;
         break;
     }
     if (sndfx_play_object_sample(object, 0))
-        vehicles.data[object].sample = 0;
+        vehicles[object].sample = 0;
     return 1;
 }
 
 // FUNCTION: SPEL 0x4293a0
 int slow_object(int object)
 {
-    D3DVECTOR *v = (D3DVECTOR *)&vehicles.data[object].lateral;
+    D3DVECTOR *v = (D3DVECTOR *)&vehicles[object].lateral;
     v->x *= 0.9f;
     v->y *= 0.9f;
     v->z *= 0.9f;
-    vehicles.data[object].yaw_rate *= 0.9f;
+    vehicles[object].yaw_rate *= 0.9f;
     return 1;
 }
 
 // FUNCTION: SPEL 0x4293f0
 int hit_sign(int object)
 {
-    switch (vehicles.data[object].f10) {
+    switch (vehicles[object].f10) {
     case 0:
         if (hit_object(object, 4.0f))
-            vehicles.data[object].sample = 0x10;
+            vehicles[object].sample = 0x10;
         break;
     case 1:
         if (near_object(object, 0x4fb, 4.0f))
-            vehicles.data[object].sample = 0x11;
+            vehicles[object].sample = 0x11;
         break;
     }
     if (sndfx_play_object_sample(object, 0))
-        vehicles.data[object].sample = 0;
+        vehicles[object].sample = 0;
     return 1;
 }
 
 // FUNCTION: SPEL 0x4297d0
 int hit_barrier(int object)
 {
-    switch (vehicles.data[object].f10) {
+    switch (vehicles[object].f10) {
     case 0:
         if (hit_object(object, 8.0f))
-            vehicles.data[object].sample = 0x12;
+            vehicles[object].sample = 0x12;
         break;
     case 1:
         if (near_object(object, 0x400, 2.0f))
-            vehicles.data[object].sample = 0x13;
+            vehicles[object].sample = 0x13;
         break;
     }
     if (sndfx_play_object_sample(object, 0))
-        vehicles.data[object].sample = 0;
+        vehicles[object].sample = 0;
     return 1;
 }
 
@@ -148,10 +145,10 @@ int blink_object(int object)
 {
     switch (blink) {
     case 0:
-        d3d_objects.data[vehicles.data[object].d3d].f08 = 0;
+        d3d_objects[vehicles[object].d3d].f08 = 0;
         break;
     case 1:
-        d3d_objects.data[vehicles.data[object].d3d].f08 = 0;
+        d3d_objects[vehicles[object].d3d].f08 = 0;
         break;
     }
     if (timer_done(5)) {
@@ -170,9 +167,9 @@ int blink_object(int object)
 int find_finish_chunk()
 {
     for (int i = 0; i < chunk_list.count; i++) {
-        if (chunks.data[chunk_list.data[i]].trigger[0] == 14)
+        if (chunks[chunk_list[i]].trigger[0] == 14)
             return wrap_chunk(i);
-        if (chunks.data[chunk_list.data[i]].trigger[1] == 14)
+        if (chunks[chunk_list[i]].trigger[1] == 14)
             return wrap_chunk(i);
     }
     fatal_error("(trigger_find_start_position) unable to find finish trigger in map");
@@ -196,7 +193,7 @@ void trigger_16(int object)
 // FUNCTION: SPEL 0x42a2e0
 void trigger_speed_camera(int object)
 {
-    Vehicle *v = &vehicles.data[object];
+    Vehicle *v = &vehicles[object];
     int before = v->prev_chunk;
     int now = v->chunk;
     if (player_speed > posted_limit && before < now) {
@@ -209,9 +206,9 @@ void trigger_speed_camera(int object)
 int find_start_chunk()
 {
     for (int i = 0; i < chunk_list.count; i++) {
-        if (chunks.data[chunk_list.data[i]].trigger[0] == 13)
+        if (chunks[chunk_list[i]].trigger[0] == 13)
             return wrap_chunk(i - 1);
-        if (chunks.data[chunk_list.data[i]].trigger[1] == 13)
+        if (chunks[chunk_list[i]].trigger[1] == 13)
             return wrap_chunk(i - 1);
     }
     return 0;
@@ -220,7 +217,7 @@ int find_start_chunk()
 // FUNCTION: SPEL 0x42a4d0
 void trigger_pit(int object)
 {
-    if (waypoints.data[vehicles.data[object].waypoint].trigger == 2) {
+    if (waypoints[vehicles[object].waypoint].trigger == 2) {
         if (has_turbo)
             set_turbo_tank(100);
         set_damage(0);

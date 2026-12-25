@@ -237,6 +237,7 @@ public:
     }
     T &operator[](int i)
     {
+#ifndef ARRAY_NO_CHECKS
         if (!state)
 #line 429
             fatal_error(" %s(%d) : T_ARRAY::[] %s[%d] of type %s not initialized\n", ARRAY_FILE, __LINE__, name, count, type);
@@ -246,11 +247,13 @@ public:
         if (!used[i])
 #line 437
             fatal_error(" %s(%d) : array element not registered %s[%d]\n", ARRAY_FILE, __LINE__, name, i);
+#endif
         return data[i];
     }
     // The second [] of the game; LIKELY the const one.
     const T &operator[](int i) const
     {
+#ifndef ARRAY_NO_CHECKS
         if (!state)
 #line 448
             fatal_error(" %s(%d) : T_ARRAY::[] %s[%d] of type %s not initialized\n", ARRAY_FILE, __LINE__, name, count, type);
@@ -260,6 +263,7 @@ public:
         if (!used[i])
 #line 456
             fatal_error(" %s(%d) : array element not registered %s[%d]\n", ARRAY_FILE, __LINE__, name, i);
+#endif
         int n = i;           // LIKELY: with it the input library takes in as much as the game
         return data[n];
     }

@@ -14,12 +14,14 @@ public:
 };
 template <class T> struct ArrayView {
     T *data;
+    T &operator[](int i) { return data[i]; }
 };
 // GLOBAL: SPEL 0x4e6718
 extern ArrayView<c_damage *> g_damages;
 
 class c_obj_main {
 public:
+    c_obj_main();
     ~c_obj_main();
     void release();
     void clear_forces();
@@ -27,15 +29,58 @@ public:
     void set_sub_object(int i, int object);
     int damage_f04();
 
-    char pad00[0x4c];
+    // As Vehicle in spel.h.
+    int f00, f04, f08, f0c, f10, f14, f18, f1c, f20, f24, f28, f2c, f30, f34, f38, f3c, f40, f44, f48;
     int sub_objects[4];      // +0x4c
     int sub_object_count;    // +0x5c
-    char pad60[0x24];
+    float f60, f64, f68;     // +0x60
+    int f6c, f70, f74, f78, f7c, f80;
     int f84, f88, f8c, f90;  // +0x84
-    char pad94[4];
+    int f94;
     int damage;              // +0x98 index into g_damages
-    char pad9c[4];
+    int damage_mesh;         // +0x9c
 };
+
+// FUNCTION: SPEL 0x43f990
+c_obj_main::c_obj_main()
+{
+    f00 = 0;
+    f04 = 0;
+    f08 = -1;
+    f0c = -1;
+    f10 = 0;
+    f14 = 0;
+    f44 = 0;
+    f48 = 0;
+    f28 = 0;
+    f2c = 1;
+    f30 = 0;
+    f38 = 0;
+    f40 = 0;
+    f34 = 1;
+    f24 = -1;
+    f60 = 0;
+    f64 = 0;
+    f68 = 1.0f;
+    f6c = 0;
+    f70 = 0;
+    f74 = 0;
+    f78 = 0;
+    f7c = 0;
+    f80 = 0;
+    f84 = 0;
+    f88 = 0;
+    f8c = 0;
+    f90 = 0;
+    sub_object_count = 0;
+    sub_objects[0] = 0;
+    sub_objects[1] = 0;
+    sub_objects[2] = 0;
+    sub_objects[3] = 0;
+    f94 = -1;
+    damage = -1;
+    damage_mesh = -1;
+}
 
 // FUNCTION: SPEL 0x43fb90
 void c_obj_main::clear_forces()
@@ -65,7 +110,7 @@ void c_obj_main::set_sub_object(int i, int object)
 // FUNCTION: SPEL 0x43fc20
 int c_obj_main::damage_f04()
 {
-    return g_damages.data[damage]->f04;
+    return g_damages[damage]->f04;
 }
 
 // FUNCTION: SPEL 0x43fa30
@@ -113,7 +158,7 @@ void c_obj_body::reset_damage()
 {
     if (damage_mesh != -1 && damage != -1) {
         trace("Resetting damage...\n");
-        d3d_meshes.data[damage_mesh].restore(damage);
+        d3d_meshes[damage_mesh].restore(damage);
     } else
         trace("%s(%d): Damage mesh not initialised!\n", "obj_main.cpp", 337);
 }

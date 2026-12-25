@@ -50,7 +50,7 @@ void cops_chase_player()
 {
     for (int i = 0; i < 250; i++) {
         if (car_list[i].used && car_list[i].kind == 4)
-            cop_states.data[ai_instances.data[vehicles.data[car_list[i].object].ai].cop].suspect = player_object;
+            cop_states[ai_instances[vehicles[car_list[i].object].ai].cop].suspect = player_object;
     }
     f_4a5d34 = 1;
     memset(siren_list, -1, sizeof(siren_list));
@@ -59,7 +59,7 @@ void cops_chase_player()
 // FUNCTION: SPEL 0x4110e0
 void set_shadow(int object)
 {
-    vehicles.data[object].shadow = shadow_object;
+    vehicles[object].shadow = shadow_object;
 }
 
 // FUNCTION: SPEL 0x411100

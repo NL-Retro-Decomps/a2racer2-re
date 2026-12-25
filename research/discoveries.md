@@ -8592,3 +8592,21 @@ All names here are ours unless a string of the game gives them.
 - CONFIRMED (bytes): the four add_joystick functions are equal once their "not initialised" check is an inline
   method. An inline call that adds no code of its own still changes how many operator[] are taken in after it:
   worth trying whenever a function has one inlined copy too many or too few.
+
+## The road engine, chunks and the car's physics, and operator[] (session 28)
+
+- CONFIRMED (bytes): the game's code reads its T_ARRAYs through the inline operator[], built without the
+  index checks. An access is the same code as one of `.data[i]`, but each inline call counts for the
+  compiler, so after enough of them it stops taking in larger inline functions. 0x444cf0 is equal only
+  that way. The 3D library and the input library have the checks. Our switch for it is ARRAY_NO_CHECKS;
+  how the original build turned them off is unknown.
+- CONFIRMED (bytes): 0x402b40 and 0x4420f0 are equal with `.data[i]` and not with operator[].
+- CONFIRMED (code): the road engine draws four groups of triangles, each with its own texture; its vertices
+  are scaled into a part of a shared texture unless the textures are whole ones (0x444940..0x444aa0).
+- CONFIRMED (bytes, 0x445a10): the side of a chunk is computed from a difference vector made in place; an
+  inline function gives other places on the stack, so LIKELY a macro.
+- CONFIRMED (code, 0x445fb0, 0x4465a0): a light colours the road's triangles by the angle to each triangle's
+  normal and by the distance.
+- Not yet equal. Two instructions: 0x4451d0 (when `chunk` is loaded). The order of an fld and an fadd:
+  0x444940, 0x4449c0, 0x444a30, 0x444aa0. What is taken in: 0x445550, 0x442cb0. Others: 0x442fe0, 0x43fc40,
+  0x440270, 0x4403b0, 0x4404a0, 0x440ea0, 0x441490.

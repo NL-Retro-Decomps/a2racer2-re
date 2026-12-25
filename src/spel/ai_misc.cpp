@@ -17,28 +17,28 @@ void check_racer_trigger(int object, int chunk)
     trace("\ncheck_racer_trigger(%d, %d).\n", object, chunk);
     int c;
     if (chunk == -1)
-        c = vehicles.data[object].chunk;
+        c = vehicles[object].chunk;
     else
         c = chunk;
-    int ai = vehicles.data[object].ai;
+    int ai = vehicles[object].ai;
     for (int i = 0; i < 2; i++)
-        check_trigger(chunks.data[c].trigger[i], ai, object);
-    check_trigger(((int *)&waypoints.data[vehicles.data[object].waypoint])[1], ai, object);
+        check_trigger(chunks[c].trigger[i], ai, object);
+    check_trigger(((int *)&waypoints[vehicles[object].waypoint])[1], ai, object);
 }
 
 // FUNCTION: SPEL 0x409540
 void track_racer_progress(int ai)
 {
     AIRecord &r = ai_records[ai];
-    if (vehicles.data[ai_records[ai].object].chunk != ai_records[ai].chunk) {
+    if (vehicles[ai_records[ai].object].chunk != ai_records[ai].chunk) {
         ai_records[ai].prev_chunk = ai_records[ai].chunk;
-        ai_records[ai].chunk = vehicles.data[ai_records[ai].object].chunk;
+        ai_records[ai].chunk = vehicles[ai_records[ai].object].chunk;
         ai_records[ai].chunk_time = 0;
         if (ai < 3) {
             if (chunk_after(ai_records[ai].chunk, ai_records[ai].prev_chunk) == 1)
-                ai_instances.data[vehicles.data[racer_slots[ai].object].ai].progress += chunk_distance(ai_records[ai].prev_chunk, ai_records[ai].chunk);
+                ai_instances[vehicles[racer_slots[ai].object].ai].progress += chunk_distance(ai_records[ai].prev_chunk, ai_records[ai].chunk);
             else
-                ai_instances.data[vehicles.data[racer_slots[ai].object].ai].progress -= chunk_distance(ai_records[ai].prev_chunk, ai_records[ai].chunk);
+                ai_instances[vehicles[racer_slots[ai].object].ai].progress -= chunk_distance(ai_records[ai].prev_chunk, ai_records[ai].chunk);
         }
     } else
         ai_records[ai].chunk_time += game_timer.get_dt();
@@ -49,7 +49,7 @@ int racers_ahead()
 {
     int n = 0;
     for (int i = 0; i < 3; i++) {
-        int progress = ai_instances.data[vehicles.data[racer_slots[i].object].ai].progress;
+        int progress = ai_instances[vehicles[racer_slots[i].object].ai].progress;
         if (player_progress < progress)
             n++;
         else if (player_progress == progress) {

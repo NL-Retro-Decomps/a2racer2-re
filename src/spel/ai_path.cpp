@@ -55,7 +55,7 @@ int ScanPath(int rec, int mapper, int depth, int waypoint, float *near_pt, float
         path[i].tried[2] = 0;
         path[i].waypoint = -1;
     }
-    int road_chunk = chunk_map[vehicles.data[ai_records[rec].object].chunk];
+    int road_chunk = chunk_map[vehicles[ai_records[rec].object].chunk];
     int first, second, third;
     int chunk;
     int side0, side1;
@@ -63,12 +63,12 @@ int ScanPath(int rec, int mapper, int depth, int waypoint, float *near_pt, float
     while (n < depth) {
         path[n].waypoint = waypoint;
         if (rec < 15)
-            chunk = vehicles.data[ai_records[rec].object].chunk;
+            chunk = vehicles[ai_records[rec].object].chunk;
         switch (ai_records[rec].state) {
         case 4: {
-            int theirs = chunk_waypoint_index(vehicles.data[ai_records[rec].target].chunk,
-                                              vehicles.data[ai_records[rec].target].waypoint);
-            int ours = chunk_waypoint_index(chunk, vehicles.data[ai_records[rec].object].waypoint);
+            int theirs = chunk_waypoint_index(vehicles[ai_records[rec].target].chunk,
+                                              vehicles[ai_records[rec].target].waypoint);
+            int ours = chunk_waypoint_index(chunk, vehicles[ai_records[rec].object].waypoint);
             if (theirs > ours) {
                 first = 0;
                 second = 1;
@@ -200,7 +200,7 @@ int slower_car_ahead(int waypoint, int object)
         pt[2] = pos_z(obj);
         int b = bearing(object, pt);
         if (b < 0x400 || b > 0xc00) {
-            if (vehicles.data[object].speed > vehicles.data[obstacle_list[i]].speed)
+            if (vehicles[object].speed > vehicles[obstacle_list[i]].speed)
                 return 1;
         }
     }
@@ -302,10 +302,10 @@ void ai_state_cop_ahead(int rec_idx)
         fatal_error("Could not initialize the world mapper: Error value %d", mapper);
     float near_pt[3], far_pt[3];
     int old_waypoint = ai_records[rec_idx].waypoint;
-    int result = ScanPath(rec_idx, mapper, 5, vehicles.data[ai_records[rec_idx].object].waypoint, near_pt, far_pt);
+    int result = ScanPath(rec_idx, mapper, 5, vehicles[ai_records[rec_idx].object].waypoint, near_pt, far_pt);
     ai_records[rec_idx].waypoint = result;
     if (result > -1) {
-        if (vehicles.data[ai_records[rec_idx].target].speed < vehicles.data[ai_records[rec_idx].object].speed) {
+        if (vehicles[ai_records[rec_idx].target].speed < vehicles[ai_records[rec_idx].object].speed) {
             ai_records[rec_idx].control.brake = 50.0f;
             ai_records[rec_idx].control.throttle = 0;
         } else {
@@ -338,13 +338,13 @@ int waypoint_lane(int object, int waypoint)
     int side = 0;
     if (waypoint < 0)
         return 1;
-    int link = waypoints.data[waypoint].next;
+    int link = waypoints[waypoint].next;
     if (link < 0)
-        link = waypoints.data[waypoint].lane_down;
+        link = waypoints[waypoint].lane_down;
     if (link < 0)
-        link = waypoints.data[waypoint].lane_up;
+        link = waypoints[waypoint].lane_up;
     if (link < 0) {
-        link = waypoints.data[waypoint].prev;
+        link = waypoints[waypoint].prev;
         if (link < 0)
             return 1;
         side = 1;
@@ -371,7 +371,7 @@ void ai_state_unstick(int rec_idx)
 {
     if (ai_records[rec_idx].chunk_time >= 2.0f) {
         ai_records[rec_idx].control.steer = 0;
-        vehicles.data[ai_records[rec_idx].object].speed = -15.0f;
+        vehicles[ai_records[rec_idx].object].speed = -15.0f;
         ai_records[rec_idx].chunk_time = 0;
         ai_records[rec_idx].reverse_timer = 0;
         fn_40ee80(ai_records[rec_idx].object);
@@ -417,7 +417,7 @@ void ai_state_pinned(int rec_idx)
     fn_40ee80(ai_records[rec_idx].object);
     fn_40ebd0(ai_records[rec_idx].object);
     fn_40ece0(ai_records[rec_idx].object);
-    vehicles.data[ai_records[rec_idx].object].speed = 16.666f;
+    vehicles[ai_records[rec_idx].object].speed = 16.666f;
     release_mapper(mapper);
 }
 
@@ -460,9 +460,9 @@ void ai_state_caught(int rec_idx)
 // FUNCTION: SPEL 0x40a480
 void ai_state_6(int rec_idx)
 {
-    vehicles.data[ai_records[rec_idx].object].speed = 0;
-    vehicles.data[ai_records[rec_idx].object].lateral = 0;
-    vehicles.data[ai_records[rec_idx].object].yaw_rate = 0;
+    vehicles[ai_records[rec_idx].object].speed = 0;
+    vehicles[ai_records[rec_idx].object].lateral = 0;
+    vehicles[ai_records[rec_idx].object].yaw_rate = 0;
     fn_40ee80(ai_records[rec_idx].object);
     fn_40ece0(ai_records[rec_idx].object);
     fn_40ebd0(ai_records[rec_idx].object);
@@ -476,22 +476,22 @@ void ai_state_6(int rec_idx)
 // FUNCTION: SPEL 0x40a4f0
 void ai_state_coast_down(int rec_idx)
 {
-    if (chunk_distance(vehicles.data[ai_records[rec_idx].object].chunk,
-                       vehicles.data[player_object].chunk) > 30) {
-        vehicles.data[ai_records[rec_idx].object].on = 0;
+    if (chunk_distance(vehicles[ai_records[rec_idx].object].chunk,
+                       vehicles[player_object].chunk) > 30) {
+        vehicles[ai_records[rec_idx].object].on = 0;
         ai_free_cop(rec_idx);
         return;
     }
     fn_40ee80(ai_records[rec_idx].object);
     fn_40ebd0(ai_records[rec_idx].object);
     fn_40ece0(ai_records[rec_idx].object);
-    float *v = &vehicles.data[ai_records[rec_idx].object].speed;
+    float *v = &vehicles[ai_records[rec_idx].object].speed;
     float d = *v * 3.0f;
     *v -= d * game_timer.get_dt();
-    v = &vehicles.data[ai_records[rec_idx].object].lateral;
+    v = &vehicles[ai_records[rec_idx].object].lateral;
     d = *v * 3.0f;
     *v -= d * game_timer.get_dt();
-    v = &vehicles.data[ai_records[rec_idx].object].yaw_rate;
+    v = &vehicles[ai_records[rec_idx].object].yaw_rate;
     d = *v;
     d *= 3.0f;
     *v -= d * game_timer.get_dt();
@@ -505,9 +505,9 @@ void ai_state_7(int rec_idx)
 {
     ai_records[rec_idx].control.throttle = 0;
     ai_records[rec_idx].control.brake = 0;
-    vehicles.data[ai_records[rec_idx].object].speed = 0;
-    vehicles.data[ai_records[rec_idx].object].lateral = 0;
-    vehicles.data[ai_records[rec_idx].object].yaw_rate = 0;
+    vehicles[ai_records[rec_idx].object].speed = 0;
+    vehicles[ai_records[rec_idx].object].lateral = 0;
+    vehicles[ai_records[rec_idx].object].yaw_rate = 0;
     fn_40ee80(ai_records[rec_idx].object);
     fn_40ece0(ai_records[rec_idx].object);
     fn_40ebd0(ai_records[rec_idx].object);
@@ -528,9 +528,9 @@ void ai_state_16(int rec_idx)
     int result = ScanPath(rec_idx, mapper, 5, wp, near_pt, far_pt);
     ai_records[rec_idx].waypoint = result;
     if (result > -1) {
-        if (chunk_after(vehicles.data[ai_records[rec_idx].object].chunk,
-                        vehicles.data[ai_records[rec_idx].target].chunk)) {
-            if (vehicles.data[ai_records[rec_idx].object].speed > vehicles.data[ai_records[rec_idx].target].speed) {
+        if (chunk_after(vehicles[ai_records[rec_idx].object].chunk,
+                        vehicles[ai_records[rec_idx].target].chunk)) {
+            if (vehicles[ai_records[rec_idx].object].speed > vehicles[ai_records[rec_idx].target].speed) {
                 ai_records[rec_idx].control.brake -= (-400.0f) * game_timer.get_dt();
                 if (ai_records[rec_idx].control.brake > 100.0f)
                     ai_records[rec_idx].control.brake = 100.0f;
@@ -545,12 +545,12 @@ void ai_state_16(int rec_idx)
     }
     fn_40ff90(rec_idx);
     fn_410280(rec_idx);
-    if (vehicles.data[ai_records[rec_idx].object].speed < 0) {
-        vehicles.data[ai_records[rec_idx].object].speed = 0;
+    if (vehicles[ai_records[rec_idx].object].speed < 0) {
+        vehicles[ai_records[rec_idx].object].speed = 0;
         fn_40fba0(ai_records[rec_idx].object);
         ai_records[rec_idx].control.brake = 0;
     }
-    if (vehicles.data[ai_records[rec_idx].target].speed <= 0)
+    if (vehicles[ai_records[rec_idx].target].speed <= 0)
         ai_records[rec_idx].chunk_time = 0;
     fn_40ee80(ai_records[rec_idx].object);
     fn_40ebd0(ai_records[rec_idx].object);
@@ -567,17 +567,17 @@ void ai_state_16(int rec_idx)
 // FUNCTION: SPEL 0x40a8a0
 void ai_state_17(int rec_idx)
 {
-    vehicles.data[ai_records[rec_idx].object].f38 = 0;
+    vehicles[ai_records[rec_idx].object].f38 = 0;
     float pt[3];
     pt[0] = pos_x(ai_records[rec_idx].target);
     pt[2] = pos_z(ai_records[rec_idx].target);
     int b = bearing(ai_records[rec_idx].object, pt);
     if (b > 0x400 && b < 0xc00) {
         ai_state_drive(rec_idx);
-        vehicles.data[ai_records[rec_idx].object].speed = 10.0f;
+        vehicles[ai_records[rec_idx].object].speed = 10.0f;
         ai_records[rec_idx].timer += game_timer.get_dt();
         if (ai_records[rec_idx].timer > 3.0f)
-            vehicles.data[ai_records[rec_idx].object].speed = 0;
+            vehicles[ai_records[rec_idx].object].speed = 0;
     }
     fn_40ee80(ai_records[rec_idx].object);
     fn_40ece0(ai_records[rec_idx].object);
@@ -635,9 +635,9 @@ void ai_state_14(int rec_idx)
     int result = ScanPath(rec_idx, mapper, 5, wp, near_pt, far_pt);
     ai_records[rec_idx].waypoint = result;
     if (result > -1) {
-        if (chunk_after(vehicles.data[ai_records[rec_idx].object].chunk,
-                        vehicles.data[ai_records[rec_idx].target].chunk)) {
-            if (vehicles.data[ai_records[rec_idx].object].speed > vehicles.data[ai_records[rec_idx].target].speed) {
+        if (chunk_after(vehicles[ai_records[rec_idx].object].chunk,
+                        vehicles[ai_records[rec_idx].target].chunk)) {
+            if (vehicles[ai_records[rec_idx].object].speed > vehicles[ai_records[rec_idx].target].speed) {
                 ai_records[rec_idx].control.brake -= (-400.0f) * game_timer.get_dt();
                 if (ai_records[rec_idx].control.brake > 100.0f)
                     ai_records[rec_idx].control.brake = 100.0f;
@@ -652,8 +652,8 @@ void ai_state_14(int rec_idx)
     }
     fn_40ff90(rec_idx);
     fn_410280(rec_idx);
-    if (vehicles.data[ai_records[rec_idx].object].speed < 0) {
-        vehicles.data[ai_records[rec_idx].object].speed = 0;
+    if (vehicles[ai_records[rec_idx].object].speed < 0) {
+        vehicles[ai_records[rec_idx].object].speed = 0;
         fn_40fba0(ai_records[rec_idx].object);
         ai_records[rec_idx].control.brake = 0;
     }

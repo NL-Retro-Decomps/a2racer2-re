@@ -21,9 +21,6 @@ struct Emitter {
 // -1..1
 inline float random_part() { return (rand() - 16383) * 6.10389e-05f; }
 
-struct Matrix {
-    float m[16];
-};
 struct PathObject {
     char pad00[0x10];
     int object;              // +0x10 index into the vehicles, -1 for none
@@ -33,9 +30,7 @@ struct Camera {
     D3DVECTOR pos;           // +0x08
     char pad14[0x14c];
 };
-struct CameraArray {
-    Camera *data;
-};
+typedef T_ARRAY<Camera> CameraArray;
 // GLOBAL: SPEL 0x4e66a0
 extern CameraArray cameras;
 // GLOBAL: SPEL 0x4a7078
@@ -194,9 +189,9 @@ void emitter_to_camera(Emitter *e)
 {
     int camera = camera_ids[active_camera];
     Matrix m = identity;
-    D3DVECTOR pos = cameras.data[camera].pos;
-    m.m[12] = pos.x;
-    m.m[13] = pos.y + 20.0f;
-    m.m[14] = pos.z;
+    D3DVECTOR pos = cameras[camera].pos;
+    m.m[3][0] = pos.x;
+    m.m[3][1] = pos.y + 20.0f;
+    m.m[3][2] = pos.z;
     set_emitter_matrix(e, &m);
 }

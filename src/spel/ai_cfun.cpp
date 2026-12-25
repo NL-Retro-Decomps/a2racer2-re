@@ -26,14 +26,14 @@ int ai_target_caught(int idx)
         else if (ai_records[i].state == 9)
             return 0;
     }
-    float speed = vehicles.data[target].speed;
-    float lateral = vehicles.data[target].lateral;
+    float speed = vehicles[target].speed;
+    float lateral = vehicles[target].lateral;
     float moving = fabs(speed) + fabs(lateral);
     if (moving < 7) {
-        float dx = d3d_objects.data[vehicles.data[ai_records[idx].object].d3d].pos.x
-                   - d3d_objects.data[vehicles.data[ai_records[idx].target].d3d].pos.x;
-        float dz = d3d_objects.data[vehicles.data[ai_records[idx].object].d3d].pos.z
-                   - d3d_objects.data[vehicles.data[ai_records[idx].target].d3d].pos.z;
+        float dx = d3d_objects[vehicles[ai_records[idx].object].d3d].pos.x
+                   - d3d_objects[vehicles[ai_records[idx].target].d3d].pos.x;
+        float dz = d3d_objects[vehicles[ai_records[idx].object].d3d].pos.z
+                   - d3d_objects[vehicles[ai_records[idx].target].d3d].pos.z;
         if (dx * dx + dz * dz < 5000)
             return 1;
     }
@@ -65,20 +65,20 @@ int ai_too_far(int idx)
 #line 418
         fatal_error("%s (%d) Invalid racer index (%d).", __FILE__, __LINE__, idx);
     if (idx < 3) {
-        float dx = d3d_objects.data[vehicles.data[ai_records[idx].object].d3d].pos.x
-                   - d3d_objects.data[vehicles.data[player_object].d3d].pos.x;
-        float dz = d3d_objects.data[vehicles.data[ai_records[idx].object].d3d].pos.z
-                   - d3d_objects.data[vehicles.data[player_object].d3d].pos.z;
+        float dx = d3d_objects[vehicles[ai_records[idx].object].d3d].pos.x
+                   - d3d_objects[vehicles[player_object].d3d].pos.x;
+        float dz = d3d_objects[vehicles[ai_records[idx].object].d3d].pos.z
+                   - d3d_objects[vehicles[player_object].d3d].pos.z;
         if (dx * dx + dz * dz > range[racer_slots[idx].position]) {
             if (racer_slots[idx].position < player_position)
                 return 2;
             return difficulty ? 3 : 1;
         }
     } else {
-        float dx = d3d_objects.data[vehicles.data[ai_records[idx].object].d3d].pos.x
-                   - d3d_objects.data[vehicles.data[ai_records[idx].target].d3d].pos.x;
-        float dz = d3d_objects.data[vehicles.data[ai_records[idx].object].d3d].pos.z
-                   - d3d_objects.data[vehicles.data[ai_records[idx].target].d3d].pos.z;
+        float dx = d3d_objects[vehicles[ai_records[idx].object].d3d].pos.x
+                   - d3d_objects[vehicles[ai_records[idx].target].d3d].pos.x;
+        float dz = d3d_objects[vehicles[ai_records[idx].object].d3d].pos.z
+                   - d3d_objects[vehicles[ai_records[idx].target].d3d].pos.z;
         if (dx * dx + dz * dz > 2.0e7f) {
             siren(ai_records[idx].object, 0);
             return 1;
@@ -91,10 +91,10 @@ int ai_too_far(int idx)
 // FUNCTION: SPEL 0x401cf0
 int ai_near_player(int idx)
 {
-    float dx = d3d_objects.data[vehicles.data[ai_records[idx].object].d3d].pos.x
-               - d3d_objects.data[vehicles.data[player_object].d3d].pos.x;
-    float dz = d3d_objects.data[vehicles.data[ai_records[idx].object].d3d].pos.z
-               - d3d_objects.data[vehicles.data[player_object].d3d].pos.z;
+    float dx = d3d_objects[vehicles[ai_records[idx].object].d3d].pos.x
+               - d3d_objects[vehicles[player_object].d3d].pos.x;
+    float dz = d3d_objects[vehicles[ai_records[idx].object].d3d].pos.z
+               - d3d_objects[vehicles[player_object].d3d].pos.z;
     if (dx * dx + dz * dz < 1.5e7f)
         return 1;
     return 0;
@@ -114,9 +114,9 @@ int ai_target_turned(int idx)
 int ai_target_back(int idx)
 {
     if (faces_road(ai_records[idx].target)
-        && abs(chunk_distance(vehicles.data[ai_records[idx].object].chunk,
-                              vehicles.data[ai_records[idx].target].chunk)) < 2
-        && vehicles.data[ai_records[idx].target].speed > 0)
+        && abs(chunk_distance(vehicles[ai_records[idx].object].chunk,
+                              vehicles[ai_records[idx].target].chunk)) < 2
+        && vehicles[ai_records[idx].target].speed > 0)
         return 1;
     return 0;
 }
@@ -137,8 +137,8 @@ int ai_chase_over(int idx)
         radio_give_up(ai_records[idx].target);
         return 1;
     }
-    if (chunk_distance(vehicles.data[ai_records[idx].object].chunk,
-                       vehicles.data[ai_records[idx].target].chunk) > 50) {
+    if (chunk_distance(vehicles[ai_records[idx].object].chunk,
+                       vehicles[ai_records[idx].target].chunk) > 50) {
         radio_give_up(ai_records[idx].target);
         return 1;
     }
@@ -150,10 +150,10 @@ int ai_chase_over(int idx)
 // FUNCTION: SPEL 0x401ef0
 int ai_stopped(int idx)
 {
-    if (vehicles.data[ai_records[idx].object].speed <= 5) {
-        vehicles.data[ai_records[idx].object].speed = 0;
-        vehicles.data[ai_records[idx].object].lateral = 0;
-        vehicles.data[ai_records[idx].object].yaw_rate = 0;
+    if (vehicles[ai_records[idx].object].speed <= 5) {
+        vehicles[ai_records[idx].object].speed = 0;
+        vehicles[ai_records[idx].object].lateral = 0;
+        vehicles[ai_records[idx].object].yaw_rate = 0;
         return 1;
     }
     return 0;
@@ -164,7 +164,7 @@ int ai_stopped(int idx)
 // FUNCTION: SPEL 0x401f60
 int ai_target_wrong_way(int idx)
 {
-    if (waypoint_lane(ai_records[idx].target, vehicles.data[ai_records[idx].target].waypoint) == -1
+    if (waypoint_lane(ai_records[idx].target, vehicles[ai_records[idx].target].waypoint) == -1
         && faces_road(ai_records[idx].target))
         return 1;
     return 0;
@@ -174,7 +174,7 @@ int ai_target_wrong_way(int idx)
 // FUNCTION: SPEL 0x401fb0
 int ai_target_reversing(int idx)
 {
-    if (vehicles.data[ai_records[idx].target].speed < 0)
+    if (vehicles[ai_records[idx].target].speed < 0)
         return 1;
     return 0;
 }
@@ -185,7 +185,7 @@ int ai_target_reversing(int idx)
 int ai_stuck_in_chase(int idx)
 {
     if (ai_records[idx].chunk_time > 2) {
-        if (vehicles.data[ai_records[idx].target].speed > 10)
+        if (vehicles[ai_records[idx].target].speed > 10)
             return 1;
         return 0;
     }
@@ -208,7 +208,7 @@ int ai_stuck(int idx)
 int ai_target_right_way(int idx)
 {
     int target = ai_records[idx].target;
-    int waypoint = vehicles.data[target].waypoint;
+    int waypoint = vehicles[target].waypoint;
     if (faces_road(target) && waypoint_lane(target, waypoint) == 1)
         return 1;
     return 0;

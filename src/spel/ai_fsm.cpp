@@ -25,7 +25,7 @@ FSMRule racer_rules[25];
 
 // The initialiser of racer_rules (FSMRule's constructor inlined in a loop).
 // SYNTHETIC: SPEL 0x4032b0
-// $E2
+// $E10
 
 // The compiler's vector constructor iterator, a COMDAT this object emits for the arrays
 // (it calls a constructor n times). Its code is inlined here; other files call this copy
@@ -40,7 +40,7 @@ FSMRule cop_rules[25];
 
 // The initialiser of cop_rules.
 // SYNTHETIC: SPEL 0x403300
-// $E5
+// $E13
 
 // FUNCTION: SPEL 0x403320
 void AIRecord::set_state(int s)
