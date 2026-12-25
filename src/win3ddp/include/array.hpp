@@ -260,7 +260,8 @@ public:
         if (!used[i])
 #line 456
             fatal_error(" %s(%d) : array element not registered %s[%d]\n", ARRAY_FILE, __LINE__, name, i);
-        return data[i];
+        int n = i;           // LIKELY: with it the input library takes in as much as the game
+        return data[n];
     }
 };
 #pragma pack(pop)

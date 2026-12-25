@@ -10,13 +10,10 @@
 // FUNCTION: SPEL 0x43a420
 const char *di_error(long result);
 
-struct Input4 { char data[4]; };
-template class T_ARRAY<Input4>;
-
-class DIDeviceInfo {
+class c_di_dev_info {
 public:
-    DIDeviceInfo();
-    ~DIDeviceInfo();
+    c_di_dev_info();
+    ~c_di_dev_info();
     int f00;                 // +0x00
     char pad04[0x38];
     int f3c, f40;            // +0x3c
@@ -28,7 +25,7 @@ public:
 };
 
 // FUNCTION: SPEL 0x43a5a0
-DIDeviceInfo::DIDeviceInfo()
+c_di_dev_info::c_di_dev_info()
 {
     f6c = f64 = f68 = -1;
     f00 = 0;
@@ -37,17 +34,15 @@ DIDeviceInfo::DIDeviceInfo()
 }
 
 // FUNCTION: SPEL 0x43a610
-DIDeviceInfo::~DIDeviceInfo()
+c_di_dev_info::~c_di_dev_info()
 {
 }
 
-template class T_ARRAY<DIDeviceInfo>;
+template class T_ARRAY<c_di_dev_info>;
 // SYNTHETIC: SPEL 0x43b8d0
-// ?exit@?$T_ARRAY@VDIDeviceInfo@@@@QAEXXZ
+// ?exit@?$T_ARRAY@Vc_di_dev_info@@@@QAEXXZ
 // SYNTHETIC: SPEL 0x43a2f0
-// ??A?$T_ARRAY@VDIDeviceInfo@@@@QBEABVDIDeviceInfo@@H@Z
-// SYNTHETIC: SPEL 0x43a390
-// ??A?$T_ARRAY@UInput4@@@@QAEAAUInput4@@H@Z
+// ??A?$T_ARRAY@Vc_di_dev_info@@@@QBEABVc_di_dev_info@@H@Z
 
 struct ObjectDevice;
 struct ObjectDeviceMethods {

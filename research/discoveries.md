@@ -8559,3 +8559,25 @@ All names here are ours unless a string of the game gives them.
 - CONFIRMED (code): 0x44ae10, 0x44aff0 and 0x448e30 turn points around the y axis with the sine table.
 - Not yet equal, by kind. Registers: 0x41c4c0, 0x41c880, 0x41cf90, 0x445cf0, 0x445d70, 0x445e10, 0x41c410.
   Order of float operations: 0x4407e0, 0x44ae10, 0x44aff0, 0x448e30, 0x450660. Order of blocks: 0x41b330.
+
+## The input library, the paths, the finish line (session 26)
+
+All names here are ours unless a string of the game gives them.
+
+- CONFIRMED (code): the DirectInput object at 0x4e4810 holds the T_ARRAY "m_devices(di_object)" at +0x04,
+  the indices of the keyboard, the mouse and four joysticks at +0x4e..+0x62 and at +0x66 the list of the
+  devices found ("m_device_list" of "c_di_dev_info", 112 bytes each), linked newest first by +0x64/+0x68.
+- CONFIRMED (code): the list is filled by EnumDevices three times: all devices, the attached ones, those with
+  force feedback; joystick 4 says "joystick 3" in its messages.
+- CONFIRMED (code): an effect is a DIEFFECT at +0x20, a DIENVELOPE at +0x54, 32 axes at +0x6c and 32
+  directions at +0xec; kinds 1 periodic, 2 constant, 6 without numbers of its own.
+- CONFIRMED (code): a path of etappeN.pth is 828 bytes at 0x4e0710 (chunk that starts it, chunk that ends it,
+  type, lap, milliseconds, number of points, 50 points of 16 bytes, started in this lap), and one on its way
+  is 40 bytes at 0x4e0580, 10 of them. The 8 types with their three functions are at 0x4966f0.
+- CONFIRMED (code, 0x433964): the error for too many path points misses its file and line.
+- CONFIRMED (code, 0x4259a0): the tyre sound (sample 39) plays from a skid of 4 up, at 15000 + 700 a step Hz,
+  at most 28000.
+- How much the compiler takes in differs with the locals of an inline function: T_ARRAY's second operator[]
+  has one more than its body shows (0x43acc0). The four add_joystick functions (0x437650, 0x437af0, 0x437f90,
+  0x438430) still take in one operator[] too many. Also not equal yet: 0x433710 and 0x434460 (registers),
+  0x432520 (order of the float loads).

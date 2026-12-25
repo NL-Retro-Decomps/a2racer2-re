@@ -1,7 +1,7 @@
 // di_dev.cpp: the input library's DirectInput devices: keyboard, mouse and joystick. The file is
 // named by its __FILE__.
 // COMPILED AS: di_dev.cpp
-#include "di_dev.h"
+#include "di_list.h"
 
 // The library calls its own small functions (0x43c190, 0x43bb70) where /Ob2 would take them in:
 // LIKELY it was built without it.
@@ -404,7 +404,7 @@ void DIJoystick::poll()
         if (device->Poll() == DIERR_INPUTLOST)
             acquire();
     }
-    long result = device->GetDeviceState(sizeof(joystate), joystate);
+    long result = device->GetDeviceState(0x50, axes);
     if (result == DIERR_INPUTLOST)
         acquire();
     else if (result)

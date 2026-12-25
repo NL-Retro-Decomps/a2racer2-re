@@ -9,6 +9,12 @@ void fatal_error(const char *fmt, ...);
 // GLOBAL: SPEL 0x48aa3c
 extern const char string_not_initialised[];
 
+// The input library was built with an older copy of the file.
+#ifndef STR_FILE
+#define STR_FILE "c:\\visual~1\\dplib\\str.h"
+#define STR_LINE 28
+#endif
+
 class String {
 public:
     String();
@@ -28,7 +34,7 @@ public:
 
     char *get()
     {
-#line 28 "c:\\visual~1\\dplib\\str.h"
+#line STR_LINE STR_FILE
         if (!state) fatal_error(string_not_initialised, __FILE__, __LINE__);
         return data;
     }

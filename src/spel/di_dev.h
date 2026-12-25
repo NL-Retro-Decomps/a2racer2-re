@@ -76,13 +76,28 @@ struct DIMOUSESTATE {
 #define DIPH_BYOFFSET 1
 #define DIERR_INPUTLOST ((long)0x8007001e)
 
-// The first members of the DirectX 5 DIEFFECT; the rest is not used here.
+struct DIENVELOPE {
+    unsigned long dwSize;              // +0x00 20
+    unsigned long dwAttackLevel;       // +0x04
+    unsigned long dwAttackTime;        // +0x08
+    unsigned long dwFadeLevel;         // +0x0c
+    unsigned long dwFadeTime;          // +0x10
+};
+
 struct DIEFFECT {
-    unsigned long dwSize;              // +0x00
-    unsigned long dwFlags;             // +0x04
+    unsigned long dwSize;              // +0x00 52
+    unsigned long dwFlags;             // +0x04 DIEFF_*: 0x12 cartesian, offsets
     unsigned long dwDuration;          // +0x08 microseconds
     unsigned long dwSamplePeriod;      // +0x0c
     unsigned long dwGain;              // +0x10
+    unsigned long dwTriggerButton;     // +0x14
+    unsigned long dwTriggerRepeatInterval; // +0x18
+    unsigned long cAxes;               // +0x1c
+    unsigned long *rgdwAxes;           // +0x20
+    long *rglDirection;                // +0x24
+    DIENVELOPE *lpEnvelope;            // +0x28
+    unsigned long cbTypeSpecificParams; // +0x2c
+    void *lpvTypeSpecificParams;       // +0x30
 };
 
 struct IDirectInputEffect {
@@ -135,6 +150,7 @@ struct IDirectInput {
     virtual unsigned long __stdcall AddRef() = 0;                               // +0x04
     virtual unsigned long __stdcall Release() = 0;                              // +0x08
     virtual long __stdcall CreateDevice(const GUID &id, IDirectInputDevice2 **out, void *outer) = 0; // +0x0c
+    virtual long __stdcall EnumDevices(unsigned long type, void *callback, void *ref, unsigned long flags) = 0; // +0x10
 };
 
 // The device's objects, 82 bytes at +0x6c; not known yet.
@@ -215,6 +231,7 @@ public:
     int y;                       // +0xc2
     int z;                       // +0xc6
     int buttons[32];             // +0xca
+    int f14a;                    // +0x14a by the size that new gets (0x436d50)
 };
 
 // The mouse that signals an event when it moves. Its constructors call DIDevice's, not DIMouse's.
@@ -239,6 +256,7 @@ public:
     void set_device(IDirectInputDevice2 *device);
     // FUNCTION: SPEL 0x43de30
     void find();
+    char pad00[0x52];            // by the size that new gets (0x437650)
 };
 
 class DIJoystick : public DIDevice {
@@ -252,36 +270,35 @@ public:
     void set_deadzone(int value);
     void poll();
 
-    char joystate[0x50];         // +0xbe DIJOYSTATE
+    // DIJOYSTATE, 0x50 bytes
+    int axes[6];                 // +0xbe lX, lY, lZ, lRx, lRy, lRz
+    int sliders[2];              // +0xd6
+    unsigned long hats[4];       // +0xde
+    unsigned char buttons[32];   // +0xee
 };
 
 // A joystick with force feedback. The name is ours.
 class DIForceJoystick : public DIJoystick {
 public:
+    // SYNTHETIC: SPEL 0x43c4a0
+    // ??0DIForceJoystick@@QAE@UGUID@@@Z
+    DIForceJoystick(GUID id);
+    // FUNCTION: SPEL 0x43c570
+    int create_effect(int kind);
     virtual void init();
 
     DIEffectKinds kinds;         // +0x10e
 };
 
-// The library's DirectInput object at 0x4e4810.
-struct DIInput {
-    // FUNCTION: SPEL 0x4363e0
-    DIInput();
-    // FUNCTION: SPEL 0x4364d0
-    ~DIInput();
-    // FUNCTION: SPEL 0x436570
-    void init(void *window);
-    // FUNCTION: SPEL 0x4366a0
-    void close();
-
-    IDirectInput *input;         // +0x00
-    char pad04[0x46];
-    int state;                   // +0x4a 1 once it is created
-};
-
 // A force feedback effect.
 class DIEffect {
 public:
+    DIEffect();
+    ~DIEffect();
+    void set_axes(int axes);
+    void set_direction(float x, float y, float z);
+    void set_direction(int x, int y, int z);
+    void set_direction(int a, int b, int c, int d, int e, int f);
     void create(IDirectInputDevice2 *on);
     void create(IDirectInputDevice2 *on, GUID id);
     void release();
@@ -299,31 +316,16 @@ public:
 
     int created;                 // +0x00
     int live;                    // +0x04 1: a change goes to the device at once; -1 becomes 1
-    int f08;                     // +0x08
+    int kind;                    // +0x08 1 periodic, 2 constant, 6 without a magnitude
     GUID guid;                   // +0x0c
     IDirectInputEffect *effect;  // +0x1c
     DIEFFECT parameters;         // +0x20
-    char pad34[0xb8];
+    DIENVELOPE envelope;         // +0x54
+    int axes_set;                // +0x68 one bit per axis
+    unsigned long axes[32];      // +0x6c their offsets in the device's state
     long direction[32];          // +0xec
-    char pad16c[4];
+    int axis_count;              // +0x16c
     unsigned long flags;         // +0x170 added to SetParameters' flags
-};
-
-// A device in the list of those found ("c_di_dev_info", the type in its T_ARRAY's strings),
-// 112 bytes.
-class c_di_dev_info {
-public:
-    const char *type_name();
-    int is_mouse();
-    int is_keyboard();
-    int is_joystick();
-    void set_type(unsigned long device_type);
-
-    int used;                    // +0x00
-    char pad04[0x30];
-    int subtype;                 // +0x34 DIDEVTYPE*_
-    int type;                    // +0x38 DIDEVTYPE_: 1 device, 2 mouse, 3 keyboard, 4 joystick
-    char pad3c[0x34];
 };
 #pragma pack(pop)
 

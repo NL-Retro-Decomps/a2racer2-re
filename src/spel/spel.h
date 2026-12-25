@@ -75,7 +75,9 @@ struct RacerSlot {
     int position;            // +0x08 0 = leading
     int object;              // +0x0c
     int finished;            // +0x10
-    char pad14[0x44];
+    int f14;                 // +0x14 turned over at the marker of chunk 0 (0x42ae20)
+    char pad18[0x20];
+    int parts[8];            // +0x38 the upgrades on its car, -1 for none (0x424e30)
 };
 
 // GLOBAL: SPEL 0x485b20
@@ -413,6 +415,10 @@ struct Vehicle {
     float yaw_rate;          // +0x7c
     float roll_w;            // +0x80 the body's roll rate (0x40ebd0)
     char pad84[0x1c];
+
+    // Puts an upgrade on the car.
+    // FUNCTION: SPEL 0x43fc40
+    void set_part(int slot, int part);
 };
 
 // dplib's T_ARRAY (c:\visual~1\dplib\array.hpp): the element pointer comes first.

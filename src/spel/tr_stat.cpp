@@ -84,3 +84,44 @@ void set_finish_valid()
 {
     finish_valid = 1;
 }
+
+
+// GLOBAL: SPEL 0x4dc96c
+extern int arrow_on;
+// FUNCTION: SPEL 0x421870
+int timer_done(int timer);
+// FUNCTION: SPEL 0x421680
+void restart_timer(int timer, int ms);
+
+inline void operator*=(D3DVECTOR &v, float f)
+{
+    v.x *= f;
+    v.y *= f;
+    v.z *= f;
+}
+
+// An arrow beside the road: its movement dies out and it blinks.
+// FUNCTION: SPEL 0x4296b0
+int update_arrow(int object)
+{
+    *(D3DVECTOR *)&vehicles.data[object].lateral *= 0.95f;
+    vehicles.data[object].yaw_rate *= 0.95f;
+    switch (arrow_on) {
+    case 0:
+        d3d_objects.data[vehicles.data[object].d3d].f08 = 1;
+        break;
+    case 1:
+        d3d_objects.data[vehicles.data[object].d3d].f08 = 0;
+        break;
+    }
+    if (timer_done(7)) {
+        if (!arrow_on) {
+            arrow_on = 1;
+            restart_timer(7, 1000);
+            return 1;
+        }
+        arrow_on = 0;
+        restart_timer(7, 500);
+    }
+    return 1;
+}
