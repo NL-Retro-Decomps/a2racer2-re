@@ -15,8 +15,51 @@ inline float sine(int angle) { angle &= angle_mask; return sin_table[angle]; }
 inline float cosine(int angle) { angle &= angle_mask; return cos_table[angle]; }
 // FUNCTION: SPEL 0x44b360
 int smallest_of_4(const float *v);
-// FUNCTION: SPEL 0x44b0c0
-void clip_edge(D3DVECTOR *a, D3DVECTOR *b, void *c, void *d, void *e);
+// The screen, by the two methods used here.
+struct ScreenSurface {
+    virtual void __stdcall m00() = 0;
+    virtual void __stdcall m04() = 0;
+    virtual void __stdcall m08() = 0;
+    virtual void __stdcall m0c() = 0;
+    virtual void __stdcall m10() = 0;
+    virtual void __stdcall m14() = 0;
+    virtual void __stdcall m18() = 0;
+    virtual void __stdcall m1c() = 0;
+    virtual void __stdcall m20() = 0;
+    virtual void __stdcall m24() = 0;
+    virtual void __stdcall m28() = 0;
+    virtual void __stdcall m2c() = 0;
+    virtual void __stdcall m30() = 0;
+    virtual void __stdcall m34() = 0;
+    virtual void __stdcall m38() = 0;
+    virtual void __stdcall m3c() = 0;
+    virtual void __stdcall m40() = 0;
+    virtual long __stdcall GetDC(void **dc) = 0;     // +0x44
+    virtual void __stdcall m48() = 0;
+    virtual void __stdcall m4c() = 0;
+    virtual void __stdcall m50() = 0;
+    virtual void __stdcall m54() = 0;
+    virtual void __stdcall m58() = 0;
+    virtual void __stdcall m5c() = 0;
+    virtual void __stdcall m60() = 0;
+    virtual void __stdcall m64() = 0;
+    virtual long __stdcall ReleaseDC(void *dc) = 0;  // +0x68
+};
+// GLOBAL: SPEL 0x4eabdc
+extern ScreenSurface *front_buffer;
+// GLOBAL: SPEL 0x49e72c
+extern int display_width;
+// GLOBAL: SPEL 0x49e730
+extern int display_height;
+#define RGB(r, g, b) \
+    ((unsigned long)(unsigned char)(r) | ((unsigned long)(unsigned char)(g) << 8) | ((unsigned long)(unsigned char)(b) << 16))
+extern "C" {
+__declspec(dllimport) void *__stdcall CreatePen(int style, int width, unsigned long colour);
+__declspec(dllimport) void *__stdcall SelectObject(void *dc, void *object);
+__declspec(dllimport) int __stdcall MoveToEx(void *dc, int x, int y, void *old);
+__declspec(dllimport) int __stdcall LineTo(void *dc, int x, int y);
+__declspec(dllimport) int __stdcall DeleteObject(void *object);
+}
 
 // A vector whose constructor does nothing; the name is ours.
 D3DVECTOR rail_origin;
@@ -53,14 +96,37 @@ void rotate_corners(D3DVECTOR *corners, int angle)
     }
 }
 
+// Draws a side of a box on the screen, seen from above, when all of it is on it.
+// FUNCTION: SPEL 0x44b0c0
+void clip_edge(D3DVECTOR *a, D3DVECTOR *b, int red, int green, int blue)
+{
+    D3DVECTOR p, q;
+    p.x = a->x - -320.0f;
+    p.z = 240.0f - a->z;
+    q.x = b->x - -320.0f;
+    q.z = 240.0f - b->z;
+    if (p.x < display_width && q.x < display_width && p.z < display_height && q.z < display_height
+        && p.x >= 0.0f && q.x >= 0.0f && p.z >= 0.0f && q.z >= 0.0f) {
+        void *pen = CreatePen(0, 0, RGB(red, green, blue));
+        void *dc;
+        if (front_buffer->GetDC(&dc) == 0) {
+            SelectObject(dc, pen);
+            MoveToEx(dc, (int)p.x, (int)p.z, 0);
+            LineTo(dc, (int)q.x, (int)q.z);
+            front_buffer->ReleaseDC(dc);
+        }
+        DeleteObject(pen);
+    }
+}
+
 // FUNCTION: SPEL 0x44b260
-void clip_edges(D3DVECTOR *corners, void *c, void *d, void *e)
+void clip_edges(D3DVECTOR *corners, int red, int green, int blue)
 {
     for (int i = 0; i < 4; i++) {
         int next = i + 1;
         if (next >= 4)
             next = 0;
-        clip_edge(&corners[i], &corners[next], c, d, e);
+        clip_edge(&corners[i], &corners[next], red, green, blue);
     }
 }
 
@@ -120,8 +186,42 @@ D3DVECTOR rotate_around_y(D3DVECTOR v, int angle)
 
 // GLOBAL: SPEL 0x4e6760
 extern Contact contact_record;
+// GLOBAL: SPEL 0x4e6788
+extern float impact;
+
+// Throws a vehicle back from a barrier: an impulse along the normal, at the point where it hit.
+// Not matching yet.
 // FUNCTION: SPEL 0x449570
-void handle_wall_contact(Contact *c);
+void handle_wall_contact(Contact *c)
+{
+    int object = c->a;
+    D3DVECTOR n = c->normal;
+    D3DVECTOR r = c->point * 0.1f;
+    D3DVECTOR across(-r.z, 0.0f, r.x);
+    D3DVECTOR v = *(D3DVECTOR *)&vehicles[object].lateral + across * vehicles[object].yaw_rate;
+    float into = v.x * n.x + v.z * n.z + 0.0f;
+    float arm = r.x * n.z + across.x * n.x + 0.0f;
+    float j = -(into * (1.0 + vehicles[object].restitution));
+    if (vehicles[object].inverse_mass != 0.0f || vehicles[object].inverse_inertia != 0.0f) {
+        if (vehicles[object].inverse_mass != 0.0f)
+            j /= vehicles[object].inverse_mass;
+        impact = j;
+        float spin = vehicles[object].inverse_inertia * j * arm * 0.34f;
+        float push = vehicles[object].inverse_mass * j;
+        n.x *= push;
+        n.y *= push;
+        n.z *= push;
+        if (spin > 6.0f)
+            spin = 6.0f;
+        if (spin < -6.0f)
+            spin = -6.0f;
+        *(D3DVECTOR *)&vehicles[object].lateral += n;
+        vehicles[object].yaw_rate += spin;
+        vehicles[object].pitch_w -= vehicles[object].inverse_mass * c->normal.z * j * -16.0f;
+        vehicles[object].roll_w -= vehicles[object].inverse_mass * j * c->normal.x * 16.0f;
+        vehicles[object].f70 = vehicles[object].inverse_mass * j * 1.5f;
+    }
+}
 // FUNCTION: SPEL 0x448eb0
 void handle_car_contact(Contact *c);
 

@@ -8924,3 +8924,23 @@ the pair 0x450e70 and 0x450ef0 (they ask for different counts, so a function bet
   about as much more; what the game had there is not known, and the filler is commented as one.
 - `(x * x) + (z * z)` and `x * x + z * z` give another order of the FPU's instructions.
 - A float local that is used once is loaded before the rest of the sum: 0x455080 and 0x4553b0 needed it.
+
+## Session 43: the texture loaders, the list of Direct3D devices, the sound card and the hardware
+
+- CONFIRMED (0x45af20): a texture that the driver refuses because it is not square is copied to a square surface
+  and tried again. The side is 2 to the power of half the sum of the two sides' exponents.
+- CONFIRMED (0x45b370): the other loader gives each texture the next cell of texture 0, the page, from left to
+  right and then down, and stops the game when the page is full.
+- CONFIRMED (0x460880, 0x460de0, 0x460a30): the list of Direct3D devices is built like the input library's list of
+  devices (di_info.cpp), down to the order of the calls.
+- CONFIRMED (0x467560): when the default sound driver starts, the log says "Default driver init failure : No
+  sound"; that is the message of the way that went well. An illegal sound mode prints a message with a file and
+  a line that it is not given.
+- CONFIRMED (0x467fe0): a sound that plays already is played again from a copy of its buffer; flag 4 keeps a sound
+  from being thrown out when all buffers are in use.
+- CONFIRMED (0x46d090): a display driver is a 3dfx by "3DFX" anywhere in its name, or by a name that starts with
+  "DD3Dfx", "R3D" or "mnstr2".
+- `load_single_texture` needed more weight around its one method call before the compiler left a later `get_data`
+  as a call; a small wrapper gives it. The wrapper is ours.
+- Parentheses that change nothing for the value (`(radius * radius) - distance * distance`,
+  `(lateral * dt * 10.0f)`) solved two functions of bbox.cpp.

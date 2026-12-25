@@ -32,7 +32,7 @@ unsigned long palette_color(int index, int bpp);
 #include "com.h"
 
 struct ITexture_ : IUnknown_ {
-    virtual void __stdcall m0c() = 0;
+    virtual long __stdcall GetHandle(void *device, unsigned long *handle) = 0;   // +0x0c
     virtual void __stdcall m10() = 0;
     virtual long __stdcall Load(ITexture_ *from) = 0;                            // +0x14
 };
@@ -48,14 +48,20 @@ class c_texture {
 public:
     c_texture();
     ~c_texture();
+    // The name and that it is a method of its own are ours; the inlining around it says there was more
+    // here than the call.
+    int load_own(const char *file)
+    {
+        int a = 0;
+        int result = load_single(file, a);
+        return result;
+    }
     // FUNCTION: SPEL 0x45b840
     void release();
-    // FUNCTION: SPEL 0x45b370
-    void load(const char *file, int a);
-    // FUNCTION: SPEL 0x45af20
-    void load_single(const char *file, int a);
-    int f00;                 // +0x00
-    void *source;            // +0x04 the surface it is read into
+    int load(const char *file, int a);
+    int load_single(const char *file, int a);
+    unsigned long handle;    // +0x00
+    IDirectDrawSurface_ *source; // +0x04 the surface it is read into
     IDirectDrawSurface_ *surface; // +0x08
     ITexture_ *from;         // +0x0c the textures of the two surfaces
     ITexture_ *texture;      // +0x10
@@ -121,7 +127,7 @@ int new_texture();
 int load_single_texture(const char *name)
 {
     int i = new_texture();
-    d3d_textures.get_data(i, "TEXT.CPP", 161).load_single(name, 0);
+    d3d_textures.get_data(i, "TEXT.CPP", 161).load_own(name);
     d3d_textures.get_data(i, "TEXT.CPP", 162).u = 0.0f;
     d3d_textures.get_data(i, "TEXT.CPP", 163).v = 0.0f;
     d3d_textures.get_data(i, "TEXT.CPP", 164).width = 1.0f;
@@ -185,7 +191,7 @@ void init_textures(int n)
 // FUNCTION: SPEL 0x45ad80
 c_texture::c_texture()
 {
-    f00 = 0;
+    handle = 0;
     source = 0;
     surface = 0;
     from = 0;
@@ -299,4 +305,318 @@ void unlock_texture(int i, void *data)
     unlock_surface(d3d_textures.get_data(i, "TEXT.CPP", 569).source, data);
     if (!d3d_textures.get_data(i, "TEXT.CPP", 571).f2c)
         reload_texture(i);
+}
+
+// A DDPIXELFORMAT.
+struct PixelFormat {
+    unsigned long v[8];
+};
+// GLOBAL: SPEL 0x4eac68
+extern PixelFormat pixel_format;
+// FUNCTION: SPEL 0x468850
+void set_pixel_format(PixelFormat format);
+// FUNCTION: SPEL 0x4628b0
+PixelFormat *current_texture_format();
+// FUNCTION: SPEL 0x462950
+int current_texture_kind();
+// FUNCTION: SPEL 0x4657a0
+IDirectDrawSurface_ *create_surface_format(int width, int height, unsigned long caps, const PixelFormat *format);
+// FUNCTION: SPEL 0x4501e0
+int lowest_bit(int n);
+// FUNCTION: SPEL 0x4650c0
+const char *dd_error(long result);
+// GLOBAL: SPEL 0x4803a8
+extern const GUID_ IID_texture;
+// GLOBAL: SPEL 0x4ea7fc
+extern void *d3_device_interface;
+struct IDirectDrawPalette_;
+// Two more methods of a surface. They are here and not in com.h, where another name changes the code of
+// other files.
+struct ColourSurface_ : IUnknown_ {
+    virtual void __stdcall m0c() = 0;
+    virtual void __stdcall m10() = 0;
+    virtual void __stdcall m14() = 0;
+    virtual void __stdcall m18() = 0;
+    virtual void __stdcall m1c() = 0;
+    virtual void __stdcall m20() = 0;
+    virtual void __stdcall m24() = 0;
+    virtual void __stdcall m28() = 0;
+    virtual void __stdcall m2c() = 0;
+    virtual void __stdcall m30() = 0;
+    virtual void __stdcall m34() = 0;
+    virtual void __stdcall m38() = 0;
+    virtual void __stdcall m3c() = 0;
+    virtual void __stdcall m40() = 0;
+    virtual void __stdcall m44() = 0;
+    virtual void __stdcall m48() = 0;
+    virtual void __stdcall m4c() = 0;
+    virtual void __stdcall m50() = 0;
+    virtual void __stdcall m54() = 0;
+    virtual void __stdcall m58() = 0;
+    virtual void __stdcall m5c() = 0;
+    virtual void __stdcall m60() = 0;
+    virtual void __stdcall m64() = 0;
+    virtual void __stdcall m68() = 0;
+    virtual void __stdcall m6c() = 0;
+    virtual void __stdcall m70() = 0;
+    virtual long __stdcall SetColorKey(unsigned long flags, void *key) = 0;      // +0x74
+    virtual void __stdcall m78() = 0;
+    virtual long __stdcall SetPalette(IDirectDrawPalette_ *palette) = 0;         // +0x7c
+};
+// GLOBAL: SPEL 0x4eacdc
+extern IDirectDrawPalette_ *palette;
+
+// A texture of its own. When the card refuses it, it is made square, as when that is asked for.
+// FUNCTION: SPEL 0x45af20
+int c_texture::load_single(const char *file, int a)
+{
+    int width, height;
+    unsigned long key[2];
+    IDirectDrawSurface_ *square;
+    long result;
+    name = file;
+    f2c = a;
+    set_pixel_format(*current_texture_format());
+    source = (IDirectDrawSurface_ *)load_texture_picture(file, &width, &height, 0x1800, current_texture_format());
+    set_pixel_format(*current_texture_format());
+    f24 = width;
+    f28 = height;
+    int refused = 0;
+again:
+    if (f24 != f28 && (f_4eaba4 || refused)) {
+        int size = lowest_bit(f24);
+        size = (size + lowest_bit(f28)) / 2;
+        size = 1 << size;
+        f24 = size;
+        width = size;
+        f28 = size;
+        height = size;
+        square = create_surface_format(width, height, 0x1800, current_texture_format());
+        result = square->Blt(0, source, 0, 0x1000000, 0);
+        if (result)
+            fatal_error(" %s(%d) : blt_surf_2_surf blitting error (%s).", "TEXT.CPP", 327, dd_error(result));
+        source->Release();
+        source = square;
+    }
+    result = source->QueryInterface(IID_texture, (void **)&from);
+    if (result) {
+        if (result != 0x887602e2)
+            fatal_error(" %s(%d) : D3DError : %s\n", "TEXT.CPP", 340, d3d_error(result));
+        else if (d3_device.is_hardware()) {
+            refused = 1;
+            goto again;
+        }
+    }
+    if (d3_device.is_hardware()) {
+        trace("************** HAL EXISTS **************\n");
+        surface = create_surface_format(width, height, 0x4005000, current_texture_format());
+        result = surface->QueryInterface(IID_texture, (void **)&texture);
+        if (result)
+            fatal_error(" %s(%d) : D3DError query texture interface : %s\n", "TEXT.CPP", 361, d3d_error(result));
+        result = texture->Load(from);
+        if (result)
+            fatal_error(" %s(%d) : D3DError texture load : %s\n", "TEXT.CPP", 366, d3d_error(result));
+        f30 = 1;
+    } else {
+        trace("************** NO HAL **************\n");
+        surface = source;
+        source->AddRef();
+        if (current_texture_kind() == 2) {
+            trace("Setting texture palette\n");
+            result = ((ColourSurface_ *)source)->SetPalette(palette);
+            if (result)
+                fatal_error(" %s(%d) : D3DError setting device texture palette : %s\n", "TEXT.CPP", 384, d3d_error(result));
+            result = ((ColourSurface_ *)surface)->SetPalette(palette);
+            if (result)
+                fatal_error(" %s(%d) : D3DError setting device texture palette : %s\n", "TEXT.CPP", 387, d3d_error(result));
+        }
+        result = surface->QueryInterface(IID_texture, (void **)&texture);
+        if (result)
+            fatal_error(" %s(%d) : D3DError query texture interface : %s\n", "TEXT.CPP", 394, d3d_error(result));
+    }
+    get_color_key(key);
+    result = ((ColourSurface_ *)source)->SetColorKey(8, key);
+    if (result)
+        fatal_error(" %s(%d) : failed to set memory color key(%s)\n", "TEXT.CPP", 402, dd_error(result));
+    result = ((ColourSurface_ *)surface)->SetColorKey(8, key);
+    if (result)
+        fatal_error(" %s(%d) : D3DError SetColorKey : %s \n", "TEXT.CPP", 405, dd_error(result));
+    int hardware = d3_device.is_hardware();
+    void *device = d3_device_interface;
+    if (hardware) {
+        result = texture->GetHandle(device, &handle);
+        if (result) {
+            if (result == 0x887602e2) {
+                texture->Release();
+                if (d3_device.is_hardware()) {
+                    refused = 1;
+                    goto again;
+                }
+            } else
+                fatal_error(" %s(%d) : D3DError get texturehandle : %s\n", "TEXT.CPP", 412, d3d_error(result));
+        }
+    } else {
+        result = from->GetHandle(device, &handle);
+        if (result)
+            fatal_error(" %s(%d) : D3DError get texturehandle : %s\n", "TEXT.CPP", 424, d3d_error(result));
+    }
+    set_pixel_format(pixel_format);
+    return 0;
+}
+
+struct Rect {
+    long left, top, right, bottom;
+};
+
+// A texture that becomes a part of texture 0, the page.
+// FUNCTION: SPEL 0x45b370
+int c_texture::load(const char *file, int a)
+{
+    int width, height;
+    name = file;
+    f2c = a;
+    set_pixel_format(*current_texture_format());
+    source = (IDirectDrawSurface_ *)load_texture_picture(file, &width, &height, 0x1800, current_texture_format());
+    set_pixel_format(*current_texture_format());
+    f24 = width;
+    f28 = height;
+    u = f_4eab94;
+    this->width = f_4eab94 + texel_u;
+    v = f_4eab98;
+    this->height = f_4eab98 + texel_v;
+    Rect to, part;
+    to.left = d3d_textures.get_data(0, "TEXT.CPP", 474).f24 * u;
+    to.right = d3d_textures.get_data(0, "TEXT.CPP", 475).f24 * this->width;
+    to.top = d3d_textures.get_data(0, "TEXT.CPP", 476).f28 * v;
+    to.bottom = d3d_textures.get_data(0, "TEXT.CPP", 477).f28 * this->height;
+    trace("dest %d,%d: %d,%d\n", to.left, to.top, to.right, to.bottom);
+    part.left = 0;
+    part.right = f24;
+    part.top = 0;
+    part.bottom = f28;
+    trace("src %d,%d: %d,%d\n", part.left, part.top, part.right, part.bottom);
+    long result = d3d_textures.get_data(0, "TEXT.CPP", 490).source->Blt(&to, source, &part, 0x1000000, 0);
+    if (result)
+        fatal_error(" %s(%d) : blt_surf_2_surf blitting error (%s).", "TEXT.CPP", 491, dd_error(result));
+    source->Release();
+    source = 0;
+    f_4eab94 += texel_u;
+    if (f_4eab94 >= 1.0) {
+        f_4eab98 += texel_v;
+        if (f_4eab98 >= 1.0)
+            fatal_error("%s[%d] : out of main texture space for software texture <%s>\n", "TEXT.CPP", 502, file);
+        f_4eab94 = 0;
+    }
+    set_pixel_format(pixel_format);
+    if (d3_device.is_hardware())
+        reload_texture(0);
+    return 0;
+}
+
+struct IDevice_ : IUnknown_ {
+    virtual void __stdcall m0c() = 0;
+    virtual void __stdcall m10() = 0;
+    virtual void __stdcall m14() = 0;
+    virtual void __stdcall m18() = 0;
+    virtual void __stdcall m1c() = 0;
+    virtual void __stdcall m20() = 0;
+    virtual void __stdcall m24() = 0;
+    virtual void __stdcall m28() = 0;
+    virtual void __stdcall m2c() = 0;
+    virtual void __stdcall m30() = 0;
+    virtual void __stdcall m34() = 0;
+    virtual void __stdcall m38() = 0;
+    virtual void __stdcall m3c() = 0;
+    virtual void __stdcall m40() = 0;
+    virtual void __stdcall m44() = 0;
+    virtual void __stdcall m48() = 0;
+    virtual void __stdcall m4c() = 0;
+    virtual void __stdcall m50() = 0;
+    virtual void __stdcall m54() = 0;
+    virtual void __stdcall m58() = 0;
+    virtual long __stdcall SetRenderState(int state, unsigned long value) = 0;   // +0x5c
+};
+#define D3DEV_INL "c:\\visual~1\\dplib\\d3dev.inl"
+#define MATERIAL_INL "c:\\visual~1\\dplib\\material.inl"
+// The device again, by its fields.
+class TextureDevice {
+public:
+    char pad00[0x25c];
+    IDevice_ *device;        // +0x25c
+    char pad260[0x14];
+    int ready;               // +0x274
+    char pad278[0x1c];
+    int texture;             // +0x294
+
+    void check(const char *file, int line)
+    {
+        if (ready != 1)
+            fatal_error(" %s(%d) : device was not initialised\n", "c:\\visual~1\\dplib\\d3dev.h", 175);
+    }
+    void set_texture(int index)
+    {
+        check(D3DEV_INL, 282);
+        if (texture != index) {
+            texture = index;
+            long result = device->SetRenderState(1, d3d_textures.get_data(index, D3DEV_INL, 289).handle);
+            if (result)
+                fatal_error(" %s(%d) : *TEXTURE* error setting render state <%s>\n", D3DEV_INL, 290, d3d_error(result));
+        }
+    }
+};
+#define texture_device ((TextureDevice &)d3_device)
+
+class Material;
+struct IMaterial_ : IUnknown_ {
+    virtual long __stdcall SetMaterial(Material *m) = 0;   // +0x0c
+};
+class Material {
+public:
+    char pad00[0x48];
+    unsigned long texture;   // +0x48
+    char pad4c[8];
+    IMaterial_ *material;    // +0x54
+    int changed;             // +0x58
+    int live;                // +0x5c
+    int texture_index;       // +0x60
+
+    // FUNCTION: SPEL 0x41b230
+    long update()
+    {
+        if (changed) {
+            changed = 0;
+            return material->SetMaterial(this);
+        }
+        return 0;
+    }
+    // FUNCTION: SPEL 0x41e710
+    void set_texture(const unsigned long &t)
+    {
+        texture = t;
+        changed = 1;
+        if (live == 1)
+            update();
+    }
+    void set_texture_index(int index)
+    {
+        texture_index = index;
+        set_texture(d3d_textures.get_data(index, MATERIAL_INL, 192).handle);
+    }
+};
+// GLOBAL: SPEL 0x4ea980
+extern T_ARRAY<Material *> material_ptr;
+// GLOBAL: SPEL 0x49b008
+extern int current_material;
+
+// Makes texture 0, the page the paged textures get a part of, square.
+// FUNCTION: SPEL 0x459db0
+void fn_459db0(const char *name)
+{
+    int old = f_4eaba4;
+    f_4eaba4 = 1;
+    if (load_single_texture(name))
+        fatal_error(" %s(%d) : main accummulator texture is not index 0 (must be the first texture added)\n", "TEXT.CPP", 88);
+    material_ptr.get_data(current_material, "TEXT.CPP", 91)->set_texture_index(0);
+    texture_device.set_texture(0);
+    f_4eaba4 = old;
 }
