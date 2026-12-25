@@ -95,3 +95,37 @@ void init_anim_tick()
     anim_texture = 0;
     sfx_texture = get_texture("S_SFX.PCX");
 }
+
+// GLOBAL: SPEL 0x49b018
+extern int angle_mask;
+// GLOBAL: SPEL 0x4ea418
+extern float *sin_table;
+
+inline float flag_wave(int angle) { return sin_table[angle & angle_mask] * 10.0f; }
+inline unsigned flag_shade(float wave)
+{
+    int light = 256 - (int)((wave + 10.0f) * 6.4f);
+    if (light < 128)
+        light = 128;
+    if (light > 255)
+        light = 255;
+    return (100 << 24) | (light << 16) | (light << 8) | light;
+}
+
+// Waves the finish flag: every point moves on a sine, and is darker the further it is from the front.
+// FUNCTION: SPEL 0x41ac00
+void wave_flag()
+{
+    for (int r = 0; r < 10; r++)
+        for (int c = 0; c < 17; c++) {
+            int phase = 4096 / anim_frames * anim_frame;
+            float wave = flag_wave(phase + r * 64 + c * 128);
+            unsigned shade = flag_shade(wave);
+            anim_vertices[r][c * 2].pos.z = wave + 100.0f;
+            anim_vertices[r][c * 2].color = shade;
+            wave = flag_wave(phase + (r + 1) * 64 + c * 128);
+            shade = flag_shade(wave);
+            anim_vertices[r][c * 2 + 1].pos.z = wave + 100.0f;
+            anim_vertices[r][c * 2 + 1].color = shade;
+        }
+}

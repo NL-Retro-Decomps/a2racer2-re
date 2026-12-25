@@ -127,13 +127,13 @@ char String::operator[](int i)
 // ??YString@@QAEAAV0@AAV0@@Z
 String &String::operator+=(String &s)
 {
+    char *p;
     char *old = data;
     char *add = s.get();
     int length = strlen(old) + 1;
     int more = strlen(add) + 1;
     int n = length + more;
-    char *p;
-    if (n <= 0)
+    if (!(n > 0))
         fatal_error(" %s(%d) : error assignment to a nul size string\n", "STR.CPP", 166);
     switch (state) {
         case 0:
@@ -165,12 +165,12 @@ String &String::operator+=(String &s)
 // ??YString@@QAEAAV0@PBD@Z
 String &String::operator+=(const char *add)
 {
+    char *p;
     char *old = data;
     int length = strlen(old) + 1;
     int more = strlen(add) + 1;
     int n = length + more;
-    char *p;
-    if (n <= 0)
+    if (!(n > 0))
         fatal_error(" %s(%d) : error assignment to a nul size string\n", "STR.CPP", 218);
     switch (state) {
         case 0:

@@ -11,6 +11,26 @@ extern float engine_volume;
 // FUNCTION: SPEL 0x4014e0
 float ai_rubber_band(int ai);
 
+inline float tuning(int i) { return car_table[player_car].field[i]; }
+
+// The weight on the front and the rear wheels on a slope.
+// FUNCTION: SPEL 0x40d5d0
+void divide_weight(int object, float slope, D3DVECTOR *front, D3DVECTOR *rear)
+{
+    float height = tuning(6);
+    float weight = tuning(11) * tuning(1);
+    float rear_length = tuning(5);
+    float front_length = tuning(4);
+    double s = sin(slope);
+    double c = cos(slope);
+    float length = rear_length + front_length;
+    front->y = -((rear_length * c - height * s) * weight / length);
+    rear->y = -((front_length * c + height * s) * weight / length);
+    float along = weight * s * -0.5;
+    front->z = along;
+    rear->z = along;
+}
+
 // FUNCTION: SPEL 0x40d6e0
 void roll_resistance(int object, D3DVECTOR *a, D3DVECTOR *b, D3DVECTOR *front, D3DVECTOR *rear)
 {
@@ -26,6 +46,38 @@ void roll_resistance(int object, D3DVECTOR *a, D3DVECTOR *b, D3DVECTOR *front, D
         front->z = -(a->y * f);
         rear->z = -(b->y * f);
     }
+}
+
+// GLOBAL: SPEL 0x4a63dc
+extern int skid;
+
+// The angles at which the wheels slip.
+// FUNCTION: SPEL 0x40e3d0
+void slip_angles(int object, float steering, float yaw_rate, float *front, float *rear, float *front_v, float *rear_v)
+{
+    D3DVECTOR v = *(D3DVECTOR *)&vehicles[object].lateral;
+    float turn = (car_table[player_car].field[4] + car_table[player_car].field[5]) * yaw_rate;
+    *front_v = v.x - turn * 0.5;
+    *rear_v = v.x - turn * -0.5;
+    if (fabs(v.z) != 0.0) {
+        *front = steering - atan(*front_v / v.z);
+        *rear = -atan(*rear_v / v.z);
+    } else {
+        *front = 0.0f;
+        *rear = 0.0f;
+    }
+    if (v.z < 0.0f) {
+        *front = -*front;
+        *rear = -*rear;
+    }
+    if (vehicles[object].speed > 0.2) {
+        float drift = -atan2(vehicles[object].lateral, vehicles[object].speed);
+        if (fabs(drift) >= 0.3f)
+            drift = 0.3f;
+        double part = fabs(drift) * (1.0f / 0.3f);
+        skid = (int)(part * 10.0);
+    } else
+        skid = 0;
 }
 
 // FUNCTION: SPEL 0x40e7f0
@@ -74,4 +126,22 @@ float ai_acceleration(int ai, float *part)
     if (a < 0.0f)
         a = 0.0f;
     return a + bonus;
+}
+
+// GLOBAL: SPEL 0x4e5d2c
+extern int *chunk_map;
+inline float object_x(int d3d) { return d3d_objects[d3d].pos.x; }
+inline float object_z(int d3d) { return d3d_objects[d3d].pos.z; }
+
+// Keeps a car above the road; the road's height.
+// FUNCTION: SPEL 0x40ede0
+float keep_above_road(int object)
+{
+    int chunk = chunk_map[vehicles[object].chunk];
+    float height = chunks[chunk].height(object_x(vehicles[object].d3d), object_z(vehicles[object].d3d));
+    if (height - 1.0f > d3d_objects[vehicles[object].d3d].pos.y) {
+        d3d_objects[vehicles[object].d3d].pos.y = height - 1.0f;
+        vehicles[object].f70 = -vehicles[object].f70;
+    }
+    return height;
 }

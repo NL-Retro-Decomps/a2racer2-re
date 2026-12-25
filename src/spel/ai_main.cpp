@@ -592,3 +592,91 @@ void ai_collision(int object)
     trace("After handling:\n");
     trace("Object speed: (%f,%f,%f).\n", vehicles[object].lateral, vehicles[object].f70, vehicles[object].speed);
 }
+
+// GLOBAL: SPEL 0x4d9ad8
+extern int nr_laps;
+// GLOBAL: SPEL 0x4d9e44
+extern int player_chunk;
+// FUNCTION: SPEL 0x4034a0
+int ai_start_chase(int object, int target);
+// FUNCTION: SPEL 0x411650
+void racer_finished(int object);
+
+// What a trigger on the road does to a record: 14 is the finish, 15 lets it count again, the others
+// are speed limits.
+// FUNCTION: SPEL 0x4088f0
+void ai_handle_trigger(int rec, int trigger)
+{
+    switch (trigger) {
+    case 14:
+        if (!tracks[etappe].city) {
+            racer_slots[rec].finished = 1;
+            racer_finished(ai_records[rec].object);
+            ai_records[rec].state = 9;
+        } else if (ai_records[rec].finish_flags == 15) {
+            ai_records[rec].laps++;
+            ai_records[rec].finish_flags = 14;
+            if (ai_records[rec].laps >= nr_laps) {
+                racer_slots[rec].finished = 1;
+                racer_finished(ai_records[rec].object);
+                ai_records[rec].state = 9;
+            }
+        }
+        break;
+    case 15:
+        ai_records[rec].finish_flags = 15;
+        break;
+    case 4:
+        ai_records[rec].cop_speed_limit = 12.5f;
+        break;
+    case 5:
+        ai_records[rec].cop_speed_limit = 17.5f;
+        break;
+    case 6:
+        ai_records[rec].cop_speed_limit = 25.0f;
+        break;
+    case 8:
+        ai_records[rec].cop_speed_limit = 30.0f;
+        break;
+    }
+}
+
+// A cop with a speed trap: it goes after a racer or the player who passes too fast.
+// FUNCTION: SPEL 0x409060
+void ai_check_speed(int object)
+{
+    int i;
+    int chunk = vehicles[object].chunk;
+    for (i = 3; i < 15; i++)
+        if (ai_records[i].object == object)
+            return;
+    for (i = 0; i < 3; i++)
+        if (chunk == vehicles[ai_records[i].object].chunk && ai_records[i].cop_speed_limit <= vehicles[ai_records[i].object].speed) {
+            ai_start_chase(object, ai_records[i].object);
+            return;
+        }
+    if (chunk == player_chunk) {
+        int speed, lane;
+        backtrack_speed_trigger(object, &speed, &lane);
+        if (speed) {
+            switch (speed) {
+            case 4:
+                if (vehicles[player_object].speed > 12.5f)
+                    ai_start_chase(object, player_object);
+                break;
+            case 5:
+                if (vehicles[player_object].speed > 17.5f)
+                    ai_start_chase(object, player_object);
+                break;
+            case 6:
+                if (vehicles[player_object].speed > 25.0f)
+                    ai_start_chase(object, player_object);
+                break;
+            case 8:
+                if (vehicles[player_object].speed > 30.0f)
+                    ai_start_chase(object, player_object);
+                break;
+            }
+        }
+    }
+}

@@ -69,3 +69,104 @@ void init_object_lights()
             object_lights_on = 0;
     }
 }
+
+#include <math.h>
+#include "lib3d.h"
+#define GFX_LGHT "C:\\work\\A2racII\\Game\\gfx_lght.cpp"
+
+inline LVertex *light_vertices(int mesh) { return d3d_meshes[mesh].lvertices; }
+
+// Colours the mesh of a light: the further from the middle, the more transparent.
+// FUNCTION: SPEL 0x41b400
+void colour_light(int object, unsigned long colour)
+{
+    float distances[1000];
+    float furthest = 0.0f;
+    int i;
+    c_mesh &mesh = d3d_meshes[frame3d_ptr[anims3d_ptr[d3d_objects[object].anim].frames[d3d_objects[object].f08]].mesh];
+    LVertex *vertices = mesh.lvertices;
+    int count = mesh.lvertex_count;
+    if (count > 1000)
+        fatal_error("%s (%d) Too many vertices in this mesh to make it a light object!\n Nr vertices:%d", GFX_LGHT, 167, count);
+    for (i = 0; i < count; i++) {
+        float x = vertices[i].x, y = vertices[i].y, z = vertices[i].z;
+        distances[i] = (float)sqrt(x * x + y * y + z * z);
+        if (distances[i] > furthest)
+            furthest = distances[i];
+    }
+    int alpha = colour >> 24;
+    for (i = 0; i < count; i++) {
+        int a = alpha - (int)(distances[i] / furthest * alpha);
+        vertices[i].colour = (a << 24) | (colour & 0xffffff);
+        vertices[i].specular = 0;
+    }
+}
+
+inline int find_free_light()
+{
+    for (int i = 0; i < 20; i++)
+        if (!object_light_rows[i].f00)
+            return i;
+    return -1;
+}
+
+// FUNCTION: SPEL 0x41b5a0
+int new_object_light(int object, int anim, int frame, D3DVECTOR pos, D3DVECTOR angles, unsigned long colour)
+{
+    if (!object_lights_on)
+        return -1;
+    if (!object_lights_ready)
+        fatal_error("%s (%d) Object lights not initted yet!", GFX_LGHT, 265);
+    int i = find_free_light();
+    if (i == -1)
+        return -1;
+    int d3d = object_light_rows[i].object;
+    d3d_objects[d3d].anim = anim;
+    d3d_objects[d3d].f08 = frame;
+    *(D3DVECTOR *)&d3d_objects[d3d].pitch = angles;
+    d3d_objects[d3d].pos = pos;
+    d3d_objects[d3d].velocity = D3DVECTOR(0.0f, 0.0f, 0.0f);
+    d3d_objects[d3d].spin = D3DVECTOR(0.0f, 0.0f, 0.0f);
+    d3d_objects[d3d].visible = 1;
+    d3d_objects[d3d].update_lod();
+    colour_light(d3d, colour);
+    object_light_rows[i].f08 = object;
+    object_light_rows[i].f00 = 1;
+    object_light_rows[i].on = 0;
+    return i;
+}
+
+struct IDevice_;
+struct IDeviceVtbl_ {
+    void *before[23];
+    long (__stdcall *SetRenderState)(IDevice_ *, int state, unsigned long value);   // +0x5c
+};
+struct IDevice_ {
+    IDeviceVtbl_ *lpVtbl;
+};
+// GLOBAL: SPEL 0x4ea7fc
+extern IDevice_ *d3_device_interface;
+
+// FUNCTION: SPEL 0x41b720
+void draw_object_lights()
+{
+    if (object_lights_on) {
+        if (!object_lights_ready)
+            fatal_error("%s (%d) Object lights not initted yet!", GFX_LGHT, 386);
+        if (f_4d9aac) {
+            d3_device_interface->lpVtbl->SetRenderState(d3_device_interface, 27, 1);
+            d3_device_interface->lpVtbl->SetRenderState(d3_device_interface, 19, 5);
+            d3_device_interface->lpVtbl->SetRenderState(d3_device_interface, 20, 6);
+            for (int i = 0; i < 20; i++) {
+                if (object_light_rows[i].f00 && object_light_rows[i].on == 1) {
+                    int d3d = object_light_rows[i].object;
+                    d3d_objects[d3d].update_lod();
+                    Matrix m = *(Matrix *)d3d_objects[vehicles[object_light_rows[i].f08].d3d].matrix;
+                    *(Matrix *)d3d_objects[d3d].matrix = multiply(m, *(Matrix *)d3d_objects[d3d].matrix);
+                    light_object(i).draw();
+                }
+            }
+            d3_device_interface->lpVtbl->SetRenderState(d3_device_interface, 27, 0);
+        }
+    }
+}

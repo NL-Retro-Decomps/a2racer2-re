@@ -159,3 +159,39 @@ int update_traffic_light(int object)
     }
     return 1;
 }
+
+// GLOBAL: SPEL 0x49b010
+extern int angle_steps;
+// GLOBAL: SPEL 0x49b018
+extern int angle_mask;
+// GLOBAL: SPEL 0x4ea418
+extern float *sin_table;
+// GLOBAL: SPEL 0x4ea4b4
+extern float *cos_table;
+extern "C" int __cdecl rand();
+inline float sine(int angle) { return sin_table[angle & angle_mask]; }
+inline float cosine(int angle) { return cos_table[angle & angle_mask]; }
+
+// Whether the player hits the object; it then flies away.
+// FUNCTION: SPEL 0x428ea0
+int object_flyup_check_collision(int object, float mass)
+{
+    int other = player_object;
+    if (mass == 0.0f)
+        fatal_error("(object_flyup_check_collision) massa is zero\n");
+    if (hits_player(object, &other)) {
+        D3DVECTOR v = *(D3DVECTOR *)&vehicles[other].lateral;
+        int spread = 125 - rand() % 250;
+        int angle = (int)d3d_objects[vehicles[other].d3d].yaw + spread;
+        if (angle > angle_steps)
+            angle -= angle_steps;
+        float up = (v.x + v.z) / mass;
+        vehicles[object].lateral = cosine(angle) * v.x - sine(angle) * v.z * 1.5;
+        vehicles[object].speed = sine(angle) * v.x - cosine(angle) * v.z * -1.5;
+        vehicles[object].f70 = up;
+        *(float *)vehicles[object].pad30 = 1.0f;
+        vehicles[object].f10 = 1;
+        return 1;
+    }
+    return 0;
+}

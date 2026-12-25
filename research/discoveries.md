@@ -8749,3 +8749,27 @@ the pair 0x450e70 and 0x450ef0 (they ask for different counts, so a function bet
   to the front buffer (config_489629 is 1).
 - The names of the shared headers count too: one method's name more in com.h made 0x468230 and 0x468380
   differ, one field more in d3dev.h 0x41d280.
+
+## Session 35: speed traps, the racers' places, the turbo, crashes and object lights
+
+- CONFIRMED (0x409060): a police car that is no record yet starts a chase when a racer on its own chunk drives
+  as fast as its record's speed limit or faster, or when the player there is over the limit of the last sign:
+  12.5, 17.5, 25 or 30 (triggers 4, 5, 6 and 8).
+- CONFIRMED (0x4088f0): trigger 14 finishes a racer: at once outside the city stages, there only after enough
+  laps, and a lap counts again only after trigger 15.
+- CONFIRMED (0x4114a0): a racer who is still on the road at the end gets its time so far, plus time / (length -
+  behind) for each chunk it is behind the player. Equal times are set 1 ms apart.
+- CONFIRMED (0x425cf0): the turbo takes one unit from the tank every 100 ms and sets field 50 of the car's
+  record to 6 while it is on.
+- CONFIRMED (0x427cc0): the crash samples have three strengths, below 18000, below 25000 and above; within
+  300 ms of the last crash only the scraping sample 82 is started.
+- CONFIRMED (0x428590): the volume of a sample falls off as -e^x from -100 to -3000 over a distance of 2500;
+  86 entries of 19 bytes name the samples, with a flag for the ones that are loaded before the race.
+- CONFIRMED (0x41b400, 0x41b720): the mesh of an object light is made more transparent towards its edge; the
+  lights are drawn with source alpha, inverse source alpha.
+- CONFIRMED (0x409200, 0x4093b0): the police have 20 rules and the racers 7; the first two of the racers' are
+  left out when 0x4d9b20 is set.
+- 0x4d9ed4 is the injection, as session notes already said; ai_misc.cpp had it as the tyres (0x4d9ec4).
+- A float that is read through an inline getter by value is copied with fld/fstp, one read directly with mov.
+- `d = Normalize(d)` leaves the two stores of the normalised vector in the code; divisions written out do not.
+- Typedefs do not count among the names before a function, prototypes and inline functions do.

@@ -80,6 +80,50 @@ void exit_text3d()
     letters.exit();
 }
 
+#define GFX_3DFT "C:\\work\\A2racII\\Game\\gfx_3dft.cpp"
+#define D3DEV_INL "n:\\libraries\\a2racerii\\win3ddp\\versie_1\\include\\d3dev.inl"
+struct IDevice_;
+struct IDeviceVtbl_ {
+    void *before[23];
+    long (__stdcall *SetRenderState)(IDevice_ *, int state, unsigned long value);   // +0x5c
+};
+struct IDevice_ {
+    IDeviceVtbl_ *lpVtbl;
+};
+// GLOBAL: SPEL 0x4ea7fc
+extern IDevice_ *d3_device_interface;
+// GLOBAL: SPEL 0x4ea83c
+extern int zbuffer_on;
+// FUNCTION: SPEL 0x460520
+const char *d3d_error(long result);
+
+inline void set_zbuffer(int on)
+{
+    if (zbuffer_on != on) {
+        zbuffer_on = on;
+        long result = d3_device_interface->lpVtbl->SetRenderState(d3_device_interface, 7, on);
+        if (result)
+            fatal_error(" %s(%d) : *ZBUFFER* error setting render state <%s>\n", D3DEV_INL, 336, d3d_error(result));
+    }
+}
+
+// FUNCTION: SPEL 0x417870
+void draw_text3d()
+{
+    if (!font3d_ready)
+        fatal_error("%s (%d) 3D Font not initted!", GFX_3DFT, 392);
+    set_zbuffer(0);
+    for (int i = 0; i < 30; i++) {
+        if (letters.get_used(i) == 1) {
+            int object = letters[i].object;
+            d3d_objects[object].tick(object);
+            if (d3d_objects.get_used(object) == 1)
+                d3d_objects[object].draw();
+        }
+    }
+    set_zbuffer(1);
+}
+
 #pragma auto_inline(off)
 inline float sine(int angle) { angle &= angle_mask; return sin_table[angle]; }
 inline C3dObject &object3d(int i) { return d3d_objects[i]; }
@@ -200,4 +244,30 @@ void slide_begin(int object)
     letters[e].height = (int)sqrt(x * x + z * z);
     if (x != 0.0f || z != 0.0f)
         letters[e].heading = (atan2(z, x) - pi * 0.5f) * angle_units / two_pi;
+}
+
+// GLOBAL: SPEL 0x4ea4b4
+extern float *cos_table;
+inline float cosine(int angle) { return cos_table[angle & angle_mask]; }
+inline float sine_of(int angle) { return sin_table[angle & angle_mask]; }
+
+// The letter goes round while it moves to the car.
+// FUNCTION: SPEL 0x418050
+int spiral_tick(int object)
+{
+    int e = d3d_objects[object].effect;
+    int radius = letters[e].height;
+    D3DVECTOR centre = *(D3DVECTOR *)&letters[e].to;
+    letters[e].heading += (int)d3d_objects[object].spin.y;
+    int angle = (int)letters[e].heading;
+    d3d_objects[object].pos.x = cosine(angle + 1024) * radius + centre.x;
+    d3d_objects[object].pos.z = sine_of(angle + 1024) * radius + centre.z;
+    D3DVECTOR d = d3d_objects[vehicles[player_object].d3d].pos;
+    d = (d - centre) / letters[e].steps;
+    letters[e].to.x += d.x;
+    letters[e].to.z += d.z;
+    move_object3d(object);
+    if (--letters[e].steps == 0)
+        next_effect(object);
+    return 1;
 }

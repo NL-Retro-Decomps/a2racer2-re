@@ -3,7 +3,7 @@
 #include "spel.h"
 
 // GLOBAL: SPEL 0x4d9ed4
-extern int tyre_upgrade;
+extern int injection_upgrade;
 // GLOBAL: SPEL 0x4d9b1c
 extern int difficulty_modifier;
 // FUNCTION: SPEL 0x40b030
@@ -31,9 +31,11 @@ struct RacerProgress {
     int f00;
     int chunk;               // +0x04
     int f08, f0c, f10;
+    AIControl control;       // +0x14
     void init(int ai);
 };
 
+#pragma auto_inline(off)
 // FUNCTION: SPEL 0x409500
 void RacerProgress::init(int ai)
 {
@@ -43,6 +45,7 @@ void RacerProgress::init(int ai)
     f0c = 0;
     f10 = 0;
 }
+#pragma auto_inline(on)
 
 // FUNCTION: SPEL 0x409540
 void track_racer_progress(int ai)
@@ -90,7 +93,7 @@ void tune_racers()
         upgrades = 1;
     if (gearbox_upgrade)
         upgrades++;
-    if (tyre_upgrade)
+    if (injection_upgrade)
         upgrades++;
     for (int i = 0; i < 3; i++) {
         int n = player_car + upgrades - ai_records[i].control.car_type;
@@ -150,4 +153,112 @@ int waypoint_free(int waypoint, int object, int always)
             return 0;
     }
     return 1;
+}
+
+// The rules' tests.
+// FUNCTION: SPEL 0x401960
+int ai_target_behind(int idx);
+// FUNCTION: SPEL 0x4019f0
+int ai_target_caught(int idx);
+// FUNCTION: SPEL 0x434140
+int path_true(int idx);
+// FUNCTION: SPEL 0x401b00
+int ai_wait_over(int idx);
+// FUNCTION: SPEL 0x401ef0
+int ai_stopped(int idx);
+// FUNCTION: SPEL 0x401f60
+int ai_target_wrong_way(int idx);
+// FUNCTION: SPEL 0x402080
+int ai_target_right_way(int idx);
+// FUNCTION: SPEL 0x401d70
+int ai_target_turned(int idx);
+// FUNCTION: SPEL 0x401d90
+int ai_target_back(int idx);
+// FUNCTION: SPEL 0x401ff0
+int ai_stuck_in_chase(int idx);
+// FUNCTION: SPEL 0x402050
+int ai_stuck(int idx);
+// FUNCTION: SPEL 0x401e20
+int ai_chase_over(int idx);
+// FUNCTION: SPEL 0x401fb0
+int ai_target_reversing(int idx);
+// FUNCTION: SPEL 0x401b60
+int ai_too_far(int idx);
+// FUNCTION: SPEL 0x401cf0
+int ai_near_player(int idx);
+// FUNCTION: SPEL 0x401780
+int ai_player_behind(int idx);
+// FUNCTION: SPEL 0x4018b0
+int ai_lead_chance(int idx);
+// FUNCTION: SPEL 0x403420
+int ai_fsm_racer_rule(int i, int from, int to, int result, int (*test)(int));
+// FUNCTION: SPEL 0x403460
+int ai_fsm_cop_rule(int i, int from, int to, int result, int (*test)(int));
+
+// The rules by which the police change what they do.
+// FUNCTION: SPEL 0x409200
+void init_cop_rules()
+{
+    ai_fsm_cop_rule(0, 3, 4, 1, ai_target_behind);
+    ai_fsm_cop_rule(1, 4, 3, 0, ai_target_behind);
+    ai_fsm_cop_rule(2, 4, 5, 1, ai_target_caught);
+    ai_fsm_cop_rule(3, 3, 5, 1, ai_target_caught);
+    ai_fsm_cop_rule(4, 5, 6, 1, path_true);
+    ai_fsm_cop_rule(5, 6, 17, 1, ai_wait_over);
+    ai_fsm_cop_rule(6, 17, 8, 1, ai_stopped);
+    ai_fsm_cop_rule(7, 3, 16, 1, ai_target_wrong_way);
+    ai_fsm_cop_rule(8, 4, 16, 1, ai_target_wrong_way);
+    ai_fsm_cop_rule(9, 16, 3, 1, ai_target_right_way);
+    ai_fsm_cop_rule(10, 4, 14, 1, ai_target_turned);
+    ai_fsm_cop_rule(11, 16, 14, 1, ai_target_turned);
+    ai_fsm_cop_rule(13, 14, 3, 1, ai_target_back);
+    ai_fsm_cop_rule(14, 16, 10, 1, ai_stuck_in_chase);
+    ai_fsm_cop_rule(15, 3, 10, 1, ai_stuck);
+    ai_fsm_cop_rule(16, 3, 15, 1, ai_chase_over);
+    ai_fsm_cop_rule(17, 15, 8, 1, ai_stopped);
+    ai_fsm_cop_rule(18, 3, 14, 1, ai_target_reversing);
+    ai_fsm_cop_rule(19, 4, 14, 1, ai_target_reversing);
+    ai_fsm_cop_rule(20, 16, 14, 1, ai_target_reversing);
+}
+
+// GLOBAL: SPEL 0x4d9b20
+extern int f_4d9b20;
+// FUNCTION: SPEL 0x408080
+void backtrack_speed_trigger(int object, int *speed, int *lane);
+// FUNCTION: SPEL 0x4088f0
+void ai_handle_trigger(int rec, int trigger);
+// FUNCTION: SPEL 0x40be40
+int clear_mappers();
+inline RacerProgress &progress_of(int i) { return *(RacerProgress *)&ai_records[i].waypoint; }
+
+// FUNCTION: SPEL 0x4093b0
+void init_ai_records()
+{
+    int i;
+    for (i = 0; i < 3; i++) {
+        int speed, lane;
+        progress_of(i).control.reset();
+        ai_records[i].set_state(0);
+        progress_of(i).init(i);
+        ai_instances[i].progress = 0;
+        backtrack_speed_trigger(ai_records[i].object, &speed, &lane);
+        ai_handle_trigger(i, speed);
+    }
+    for (i = 3; i < 15; i++) {
+        ai_records[i].object = -1;
+        progress_of(i).control.reset();
+        progress_of(i).init(i);
+    }
+    if (!f_4d9b20) {
+        ai_fsm_racer_rule(0, 0, 11, 2, ai_too_far);
+        ai_fsm_racer_rule(1, 11, 0, 1, ai_near_player);
+    }
+    ai_fsm_racer_rule(2, 7, 0, 1, ai_wait_over);
+    ai_fsm_racer_rule(3, 0, 10, 1, ai_stuck);
+    ai_fsm_racer_rule(4, 0, 1, 1, ai_player_behind);
+    ai_fsm_racer_rule(5, 1, 2, 1, ai_lead_chance);
+    ai_fsm_racer_rule(6, 2, 0, 0, ai_player_behind);
+    init_cop_rules();
+    tune_racers();
+    clear_mappers();
 }

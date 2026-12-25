@@ -82,7 +82,7 @@ inline int get_free_car_list_entry()
 }
 
 // FUNCTION: SPEL 0x411120
-void add_car(int object, int kind)
+void add_to_car_list(int object, int kind)
 {
     int i = get_free_car_list_entry();
     car_list[i].used = 1;
@@ -153,4 +153,42 @@ void clear_text_lines()
 {
     for (int y = 10; y <= 270; y += 20)
         draw_font_text(0, 10, y, "                                                              ");
+}
+
+// GLOBAL: SPEL 0x4d9ad8
+extern int nr_laps;
+// GLOBAL: SPEL 0x4e65e4
+extern int chunks_used;
+// GLOBAL: SPEL 0x4d9e60
+extern int player_position;
+
+// The times and places of the racers. For one who is still on the road the time is worked out from how
+// far behind the player it is.
+// FUNCTION: SPEL 0x4114a0
+void rank_racers()
+{
+    int i, j;
+    for (i = 0; i < 3; i++) {
+        if (!racer_slots[i].finished) {
+            racer_finished(ai_records[i].object);
+            int length = chunks_used * nr_laps;
+            int behind = player_progress - ai_instances[vehicles[ai_records[i].object].ai].progress;
+            racer_slots[i].time += racer_slots[i].time / (length - behind) * behind;
+        }
+    }
+    if (racer_slots[0].time == racer_slots[1].time)
+        racer_slots[0].time = racer_slots[1].time + 1;
+    if (racer_slots[0].time == racer_slots[2].time)
+        racer_slots[0].time = racer_slots[2].time + 1;
+    if (racer_slots[1].time == racer_slots[2].time)
+        racer_slots[1].time = racer_slots[2].time + 1;
+    for (i = 0; i < 3; i++) {
+        racer_slots[i].position = 0;
+        for (j = 0; j < 3; j++)
+            if (j != i && racer_slots[i].time > racer_slots[j].time)
+                racer_slots[i].position++;
+    }
+    for (i = 0; i < 3; i++)
+        if (racer_slots[i].position >= player_position)
+            racer_slots[i].position++;
 }

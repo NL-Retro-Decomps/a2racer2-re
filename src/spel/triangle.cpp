@@ -76,8 +76,7 @@ int in_triangle_a(float px, float py, float x1, float x2, float y1, float y2)
 {
     double a = sign((px - x1) * (x2 - x1) + (py - y1) * (y2 - y1));
     double b = sign((py - y2) * (y1 - y2));
-    double c = sign((px - x2) * (x1 - x2));
-    if (a == b && a == c)
+    if (a == b && a == sign((px - x2) * (x1 - x2)))
         return 1;
     return 0;
 }
@@ -87,8 +86,7 @@ int in_triangle_b(float px, float py, float x1, float x2, float y1, float y2)
 {
     double a = sign((px - x1) * (x2 - x1));
     double b = sign((px - x2) * (x1 - x2) + (py - y2) * (y1 - y2));
-    double c = sign((py - y1) * (y2 - y1));
-    if (a == b && a == c)
+    if (a == b && a == sign((py - y1) * (y2 - y1)))
         return 1;
     return 0;
 }

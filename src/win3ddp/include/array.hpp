@@ -40,14 +40,7 @@ public:
         state = 0;
         strncpy(name, n, 25);
         strncpy(type, t, 25);
-        if (state)
-            exit();
-        data = 0;
-        count = 0;
-        last = 0;
-        trace("T_ARRAY : init  %-16.16s %-16.16s[%d] (no alloc)\n", type, name, count);
-        used = 0;
-        state = 0;
+        init();
     }
     T_ARRAY(const char *n, const char *t, int size)
     {
@@ -186,6 +179,17 @@ public:
             n++;
         }
         qsort(data, n, sizeof(T), compare);
+    }
+    void init()
+    {
+        if (state)
+            exit();
+        data = 0;
+        count = 0;
+        last = 0;
+        trace("T_ARRAY : init  %-16.16s %-16.16s[%d] (no alloc)\n", type, name, count);
+        used = 0;
+        state = 0;
     }
     void init(int n)
     {

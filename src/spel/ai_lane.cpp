@@ -652,3 +652,10 @@ float adjust_speed(int object, t_lane_info *p_lane_status, float speed)
     trace("ERROR! Returning %f.\n", ai_behaviours[behaviour].preferred_speed);
     return ai_behaviours[behaviour].preferred_speed;
 }
+
+// change_lane's own array of lanes, l_lane_status: its methods.
+template class T_ARRAY<t_lane_info>;
+// SYNTHETIC: SPEL 0x405890
+// ?init@?$T_ARRAY@Ut_lane_info@@@@QAEXXZ
+// SYNTHETIC: SPEL 0x405910
+// ?exit@?$T_ARRAY@Ut_lane_info@@@@QAEXXZ

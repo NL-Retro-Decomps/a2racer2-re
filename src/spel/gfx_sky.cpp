@@ -1,5 +1,6 @@
 // gfx_sky.cpp: gives the sky's surface back. The file is named by its __FILE__; the names are ours.
 #include <windows.h>
+#include <time.h>
 #include "spel.h"
 #include "com.h"
 
@@ -7,15 +8,6 @@
 extern int sky_loaded;
 // GLOBAL: SPEL 0x4cc018
 extern IUnknown_ *sky_surface;
-
-// FUNCTION: SPEL 0x41e830
-void free_sky()
-{
-    if (sky_loaded) {
-        sky_surface->Release();
-        sky_surface = 0;
-    }
-}
 
 // GLOBAL: SPEL 0x4d9a6c
 extern int display_size;
@@ -42,11 +34,8 @@ extern int sky_x;
 extern int sky_y;
 // GLOBAL: SPEL 0x4cc024
 extern float sky_x_float;
-struct SkyRect {
-    long left, top, right, bottom;
-};
 struct SkyBlit {
-    SkyRect from, to;
+    RECT from, to;
 };
 // 1 when the view runs over the picture's right edge: then it is drawn in two parts.
 // GLOBAL: SPEL 0x4cc038
@@ -85,6 +74,55 @@ void init_moving_sky()
     sky_view_height = display_height - display_height / 3;
     place_sky();
     sky_loaded = 1;
+}
+
+// FUNCTION: SPEL 0x41e830
+void free_sky()
+{
+    if (sky_loaded) {
+        sky_surface->Release();
+        sky_surface = 0;
+    }
+}
+
+// GLOBAL: SPEL 0x4eabdc
+extern IDirectDrawSurface_ *front_buffer;
+// GLOBAL: SPEL 0x4eabc0
+extern IDirectDrawSurface_ *third_surface;
+// FUNCTION: SPEL 0x465670
+void restore_surface(IDirectDrawSurface_ *surface);
+// FUNCTION: SPEL 0x4650c0
+const char *dd_error(long result);
+// FUNCTION: SPEL 0x420760
+int get_config_489629();
+
+inline void blit_sky(SkyBlit *part)
+{
+    long result;
+    switch (get_config_489629()) {
+    case 1:
+        restore_surface(front_buffer);
+        result = front_buffer->Blt(&part->to, (IDirectDrawSurface_ *)sky_surface, &part->from, 0x1000000, 0);
+        if (result)
+            fatal_error(" %s(%d) : blitting error (%s).", "C:\\work\\A2racII\\Game\\gfx_sky.cpp", 92, dd_error(result));
+        break;
+    case 2:
+        restore_surface(third_surface);
+        result = third_surface->Blt(&part->to, (IDirectDrawSurface_ *)sky_surface, &part->from, 0x1000000, 0);
+        if (result)
+            fatal_error(" %s(%d) : blitting error (%s).", "C:\\work\\A2racII\\Game\\gfx_sky.cpp", 101, dd_error(result));
+        break;
+    }
+}
+
+// FUNCTION: SPEL 0x41e850
+void draw_sky()
+{
+    if (sky_loaded) {
+        blit_sky(&sky_part_1);
+        if (sky_wraps)
+            blit_sky(&sky_part_2);
+    }
 }
 
 // FUNCTION: SPEL 0x41e9d0
@@ -135,44 +173,4 @@ void turn_sky(float direction)
         sky_x_float = (float)sky_x;
     }
     place_sky();
-}
-
-// GLOBAL: SPEL 0x4eabdc
-extern IDirectDrawSurface_ *front_buffer;
-// GLOBAL: SPEL 0x4eabc0
-extern IDirectDrawSurface_ *third_surface;
-// FUNCTION: SPEL 0x465670
-void restore_surface(IDirectDrawSurface_ *surface);
-// FUNCTION: SPEL 0x4650c0
-const char *dd_error(long result);
-// FUNCTION: SPEL 0x420760
-int get_config_489629();
-
-inline void blit_sky(SkyBlit *part)
-{
-    long result;
-    switch (get_config_489629()) {
-    case 1:
-        restore_surface(front_buffer);
-        result = front_buffer->Blt(&part->to, (IDirectDrawSurface_ *)sky_surface, &part->from, 0x1000000, 0);
-        if (result)
-            fatal_error(" %s(%d) : blitting error (%s).", "C:\\work\\A2racII\\Game\\gfx_sky.cpp", 92, dd_error(result));
-        break;
-    case 2:
-        restore_surface(third_surface);
-        result = third_surface->Blt(&part->to, (IDirectDrawSurface_ *)sky_surface, &part->from, 0x1000000, 0);
-        if (result)
-            fatal_error(" %s(%d) : blitting error (%s).", "C:\\work\\A2racII\\Game\\gfx_sky.cpp", 101, dd_error(result));
-        break;
-    }
-}
-
-// FUNCTION: SPEL 0x41e850
-void draw_sky()
-{
-    if (sky_loaded) {
-        blit_sky(&sky_part_1);
-        if (sky_wraps)
-            blit_sky(&sky_part_2);
-    }
 }
