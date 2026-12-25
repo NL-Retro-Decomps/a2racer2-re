@@ -1,8 +1,16 @@
 // snd_main.cpp: the samples of the race. The file is named by its __FILE__; the names are ours.
+#include <stdlib.h>
+#include <math.h>
 #include "spel.h"
 
+#pragma pack(push, 1)
+struct SampleName {
+    char name[15];
+    int preload;             // +0x0f 1 for a sample that is loaded before the race
+};
+#pragma pack(pop)
 // GLOBAL: SPEL 0x48baf0
-extern char sample_names[87][19];
+extern SampleName sample_names[86];
 struct ObjectSample {
     int sample;              // +0x00 -1 for none
     int object;              // +0x04 -1 for a free entry
@@ -36,7 +44,7 @@ int sndfx_play(int n)
         return -1;
     if (n < 0 || n > 86)
         fatal_error("SNDFX sample out of bounds\n");
-    int sample = play_sample(sample_names[n], 0);
+    int sample = play_sample(sample_names[n].name, 0);
     set_sample_volume(sample, -500 - volume);
     return sample;
 }
@@ -49,7 +57,7 @@ int sndfx_loop(int n)
         return -1;
     if (n < 0 || n > 86)
         fatal_error("SNDFX sample out of bounds\n");
-    int sample = play_sample(sample_names[n], 1);
+    int sample = play_sample(sample_names[n].name, 1);
     set_sample_volume(sample, -500 - volume);
     return sample;
 }
@@ -144,6 +152,36 @@ void sndfx_stop_object_sample(int object)
     }
 }
 
+// Not 0: the samples are panned. The name is ours.
+// GLOBAL: SPEL 0x4d9a94
+extern int sound_3d;
+
+// Plays the sample of an object where it stands from the player's car.
+// FUNCTION: SPEL 0x428bc0
+int sndfx_play_object_sample(int object, int loop)
+{
+    int angle;
+    int sample = vehicles[object].sample;
+    if (!sample)
+        return 1;
+    D3DVECTOR pos = d3d_objects[vehicles[object].d3d].pos;
+    D3DVECTOR car = d3d_objects[vehicles[player_object].d3d].pos;
+    int dx = (int)(pos.x - car.x);
+    int dz = (int)(pos.z - car.z);
+    if (sound_3d) {
+        Matrix m = *(Matrix *)d3d_objects[vehicles[player_object].d3d].matrix;
+        D3DVECTOR d(dx, 0.0f, dz);
+        d = Normalize(d);
+        angle = (int)((d.x * m.m[2][2] - d.z * m.m[2][0]) * 90.0f);
+        if (angle < -90)
+            angle = -90;
+        if (angle >= 90)
+            angle = 90;
+    } else
+        angle = 0;
+    return sndfx_update_object_sample(object, sample, angle, abs(dx) + abs(dz), loop);
+}
+
 // Puts the triggers of the next 20 chunks back to 0 where they are 1.
 // FUNCTION: SPEL 0x428de0
 void clear_triggers(int object)
@@ -159,5 +197,94 @@ void clear_triggers(int object)
             chunks[chunk_map[n]].trigger[0] = 0;
         if (second == 1)
             chunks[chunk_map[n]].trigger[1] = 0;
+    }
+}
+
+#define SND_MAIN "C:\\work\\A2racII\\Game\\snd_main.cpp"
+struct SoundBuffer_;
+struct SoundBufferVtbl_ {
+    void *before[17];
+    long (__stdcall *SetFrequency)(SoundBuffer_ *, unsigned long hz);            // +0x44
+};
+struct SoundBuffer_ {
+    SoundBufferVtbl_ *lpVtbl;
+};
+struct Sample {
+    char name[40];           // +0x00
+    SoundBuffer_ *buffer;    // +0x28
+    SoundBuffer_ *buffer3d;  // +0x2c
+    int used;                // +0x30
+    int f34, f38, f3c;
+};
+// GLOBAL: SPEL 0x4eac38
+extern Sample *samples;
+// FUNCTION: SPEL 0x467fe0
+int play_sample_at_volume(const char *name, int volume, int loop);
+// FUNCTION: SPEL 0x4678c0
+int get_sample_frequency(int sample);
+// FUNCTION: SPEL 0x467800
+void set_sample_frequency(int sample, int hz);
+
+inline void reset_sample_frequency(int sample)
+{
+    if (samples[sample].used)
+        if (samples[sample].buffer->lpVtbl->SetFrequency(samples[sample].buffer, 0))
+            fatal_error(" %s(%d) : sound buffer index illegal %d\n", SND_MAIN, 146, sample);
+}
+
+// FUNCTION: SPEL 0x428590
+void init_sounds()
+{
+    int i;
+    float low = (float)log((double)abs(-100));
+    float high = (float)log((double)abs(-3000));
+    float step = (high - low) * 0.0004f;
+    for (i = 0; i < 2500; i++) {
+        int volume = (int)-pow(2.718281828f, i * step + low);
+        if (volume > -100)
+            volume = -100;
+        if (volume < -3000)
+            volume = -3000;
+        distance_volume[i] = volume;
+    }
+    for (i = 0; i < 181; i++)
+        panning[i] = (i - 90) * 111;
+    for (i = 0; i < 20; i++) {
+        object_samples[i].sample = -1;
+        object_samples[i].object = -1;
+    }
+    for (i = 0; i < 86; i++)
+        if (sample_names[i].preload) {
+            int sample = play_sample(sample_names[i].name, 0);
+            set_sample_volume(sample, -10000);
+        }
+}
+
+// FUNCTION: SPEL 0x428780
+void sndfx_start_object_sample(int slot, int sample, int object, int angle, int distance, int loop)
+{
+    int volume = get_config_489631();
+    if (volume) {
+        if (distance < 0 || distance >= 2500)
+            distance = 0;
+        int loudness = distance_volume[distance] - volume;
+        if (slot < 0 || slot >= 20)
+            fatal_error("%s (%d) Illegal value for index object sample: %d!", SND_MAIN, 424, slot);
+        if (sample < 0 || sample >= 86)
+            fatal_error("%s (%d) Illegal value given for object sample: %d \nSample does not exist, sndfx_index", SND_MAIN, 430, sample);
+        object_samples[slot].sample = play_sample_at_volume(sample_names[sample].name, loudness, loop != 0);
+        set_sample_volume(object_samples[slot].sample, distance_volume[distance] - volume - 100);
+        int pan = angle + 90;
+        if (pan < 0 || pan >= 181)
+            fatal_error("%s (%d) Panning incorrect! panning index:%d", SND_MAIN, 451, pan);
+        set_sample_panning(object_samples[slot].sample, panning[pan]);
+        reset_sample_frequency(object_samples[slot].sample);
+        int hz = get_sample_frequency(object_samples[slot].sample) + rand() % 500;
+        if (hz < 8000)
+            hz = 8000;
+        if (hz > 40000)
+            hz = 40000;
+        set_sample_frequency(object_samples[slot].sample, hz);
+        object_samples[slot].object = object;
     }
 }

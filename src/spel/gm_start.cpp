@@ -142,6 +142,41 @@ void set_input_devices(int device)
     }
 }
 
+// FUNCTION: SPEL 0x46ebc0
+void poll_joysticks();
+// FUNCTION: SPEL 0x466960
+int key_is_pressed(int key, int device);
+
+// The keys that are pressed, a bit for each.
+// FUNCTION: SPEL 0x4246c0
+int read_input_keys()
+{
+    int keys = 0;
+    if (!input_inited)
+        fatal_error("(handle_input_module) input module not inited (call init_input_module)");
+    if (input_device == 3)
+        fatal_error("(handle_input_module) trying to read wrong input device (device is STEAR)");
+    if (input_device == 2)
+        poll_joysticks();
+    if (key_is_pressed(input_left, input_source))
+        keys |= 1;
+    if (key_is_pressed(input_right, input_source))
+        keys |= 2;
+    if (key_is_pressed(input_up, input_source))
+        keys |= 4;
+    if (key_is_pressed(input_down, input_source))
+        keys |= 8;
+    if (key_is_pressed(input_extra1, input_source))
+        keys |= 16;
+    if (key_is_pressed(input_extra2, input_source))
+        keys |= 32;
+    if (key_is_pressed(input_7, input_source))
+        keys |= 64;
+    if (key_is_pressed(input_8, input_source))
+        keys |= 128;
+    return keys;
+}
+
 // FUNCTION: SPEL 0x4247f0
 int handle_input_module(int width, int height, int *x_out, int *y_out)
 {

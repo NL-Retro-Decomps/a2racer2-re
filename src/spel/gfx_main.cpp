@@ -270,3 +270,28 @@ void show_wait_screen(int focus, int index)
         surface->Release();
     }
 }
+
+// GLOBAL: SPEL 0x4d9b00
+extern int overlay_detail;
+// GLOBAL: SPEL 0x4a7d7c
+extern unsigned long extra_time_shown;
+// FUNCTION: SPEL 0x4214d0
+int read_timer(int timer);
+
+// The time that is left to the next checkpoint. At a checkpoint "EXTRA TIJD" blinks for two seconds.
+// FUNCTION: SPEL 0x41a5f0
+void draw_checkpoint_time(int focus)
+{
+    if (overlay_detail > 2) {
+        draw_2d_item(focus, 73, 0, 0, 0, 0);
+        draw_2d_text(focus, 74, &fonts[check_resolution(font_resolution)][check_font(10)], 1, "CHECKPOINT");
+        int time = read_timer(11);
+        draw_2d_text(focus, 75, &fonts[check_resolution(font_resolution)][check_font(11)], 1, "%02d:%02d:%d", time / 1000 / 60, time / 1000 % 60, time / 100 % 10);
+        if (lap_time_new) {
+            extra_time_shown = GetTickCount();
+            lap_time_new = 0;
+        }
+        if (GetTickCount() - extra_time_shown <= 2000 && (GetTickCount() / 100 & 1))
+            draw_2d_text(focus, 76, &fonts[check_resolution(font_resolution)][check_font(10)], 1, "EXTRA TIJD");
+    }
+}

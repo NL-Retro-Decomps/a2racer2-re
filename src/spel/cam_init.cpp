@@ -16,6 +16,8 @@ public:
     void unlock_position();
     // FUNCTION: SPEL 0x4477f0
     void lock_target(int object, D3DVECTOR offset);
+    // FUNCTION: SPEL 0x447720
+    D3DVECTOR get_position_offset();
     // FUNCTION: SPEL 0x447820
     D3DVECTOR get_target_offset();
     // FUNCTION: SPEL 0x447ab0
@@ -27,7 +29,8 @@ public:
     void set_f7c(int n) { f7c = n; }
     char pad00[0x70];
     int position_locked;     // +0x70
-    char pad74[8];
+    int target_locked;       // +0x74
+    int f78;
     int f7c;                 // +0x7c
     char pad80[0xe0];
 };
@@ -216,4 +219,26 @@ void follow_object(int object)
 int get_view()
 {
     return current_view;
+}
+
+// Puts the path's camera where the active one is and holds it to the player's car.
+// FUNCTION: SPEL 0x415b20
+void follow_with_path_camera()
+{
+    c_camera &from = cameras[game_cameras.active];
+    int camera = game_cameras.ids[6];
+    D3DVECTOR position, target;
+    if (from.position_locked)
+        position = from.get_position_offset();
+    else
+        position = D3DVECTOR(0.0f, 0.0f, 0.0f);
+    if (cameras[game_cameras.active].target_locked)
+        target = cameras[game_cameras.active].get_target_offset();
+    else
+        target = D3DVECTOR(0.0f, 0.0f, 0.0f);
+    int d3d = vehicles[player_object].d3d;
+    cameras[camera].lock_position(d3d, position);
+    cameras[camera].lock_target(d3d, target);
+    cameras[camera].update();
+    change_active_camera(6);
 }

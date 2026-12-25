@@ -49,6 +49,18 @@ template class T_ARRAY<DeviceEntry>;
 // SYNTHETIC: SPEL 0x4649a0
 // ?exit@?$T_ARRAY@VDeviceEntry@@@@QAEXXZ
 
+// The list of the devices. Its class is ours: an array whose destructor frees it once more.
+class DeviceEntries : public T_ARRAY<DeviceEntry> {
+public:
+    DeviceEntries();
+    ~DeviceEntries();
+};
+// FUNCTION: SPEL 0x460fe0
+DeviceEntries::~DeviceEntries()
+{
+    exit();
+}
+
 class c_texture {
 public:
     ~c_texture();

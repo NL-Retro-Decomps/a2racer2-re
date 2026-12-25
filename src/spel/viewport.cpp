@@ -103,6 +103,15 @@ int new_background_material(int texture);
 // FUNCTION: SPEL 0x44f1a0
 int set_background(int material, int viewport);
 
+// FUNCTION: SPEL 0x45c870
+void init_viewports(int n)
+{
+    if (!viewports_ready) {
+        viewports = new T_ARRAY<Viewport *>("_d3d_viewport_ptr", "viewport_t", n);
+        viewports_ready = 1;
+    }
+}
+
 // FUNCTION: SPEL 0x45c9c0
 void exit_viewports()
 {

@@ -1,17 +1,22 @@
 // plr_car.cpp: small functions of the player's car. The file is named by its __FILE__; the names
 // are ours.
+#include <stdlib.h>
 #include "spel.h"
 
 // GLOBAL: SPEL 0x48b438
 extern int player_ai;
 // GLOBAL: SPEL 0x4d9e64
 extern int player_on_ai;
+struct Contact {
+    int hit;                 // +0x00
+    int type;                // +0x04 0 the world, 1 another object
+    int a;                   // +0x08 the two objects
+    int b;                   // +0x0c
+    int f10, f14, f18;
+    D3DVECTOR normal;        // +0x1c
+};
 // GLOBAL: SPEL 0x4e6760
-extern int contact;
-// GLOBAL: SPEL 0x4e6768
-extern int contact_a;
-// GLOBAL: SPEL 0x4e676c
-extern int contact_b;
+extern Contact contact_record;
 // FUNCTION: SPEL 0x406800
 void init_ai(int object, int a, int waypoint, int b);
 // FUNCTION: SPEL 0x427de0
@@ -40,9 +45,274 @@ void player_from_ai()
 // FUNCTION: SPEL 0x427c70
 int handle_player_contact()
 {
-    if (!contact)
+    if (!contact_record.hit)
         fatal_error("%s(%d) :collision not active error\n", "C:\\work\\A2racII\\Game\\plr_car.cpp", 1954);
-    if (contact_a == player_object || contact_b == player_object)
+    if (contact_record.a == player_object || contact_record.b == player_object)
         player_hit(player_object);
     return 1;
+}
+
+#define PLR_CAR "C:\\work\\A2racII\\Game\\plr_car.cpp"
+// FUNCTION: SPEL 0x427190
+void damage_object(int object, Contact *c);
+// FUNCTION: SPEL 0x427730
+Contact swap_contact(Contact *c);
+
+// The name is the game's own.
+// FUNCTION: SPEL 0x427ad0
+int mesh_damage_collision_func(int object)
+{
+    trace("\nEntering -> mesh_damage_collision_func(%d).\n", object);
+    if (!contact_record.hit)
+        fatal_error("%s(%d) :collision not active error\n", PLR_CAR, 1894);
+    switch (contact_record.type) {
+    case 1:
+        trace("Object-type collision.\n");
+        trace("Struct.object1 = %d, Struct.object2 = %d.\n", contact_record.a, contact_record.b);
+        if (vehicles[contact_record.a].collision == (void (*)(int))mesh_damage_collision_func) {
+            trace("Handling damage for object1 [%d].\n", object);
+            damage_object(contact_record.a, &contact_record);
+        }
+        if (vehicles[contact_record.b].collision == (void (*)(int))mesh_damage_collision_func) {
+            trace("Object2 has collision function...\n");
+            Contact swapped = swap_contact(&contact_record);
+            trace("Handling damage for object2 [%d].\n", contact_record.b);
+            damage_object(contact_record.b, &swapped);
+        }
+        trace("Passing control to player_car_collision.\n");
+        if (contact_record.a == player_object || contact_record.b == player_object)
+            player_hit(player_object);
+        break;
+    case 0:
+        trace("World-type collision.\n");
+        trace("Handling damage for object %d.\n", object);
+        damage_object(object, &contact_record);
+        trace("Passing control to player_car_collision.\n");
+        if (contact_record.a == player_object)
+            player_hit(player_object);
+        break;
+    }
+    trace("Returning.\n");
+    return 1;
+}
+
+// FUNCTION: SPEL 0x420740
+int get_config_489631();
+// FUNCTION: SPEL 0x467800
+void set_sample_frequency(int sample, int hz);
+// FUNCTION: SPEL 0x467950
+void set_sample_volume(int sample, int volume);
+// GLOBAL: SPEL 0x4a63d8
+extern float engine_volume;
+// The two samples of the engine, -1 for none.
+// GLOBAL: SPEL 0x4d9ce4
+extern int engine_sample;
+// GLOBAL: SPEL 0x4d9ce8
+extern int engine_sample_2;
+
+// FUNCTION: SPEL 0x427070
+void update_engine_sound()
+{
+    int quiet = get_config_489631();
+    if (quiet && engine_sample != -1 && engine_sample_2 != -1) {
+        int turns = (int)engine_volume;
+        int hz = 24000 - turns;
+        if (hz < 11000)
+            hz = 11000;
+        if (hz > 24000)
+            hz = 24000;
+        int volume = -(turns / 8);
+        if (volume > -100)
+            volume = -100;
+        if (volume < -2000)
+            volume = -2000;
+        set_sample_frequency(engine_sample, hz);
+        set_sample_volume(engine_sample, volume - quiet - 200);
+        hz = 10000 - (int)(engine_volume * -3.0f);
+        volume = (int)engine_volume / 2 - 2000;
+        if (volume > -100)
+            volume = -100;
+        if (volume < -2000)
+            volume = -2000;
+        if (hz > 40000)
+            hz = 40000;
+        set_sample_frequency(engine_sample_2, hz);
+        set_sample_volume(engine_sample_2, volume - quiet - 200);
+    }
+}
+
+// How hard the last hit was.
+// GLOBAL: SPEL 0x4e6788
+extern float impact;
+// GLOBAL: SPEL 0x4d9e20
+extern unsigned long last_crash;
+// GLOBAL: SPEL 0x48b468
+extern int scrape_sample;
+// GLOBAL: SPEL 0x48b470
+extern int soft_crashes[2];
+// GLOBAL: SPEL 0x48b478
+extern int crashes[2];
+// GLOBAL: SPEL 0x48b480
+extern int hard_crashes[2];
+// FUNCTION: SPEL 0x4286a0
+int sndfx_play(int n);
+// FUNCTION: SPEL 0x467050
+int is_sample_playing(int sample);
+
+// FUNCTION: SPEL 0x427cc0
+void play_crash()
+{
+    int force = (int)impact;
+    if (GetTickCount() - last_crash < 300) {
+        if (force < 18000 && contact_record.type == 0) {
+            if (scrape_sample == -1)
+                scrape_sample = sndfx_play(82);
+            else if (!is_sample_playing(scrape_sample))
+                scrape_sample = sndfx_play(82);
+        }
+    } else if (force < 18000)
+        sndfx_play(soft_crashes[rand() % 2]);
+    else if (force < 25000)
+        sndfx_play(crashes[rand() % 2]);
+    else
+        sndfx_play(hard_crashes[rand() % 2]);
+    last_crash = GetTickCount();
+}
+
+// GLOBAL: SPEL 0x4d9e3c
+extern int turbo_tank;
+// The import of timeGetTime.
+typedef int (__stdcall *time_function)();
+// GLOBAL: SPEL 0x4fd408
+extern time_function get_milliseconds;
+// GLOBAL: SPEL 0x4d9e1c
+extern int turbo_tick_time;
+// GLOBAL: SPEL 0x4d9e18
+extern int turbo_sounded;
+// GLOBAL: SPEL 0x48b464
+extern int turbo_sample;
+// GLOBAL: SPEL 0x4d9cf0
+extern float f_4d9cf0;
+// GLOBAL: SPEL 0x4d9dfc
+extern int skidding;
+// FUNCTION: SPEL 0x4670f0
+void stop_sample(int sample);
+
+inline float tuning(int i) { return car_table[player_car].field[i]; }
+
+// The turbo: while it is on the tank empties, a unit every tenth of a second.
+// FUNCTION: SPEL 0x425cf0
+void use_turbo(int object, int on)
+{
+    if (on) {
+        int now = get_milliseconds();
+        if (now - turbo_tick_time < 100)
+            return;
+        turbo_tick_time = now;
+        if (turbo_tank > 0) {
+            if ((turbo_sample == -1 || !is_sample_playing(turbo_sample)) && !turbo_sounded) {
+                turbo_sample = sndfx_play(84);
+                turbo_sounded = 1;
+            }
+            turbo_tank--;
+            if (tuning(50) != 6.0f)
+                f_4d9cf0 = tuning(50);
+            car_table[player_car].field[50] = 6.0f;
+            skidding = 1;
+            return;
+        }
+    } else {
+        if (turbo_sample != -1 && is_sample_playing(turbo_sample))
+            stop_sample(turbo_sample);
+        turbo_sounded = 0;
+    }
+    skidding = 0;
+    car_table[player_car].field[50] = f_4d9cf0;
+}
+
+// GLOBAL: SPEL 0x4d9af0
+extern int f_4d9af0;
+// The steering of a joystick by how far it is moved.
+// GLOBAL: SPEL 0x4d9cf8
+extern int steering_curve[31];
+// GLOBAL: SPEL 0x4d9cd8
+extern float steering;
+// GLOBAL: SPEL 0x4d9cdc
+extern float throttle;
+// GLOBAL: SPEL 0x4d9e08
+extern int brake;
+// GLOBAL: SPEL 0x4d9df8
+extern int gear_button;
+// GLOBAL: SPEL 0x4a63cc
+extern int f_4a63cc;
+#undef ARRAY_FILE
+#include "di_list.h"
+// GLOBAL: SPEL 0x4e4810
+extern DIInput di_input;
+// FUNCTION: SPEL 0x4247f0
+int handle_input_module(int width, int height, int *x_out, int *y_out);
+
+// FUNCTION: SPEL 0x426e00
+void drive_by_input_module(int object)
+{
+    int x, y, buttons;
+    if (f_4d9af0 == 1) {
+        buttons = handle_input_module(60, 40, &x, &y);
+        if (x <= 30)
+            steering = 30 - steering_curve[30 - x];
+        else
+            steering = steering_curve[x - 30] + 30;
+        throttle = y;
+        if (throttle < 10.0f)
+            throttle = 0.0f;
+    } else {
+        buttons = handle_input_module(100, 100, &x, &y);
+        if (y >= 50) {
+            throttle = (y - 50) * 2;
+            brake = 0;
+        } else {
+            throttle = 0.0f;
+            brake = (50 - y) * 2;
+        }
+        steering = (x - 50) * 2;
+    }
+    if (buttons & 16) {
+        gear_button = 1;
+        f_4a63cc = 0;
+    } else
+        gear_button = 0;
+    if (buttons & 32)
+        use_turbo(object, 1);
+    else
+        use_turbo(object, 0);
+}
+
+inline int joystick_button(int button)
+{
+    int joystick = di_input.joystick1;
+    return di_input.get_joystick_button(joystick, button);
+}
+inline void joystick_axes(int *x, int *y, int *z)
+{
+    int joystick = di_input.joystick1;
+    di_input.get_joystick(joystick, x, y, z);
+}
+
+// FUNCTION: SPEL 0x426f50
+void drive_by_joystick(int object)
+{
+    int x, y, z;
+    joystick_axes(&x, &y, &z);
+    x = (x + 1000) * 60 / 2000;
+    y = (y + 1000) * 40 / 2000;
+    if (x <= 30)
+        steering = 30 - steering_curve[30 - x];
+    else
+        steering = steering_curve[x - 30] + 30;
+    throttle = 40 - y;
+    gear_button = joystick_button(1) != 0;
+    if (joystick_button(0))
+        use_turbo(object, 1);
+    else
+        use_turbo(object, 0);
 }

@@ -167,3 +167,47 @@ void save_records()
         }
     }
 }
+
+struct RacerSlot {
+    int car;                 // +0x00
+    int time;                // +0x04
+    int position;            // +0x08
+    int object;              // +0x0c
+    int finished;            // +0x10
+    int f14;                 // +0x14
+    float values[8];         // +0x18 GAME.INI writes them as VAL%d
+    int parts[8];            // +0x38 GAME.INI writes them as DAM%d
+};
+// GLOBAL: SPEL 0x485b20
+extern RacerSlot racer_slots[3];
+// FUNCTION: SPEL 0x4114a0
+void rank_racers();
+// FUNCTION: SPEL 0x415990
+int sequence_none();
+// FUNCTION: SPEL 0x46aa30
+void write_ini_string_setting(const char *section, const char *key, const char *value);
+
+// FUNCTION: SPEL 0x422d40
+void save_racers()
+{
+    char key[32];
+    char value[100];
+    open_ini("GAME.INI");
+    if (f_4d9e54) {
+        rank_racers();
+        sequence_none();
+        for (int i = 0; i < 3; i++) {
+            sprintf(key, "%d", i);
+            sprintf(value, "%d,%d,%d", racer_slots[i].car, racer_slots[i].position, racer_slots[i].time);
+            write_ini_string_setting("RACERS", key, value);
+            sprintf(key, "DAM%d", i);
+            sprintf(value, "%d,%d,%d,%d,%d,%d,%d,%d", racer_slots[i].parts[0], racer_slots[i].parts[1], racer_slots[i].parts[2], racer_slots[i].parts[3],
+                racer_slots[i].parts[4], racer_slots[i].parts[5], racer_slots[i].parts[6], racer_slots[i].parts[7]);
+            write_ini_string_setting("RACERS", key, value);
+            sprintf(key, "VAL%d", i);
+            sprintf(value, "%f,%f,%f,%f,%f,%f,%f,%f", racer_slots[i].values[0], racer_slots[i].values[1], racer_slots[i].values[2], racer_slots[i].values[3],
+                racer_slots[i].values[4], racer_slots[i].values[5], racer_slots[i].values[6], racer_slots[i].values[7]);
+            write_ini_string_setting("RACERS", key, value);
+        }
+    }
+}

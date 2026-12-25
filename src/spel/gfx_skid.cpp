@@ -23,6 +23,8 @@ SkidMark skid_marks[20];
 extern int skid_texture;
 // FUNCTION: SPEL 0x42b220
 int get_texture(const char *name);
+// FUNCTION: SPEL 0x450e70
+void transform_point(D3DVECTOR *to, const D3DVECTOR *v, const float *matrix);
 // FUNCTION: SPEL 0x41d880
 void skid_wheel(int object, LVertex *to, float *matrix, float x, float z);
 // FUNCTION: SPEL 0x441ef0
@@ -43,6 +45,26 @@ int check_skid(int index)
         fatal_error("%s (%d) skidmark index incorrect! Index was:%d", "C:\\work\\A2racII\\Game\\gfx_skid.cpp", 42, index);
     return index;
 }
+
+// skid_wheels calls it four times; without this /Ob2 takes it in.
+#pragma auto_inline(off)
+// One end of a skid mark: the place of a rear wheel, moved by z across the way the car goes.
+// FUNCTION: SPEL 0x41d880
+void skid_wheel(int object, LVertex *to, float *matrix, float x, float z)
+{
+    D3DVECTOR out;
+    D3DVECTOR p(x, 1.0f, -(car_table[player_car].field[5] * 10.0f));
+    D3DVECTOR d = Normalize(*(D3DVECTOR *)&vehicles[object].lateral);
+    out.x = d.z;
+    out.y = 0.0f;
+    out.z = -d.x;
+    out.x *= z;
+    out.z *= z;
+    p += out;
+    transform_point(&out, &p, matrix);
+    to->pos = out;
+}
+#pragma auto_inline(on)
 
 struct Matrix4 {
     float m[16];
