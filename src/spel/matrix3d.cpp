@@ -204,8 +204,109 @@ Vec multiply_vector(const Vec &v, const Mat &m)
     return to;
 }
 
+// The LU decomposition of "Numerical Recipes in C" (ludcmp and lubksb), counted from 0 and for 4 rows.
+// FUNCTION: SPEL 0x45e750
+void ludcmp(float a[4][4], int *index, float *d);
+// FUNCTION: SPEL 0x45e670
+void lubksb(float a[4][4], int *index, float *b);
+
 // FUNCTION: SPEL 0x45e5c0
-Mat inverse(const Mat &m);
+Mat inverse(const Mat &m)
+{
+    Mat a = m;
+    Mat y;
+    int index[4];
+    float column[4];
+    float d;
+    int i, j;
+    ludcmp(a.m, index, &d);
+    for (j = 0; j < 4; j++) {
+        for (i = 0; i < 4; i++)
+            column[i] = 0.0f;
+        column[j] = 1.0f;
+        lubksb(a.m, index, column);
+        for (i = 0; i < 4; i++)
+            y.m[i][j] = column[i];
+    }
+    return y;
+}
+
+// FUNCTION: SPEL 0x45e670
+void lubksb(float a[4][4], int *index, float *b)
+{
+    int i, ii = -1, ip, j;
+    float sum;
+    for (i = 0; i < 4; i++) {
+        ip = index[i];
+        sum = b[ip];
+        b[ip] = b[i];
+        if (ii >= 0)
+            for (j = ii; j <= i - 1; j++)
+                sum -= a[i][j] * b[j];
+        else if (sum != 0.0)
+            ii = i;
+        b[i] = sum;
+    }
+    for (i = 3; i >= 0; i--) {
+        sum = b[i];
+        for (j = i + 1; j < 4; j++)
+            sum -= a[i][j] * b[j];
+        b[i] = sum / a[i][i];
+    }
+}
+
+// FUNCTION: SPEL 0x45e750
+void ludcmp(float a[4][4], int *index, float *d)
+{
+    int i, imax, j, k;
+    float big, dum, sum, temp;
+    float vv[4];
+    *d = 1.0f;
+    for (i = 0; i < 4; i++) {
+        big = 0.0f;
+        for (j = 0; j < 4; j++)
+            if ((temp = (float)fabs(a[i][j])) > big)
+                big = temp;
+        vv[i] = 1.0f / big;
+    }
+    for (j = 0; j < 4; j++) {
+        for (i = 0; i < j; i++) {
+            sum = a[i][j];
+            for (k = 0; k < i; k++)
+                sum -= a[i][k] * a[k][j];
+            a[i][j] = sum;
+        }
+        big = 0.0f;
+        for (i = j; i < 4; i++) {
+            sum = a[i][j];
+            for (k = 0; k < j; k++)
+                sum -= a[i][k] * a[k][j];
+            a[i][j] = sum;
+            if ((dum = vv[i] * (float)fabs(sum)) >= big) {
+                big = dum;
+                imax = i;
+            }
+        }
+        if (j != imax) {
+            for (k = 0; k < 4; k++) {
+                dum = a[imax][k];
+                a[imax][k] = a[j][k];
+                a[j][k] = dum;
+            }
+            *d = -(*d);
+            vv[imax] = vv[j];
+        }
+        index[j] = imax;
+        if (a[j][j] == 0.0f)
+            a[j][j] = 1.0e-20f;
+        if (j != 3) {
+            dum = 1.0f / a[j][j];
+            for (i = j + 1; i < 4; i++)
+                a[i][j] *= dum;
+        }
+    }
+}
+
 Mat transpose(const Mat &m);
 
 // FUNCTION: SPEL 0x45e550

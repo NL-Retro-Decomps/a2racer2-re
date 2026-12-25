@@ -24,8 +24,6 @@ struct SurfaceC {
 extern SurfaceC *back_buffer;
 // FUNCTION: SPEL 0x4650c0
 const char *dd_error(long result);
-// FUNCTION: SPEL 0x465670
-void restore_surface(SurfaceC *surface);
 
 struct PaletteEntry {
     unsigned char r, g, b, flags;
@@ -212,6 +210,9 @@ void put_color(unsigned long colour, int bits, void *to)
         break;
     }
 }
+
+// FUNCTION: SPEL 0x465670
+void restore_surface(SurfaceC *surface);
 
 // FUNCTION: SPEL 0x468700
 void find_pixel_format()

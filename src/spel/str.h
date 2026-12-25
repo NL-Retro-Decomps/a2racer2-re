@@ -9,6 +9,9 @@ void fatal_error(const char *fmt, ...);
 // GLOBAL: SPEL 0x48aa3c
 extern const char string_not_initialised[];
 
+// FUNCTION: SPEL 0x47d4f0
+int compare_names(const char *a, const char *b);
+
 // The input library was built with an older copy of the file.
 #ifndef STR_FILE
 #define STR_FILE "c:\\visual~1\\dplib\\str.h"
@@ -37,6 +40,13 @@ public:
 #line STR_LINE STR_FILE
         if (!state) fatal_error(string_not_initialised, __FILE__, __LINE__);
         return data;
+    }
+
+    int operator==(const char *s)
+    {
+#line 58 STR_FILE
+        if (!state) fatal_error(string_not_initialised, __FILE__, __LINE__);
+        return !compare_names(data, s);
     }
 
     char *data;              // +0x00

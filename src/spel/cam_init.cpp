@@ -20,14 +20,29 @@ public:
     D3DVECTOR get_target_offset();
     // FUNCTION: SPEL 0x447ab0
     void update();
+    // FUNCTION: SPEL 0x4478c0
+    void unlock_target();
+    // FUNCTION: SPEL 0x4475a0
+    void enable_dampening(float factor);
+    void set_f7c(int n) { f7c = n; }
     char pad00[0x70];
     int position_locked;     // +0x70
-    char pad74[0xec];
+    char pad74[8];
+    int f7c;                 // +0x7c
+    char pad80[0xe0];
 };
 // GLOBAL: SPEL 0x4e66a0
 extern T_ARRAY<c_camera> cameras;
+// The race's cameras. One structure: CONFIRMED by the loop of init_all_cameras (0x413ed0), which VC 5.0
+// makes two memsets of when these are two arrays.
+struct GameCameras {
+    int ids[10];             // +0x00 index into cameras
+    int chunks[10];          // +0x28 the road chunk each is at
+    int active;              // +0x50
+    int view_chunk;          // +0x54
+};
 // GLOBAL: SPEL 0x4a7078
-extern int camera_ids[10];
+extern GameCameras game_cameras;
 // FUNCTION: SPEL 0x4142b0
 void change_active_camera(int camera);
 // FUNCTION: SPEL 0x414b70
@@ -41,14 +56,160 @@ extern int temp_camera_object;
 // FUNCTION: SPEL 0x446e30
 int new_camera();
 
+// GLOBAL: SPEL 0x486644
+extern int followed_object;
+// GLOBAL: SPEL 0x4d9e28
+extern int player_object;
+// FUNCTION: SPEL 0x446d80
+void init_cameras(int n);
+// FUNCTION: SPEL 0x4147f0
+void init_player_camera();
+// FUNCTION: SPEL 0x414040
+void init_temp_camera(int camera);
+// FUNCTION: SPEL 0x414140
+void init_topview_camera(int camera);
+
+// FUNCTION: SPEL 0x413ed0
+void init_all_cameras()
+{
+    for (int i = 0; i < 10; i++) {
+        game_cameras.ids[i] = 0;
+        game_cameras.chunks[i] = 1;
+    }
+    trace("Calling 'init_cameras'\n");
+    init_cameras(10);
+    trace("Calling 'init_player_camera'\n");
+    init_player_camera();
+    trace("Calling 'init_start_camera'\n");
+    game_cameras.ids[1] = new_camera();
+    trace("Calling 'init_temp_camera'\n");
+    init_temp_camera(7);
+    trace("Calling 'init_ai_cockpit_camera'\n");
+    game_cameras.ids[8] = new_camera();
+    cameras[game_cameras.ids[8]].lock_position(vehicles[temp_camera_object].d3d, D3DVECTOR(0.0f, 13.5f, 0.0f));
+    trace("Calling 'init_topview_camera'\n");
+    init_topview_camera(3);
+    trace("Calling 'init_tankstation_camera'\n");
+    game_cameras.ids[4] = new_camera();
+    trace("Calling 'init_any_camera'\n");
+    game_cameras.ids[6] = new_camera();
+    trace("Calling 'add_camera'\n");
+    game_cameras.ids[5] = new_camera();
+    trace("Calling 'change_active_camera'\n");
+    change_active_camera(0);
+    trace("Exiting 'init_game_cameras'\n");
+}
+
 // FUNCTION: SPEL 0x414040
 void init_temp_camera(int camera)
 {
     if (camera < 0 || camera > 10)
         fatal_error("(init_temp_camera) illegal camera index(%d) max. (%d)\n", camera, 10);
-    camera_ids[camera] = new_camera();
-    cameras[camera_ids[camera]].lock_position(vehicles[temp_camera_object].d3d, D3DVECTOR(0.0f, 30.0f, -90.0f));
-    cameras[camera_ids[camera]].lock_target(vehicles[temp_camera_object].d3d, D3DVECTOR(0.0f, 0.0f, 0.0f));
+    game_cameras.ids[camera] = new_camera();
+    cameras[game_cameras.ids[camera]].lock_position(vehicles[temp_camera_object].d3d, D3DVECTOR(0.0f, 30.0f, -90.0f));
+    cameras[game_cameras.ids[camera]].lock_target(vehicles[temp_camera_object].d3d, D3DVECTOR(0.0f, 0.0f, 0.0f));
+}
+
+// FUNCTION: SPEL 0x414140
+void init_topview_camera(int camera)
+{
+    if (camera < 0 || camera > 10)
+        fatal_error("(init_topview_camera) illegal camera index(%d) max. (%d)\n", camera, 10);
+    game_cameras.ids[camera] = new_camera();
+    D3DVECTOR above = d3d_objects[vehicles[player_object].d3d].pos;
+    above.y += 15.0f;
+    cameras[game_cameras.ids[camera]].set_position(above);
+    cameras[game_cameras.ids[camera]].lock_position(vehicles[player_object].d3d, D3DVECTOR(100.0f, 15.0f, 0.0f));
+    cameras[game_cameras.ids[camera]].lock_target(vehicles[player_object].d3d, D3DVECTOR(0.0f, 15.0f, 0.0f));
+}
+
+// FUNCTION: SPEL 0x4142b0
+void change_active_camera(int camera)
+{
+    if (camera < 0 || camera > 10)
+        fatal_error("(change_active_camera) illegal camera index(%d) max. (%d)\n", camera, 10);
+    switch (camera) {
+    case 0:
+        game_cameras.active = 0;
+        game_cameras.view_chunk = vehicles[followed_object].chunk;
+        game_cameras.chunks[0] = vehicles[followed_object].chunk;
+        break;
+    case 1:
+        game_cameras.active = 1;
+        game_cameras.chunks[1] = vehicles[followed_object].chunk;
+        break;
+    case 7:
+        game_cameras.active = 7;
+        game_cameras.view_chunk = vehicles[followed_object].chunk;
+        game_cameras.chunks[7] = vehicles[followed_object].chunk;
+        break;
+    case 3:
+        game_cameras.active = 3;
+        game_cameras.view_chunk = vehicles[followed_object].chunk;
+        game_cameras.chunks[3] = vehicles[followed_object].chunk;
+        break;
+    case 4:
+        game_cameras.active = 4;
+        game_cameras.view_chunk = vehicles[followed_object].chunk;
+        game_cameras.chunks[4] = vehicles[followed_object].chunk;
+        break;
+    case 5:
+        game_cameras.active = 5;
+        game_cameras.view_chunk = vehicles[followed_object].chunk;
+        game_cameras.chunks[5] = vehicles[followed_object].chunk;
+        cameras[game_cameras.ids[5]].f7c = 0;
+        break;
+    case 8:
+        game_cameras.active = 8;
+        game_cameras.view_chunk = vehicles[followed_object].chunk;
+        game_cameras.chunks[8] = vehicles[followed_object].chunk;
+        break;
+    case 6:
+        game_cameras.active = 6;
+        game_cameras.view_chunk = vehicles[followed_object].chunk;
+        game_cameras.chunks[6] = vehicles[followed_object].chunk;
+        break;
+    default:
+        game_cameras.active = 0;
+        break;
+    }
+}
+
+// FUNCTION: SPEL 0x4147f0
+void init_player_camera()
+{
+    game_cameras.ids[0] = new_camera();
+    followed_object = player_object;
+    D3DVECTOR above = d3d_objects[vehicles[followed_object].d3d].pos;
+    above.y += 15.0f;
+    cameras[game_cameras.ids[0]].set_position(above);
+    D3DVECTOR offset(0.0f, 20.0f, -150.0f);
+    D3DVECTOR target(0.0f, 10.0f, 0.0f);
+    cameras[game_cameras.ids[0]].lock_position(vehicles[followed_object].d3d, offset);
+    cameras[game_cameras.ids[0]].lock_target(vehicles[followed_object].d3d, target);
+    cameras[game_cameras.ids[0]].update();
+    cameras[game_cameras.ids[0]].enable_dampening(0.7f * 0.35f);
+    cameras[game_cameras.ids[0]].set_f7c(0);
+    current_view = 1;
+    set_view(1);
+}
+
+// FUNCTION: SPEL 0x4149b0
+void follow_object(int object)
+{
+    followed_object = object;
+    cameras[game_cameras.ids[0]].unlock_position();
+    cameras[game_cameras.ids[0]].unlock_target();
+    D3DVECTOR above = d3d_objects[vehicles[followed_object].d3d].pos;
+    above.y += 15.0f;
+    cameras[game_cameras.ids[0]].set_position(above);
+    D3DVECTOR offset(0.0f, 20.0f, -150.0f);
+    D3DVECTOR target(0.0f, 10.0f, 0.0f);
+    cameras[game_cameras.ids[0]].lock_position(vehicles[followed_object].d3d, offset);
+    cameras[game_cameras.ids[0]].lock_target(vehicles[followed_object].d3d, target);
+    game_cameras.view_chunk = vehicles[followed_object].chunk;
+    game_cameras.chunks[0] = vehicles[followed_object].chunk;
+    set_view(current_view);
 }
 
 // FUNCTION: SPEL 0x414b60

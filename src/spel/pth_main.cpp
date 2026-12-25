@@ -399,3 +399,56 @@ int move_sound_path_2(PathObject *p)
     }
     return 0;
 }
+
+class RoadEngine {
+public:
+    // FUNCTION: SPEL 0x445a10
+    int find_chunk(int hint, D3DVECTOR pos);
+};
+// GLOBAL: SPEL 0x4e5d28
+extern RoadEngine road_engine;
+// FUNCTION: SPEL 0x45e270
+void set_matrix_row0(float *m, D3DVECTOR v);
+// FUNCTION: SPEL 0x45e290
+void set_matrix_row1(float *m, D3DVECTOR v);
+// FUNCTION: SPEL 0x45e2b0
+void set_matrix_row2(float *m, D3DVECTOR v);
+
+// A bus or the like: it also slopes with its path. At the end another one starts, when p->f1c says so.
+// FUNCTION: SPEL 0x434df0
+int move_bus(PathObject *p)
+{
+    int object = p->object;
+    D3DVECTOR pos, next;
+    sndfx_play_object_sample(object, 1);
+    if (p->step < p->steps - 2) {
+        pos = path_point(p->path, p->steps, p->step, p->t, p->closed);
+        next = path_point(p->path, p->steps, p->step + 1, p->t, p->closed);
+    }
+    p->step++;
+    if (p->step >= p->steps - 2) {
+        if (p->f1c) {
+            d3d_objects[vehicles[p->object].d3d].anim = get_anim_name_index(bus_anims[rand() % 5]);
+            p->steps = (int)((rand() % 5 - -5.0f) / game_timer.get_dt());
+            round_path_steps(p);
+            p->step = 0;
+        }
+    } else {
+        int id = vehicles[object].d3d;
+        D3DVECTOR forward = Normalize(next - pos);
+        D3DVECTOR right(forward.z, 0.0f, -forward.x);
+        D3DVECTOR up(forward.y * right.z, forward.z * right.x - forward.x * right.z, -(forward.y * right.x));
+        set_matrix_row0(d3d_objects[id].matrix, right);
+        set_matrix_row1(d3d_objects[id].matrix, up);
+        set_matrix_row2(d3d_objects[id].matrix, forward);
+        d3d_objects[id].matrix[12] = pos.x;
+        d3d_objects[id].matrix[13] = pos.y;
+        d3d_objects[id].matrix[14] = pos.z;
+        vehicles[object].chunk = road_engine.find_chunk(player_chunk, pos);
+    }
+    if (paths[p->path].end_chunk != 0 && paths[p->path].end_chunk == player_chunk) {
+        p->running = 0;
+        return 1;
+    }
+    return 0;
+}

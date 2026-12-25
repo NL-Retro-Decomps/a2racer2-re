@@ -176,8 +176,9 @@ struct anim3d_t {
 extern T_ARRAY<anim3d_t> anims3d_ptr;
 struct frame3d_t {
     int mesh;                // +0x00
-    int material;            // +0x04
-    char pad08[8];
+    int material;            // +0x04 or the texture (anmsets.cpp)
+    int lm_mesh;             // +0x08 index into lm_meshes
+    int lt_texture;          // +0x0c index into lt_textures
 };
 // GLOBAL: SPEL 0x4ea420
 extern T_ARRAY<frame3d_t> frame3d_ptr;

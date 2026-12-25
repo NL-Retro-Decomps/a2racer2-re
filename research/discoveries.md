@@ -8673,3 +8673,25 @@ All names here are ours unless a string of the game gives them.
 - CONFIRMED: 0x448e10/20, 0x450170/80, 0x450190/a0, 0x45d820/30 and 0x45d840/50 are initialisers of
   objects with an empty constructor (they are in the initialiser table at 0x47f894 and on).
 - Near misses: `place_sky` 0x41e9d0, `turn_sky` 0x41eac0 (9 rows), `set_skid_texture` 0x41dad0.
+
+## Session 32: materials, sets of animations, clocks and the race's cameras
+
+- CONFIRMED (bytes): a material has a kind: 2 background, 3 textured, 4 only a colour. That 2 and 3 are
+  classes of their own is LIKELY, by their sizes and virtual tables.
+- CONFIRMED (bytes): the tracks' animations come in 26 numbered sets (0x42b550 to 0x431390), lists of
+  indices that end with -1. The second list of a set, textures without an animation, is empty in every
+  set. Sets 1, 4, 7 ... 25 load their textures with 0x45a810, the others with 0x45a460. LIKELY the first
+  puts them together on pages and the second gives each a surface to itself (text.cpp).
+- CONFIRMED: `add_lt_texture` and `add_lm_mesh` let an index through that is one too high (`> 91` and
+  `> 357` for tables of 91 and 357).
+- CONFIRMED (bytes): gm_clock.cpp has twelve clocks of 20 bytes, which count up or down and can be paused.
+- CONFIRMED (bytes): the race's camera indices (0x4a7078) and the road chunks they are at (0x4a70a0) are
+  one structure: with two arrays VC 5.0 makes two memsets of the loop in 0x413ed0.
+- CONFIRMED: 0x45e5c0 and 0x45e670 invert a matrix by LU decomposition; LIKELY after `lubksb` and `ludcmp`
+  of Numerical Recipes in C, by the order of their steps.
+- Bugs of the game: the message "not enough memory to retrieve driver info" has places for a file and a
+  line that are not passed; `trace` (0x464ca0), set to write to the debugger, sends it text that was never filled in.
+- `check.sh` keeps three compilers at work instead of waiting for each group of three. The objects are the
+  same but for their time stamps.
+- Not yet equal: 0x4147f0 (the last store), 0x44f620 and 0x45a460 (one `get_data` must stay a call),
+  0x45e750 (the order of one product), 0x434df0, 0x468230 and 0x468380 (the order of operands).

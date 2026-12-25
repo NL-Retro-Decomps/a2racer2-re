@@ -14,8 +14,29 @@ extern int sound_card_next;
 extern int sound_card_count;
 // GLOBAL: SPEL 0x4eac28
 extern IDirectSound_ *direct_sound;
+// GLOBAL: SPEL 0x4eac50
+extern int sound_cards_allocated;
+// GLOBAL: SPEL 0x4eac34
+extern void *sound_cards;
+// GLOBAL: SPEL 0x4fd42c
+extern void *(__stdcall *global_alloc)(int flags, int size);
+
 // FUNCTION: SPEL 0x466b40
-int alloc_sound_cards(int n);
+int alloc_sound_cards(int n)
+{
+    if (!sound_cards_allocated) {
+        sound_cards = global_alloc(0x40, n * 216);
+        if (!sound_cards) {
+            // LIKELY a bug: the file and the line are missing.
+            fatal_error(" %s(%d) : not enough memory to retrieve driver info\n");
+            return 2000;
+        }
+        sound_card_count = n;
+        sound_card_next = 0;
+        sound_cards_allocated = 1;
+    }
+    return 0;
+}
 // FUNCTION: SPEL 0x466bc0
 int __stdcall sound_card_found();
 // FUNCTION: SPEL 0x47d422
@@ -141,8 +162,27 @@ extern DisplayMode display_modes[18];
 extern int display_card_next;
 // GLOBAL: SPEL 0x4f0028
 extern int display_card_count;
+// GLOBAL: SPEL 0x4f0030
+extern int display_cards_allocated;
+// GLOBAL: SPEL 0x4f0000
+extern void *display_cards;
+
 // FUNCTION: SPEL 0x46cf50
-int alloc_display_cards(int n);
+int alloc_display_cards(int n)
+{
+    if (!display_cards_allocated) {
+        display_cards = global_alloc(0x40, n * 216);
+        if (!display_cards) {
+            // LIKELY a bug: the file and the line are missing.
+            fatal_error(" %s(%d) : not enough memory to retrieve driver info\n");
+            return 2000;
+        }
+        display_card_count = n;
+        display_card_next = 0;
+        display_cards_allocated = 1;
+    }
+    return 0;
+}
 // FUNCTION: SPEL 0x46d090
 int __stdcall display_card_found();
 // FUNCTION: SPEL 0x47d41c
