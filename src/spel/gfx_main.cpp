@@ -108,6 +108,7 @@ extern int display_size;
 struct Font {
     char pad00[0x68];
     struct FontInfo *info;   // +0x68
+    char pad6c[0x28];
 };
 struct FontInfo {
     char pad00[0x30c];
@@ -172,4 +173,57 @@ void draw_2d_item(int focus, int item, int frame, int solid, int dx, int dy)
         clip_blit(focus, index, x, y, 1);
     else
         clip_blit(focus, index, x, y, 3);
+}
+
+// FUNCTION: SPEL 0x418290
+int check_font(int font);
+// FUNCTION: SPEL 0x4182c0
+int check_resolution(int resolution);
+// GLOBAL: SPEL 0x486d08
+extern Font fonts[2][17];
+// GLOBAL: SPEL 0x4a7c50
+extern int font_resolution;
+// GLOBAL: SPEL 0x4dcaa0
+extern int lap_time_new;
+// GLOBAL: SPEL 0x4dca98
+extern int lap_time_difference;
+// GLOBAL: SPEL 0x4a7d80
+extern unsigned long lap_time_shown;
+extern "C" __declspec(dllimport) unsigned long __stdcall GetTickCount();
+
+// The difference with the last time, for two seconds, blinking.
+// FUNCTION: SPEL 0x41a780
+void draw_time_difference(int focus)
+{
+    if (lap_time_new) {
+        lap_time_shown = GetTickCount();
+        lap_time_new = 0;
+    }
+    if (GetTickCount() - lap_time_shown <= 2000 && (GetTickCount() / 100 & 1)) {
+        if (lap_time_difference < 0)
+            draw_2d_text(focus, 77, &fonts[check_resolution(font_resolution)][check_font(15)], 1, "-%02d.%d", abs(lap_time_difference) / 1000 % 60, abs(lap_time_difference) / 100 % 10);
+        else
+            draw_2d_text(focus, 77, &fonts[check_resolution(font_resolution)][check_font(15)], 1, "+%02d.%d", abs(lap_time_difference) / 1000 % 60, abs(lap_time_difference) / 100 % 10);
+    }
+}
+
+// FUNCTION: SPEL 0x4281b0
+int get_damage();
+
+// The damage meter; above 80 it blinks.
+// FUNCTION: SPEL 0x41aa90
+void draw_damage(int focus)
+{
+    int frames = *(int *)&anims[screen_items[!lores][3].anim];
+    int damage = get_damage();
+    int frame = (int)(damage / (100.0f / (frames - 1)));
+    if (frame < 0)
+        frame = 0;
+    if (frame >= frames)
+        frame = frames - 1;
+    if (damage >= 80 && (GetTickCount() / 200 & 1))
+        return;
+    draw_2d_item(focus, 3, frame, 0, 0, 0);
+    if (!lores && display_size == 1)
+        draw_2d_text(focus, 83, &fonts[check_resolution(font_resolution)][check_font(16)], 0, "%2d@", get_damage());
 }

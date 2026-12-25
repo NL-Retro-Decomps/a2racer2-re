@@ -18,6 +18,13 @@ int smallest_of_4(const float *v);
 // FUNCTION: SPEL 0x44b0c0
 void clip_edge(D3DVECTOR *a, D3DVECTOR *b, void *c, void *d, void *e);
 
+// A vector whose constructor does nothing; the name is ours.
+D3DVECTOR rail_origin;
+// SYNTHETIC: SPEL 0x448e10
+// $E2
+// SYNTHETIC: SPEL 0x448e20
+// $E1
+
 // FUNCTION: SPEL 0x44ae10
 void rotate_point(D3DVECTOR *to, const D3DVECTOR *from, int angle)
 {

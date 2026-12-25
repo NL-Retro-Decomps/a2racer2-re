@@ -374,7 +374,10 @@ void fn_40fba0(int object);
 #pragma pack(push, 1)
 struct Track {
     int city;                // +0x00 1 on the city stages
-    char pad04[133];
+    char pad04[0x46];
+    char sky_small[14];      // +0x4a the sky's picture, 320 dots wide
+    char sky[14];            // +0x58 and 640
+    char pad66[35];
 };
 #pragma pack(pop)
 

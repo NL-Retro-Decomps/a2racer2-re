@@ -95,3 +95,23 @@ void init_skids()
         clear_skid(i);
     skid_texture = get_texture("S_SFX.PCX");
 }
+
+// The place on the texture of a mark's piece: odd ones end where even ones begin.
+// FUNCTION: SPEL 0x41dad0
+void set_skid_texture(int piece, LVertex *a, LVertex *b)
+{
+    a[0].tu = 0.453125f;
+    if (piece % 2) {
+        a[0].tv = 0.125f;
+        a[1].tu = 0.5390625f;
+        a[1].tv = 0.125f;
+    } else {
+        a[0].tv = 0.15625f;
+        a[1].tu = 0.5390625f;
+        a[1].tv = 0.15625f;
+    }
+    b[0].tu = a[0].tu;
+    b[0].tv = a[0].tv;
+    b[1].tu = a[1].tu;
+    b[1].tv = a[1].tv;
+}

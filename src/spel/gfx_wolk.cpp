@@ -83,3 +83,38 @@ void add_clouds(D3DVECTOR pos, D3DVECTOR direction)
         }
     }
 }
+
+// A cloud from above: the middle and the four corners, the first corner again at the end.
+// GLOBAL: SPEL 0x4d8c60
+extern CloudVertex cloud_fan[6];
+
+// FUNCTION: SPEL 0x4200c0
+void init_cloud_fan()
+{
+    cloud_fan[0].x = 0.0f;
+    cloud_fan[0].y = 0.0f;
+    cloud_fan[0].z = 0.0f;
+    cloud_fan[0].color = 0x508484a4;
+    cloud_fan[0].specular = 0;
+    cloud_fan[1].x = -3.5f;
+    cloud_fan[1].y = -3.5f;
+    cloud_fan[1].z = 0.0f;
+    cloud_fan[1].color = 0x646464;
+    cloud_fan[1].specular = 0;
+    cloud_fan[2].x = -3.5f;
+    cloud_fan[2].y = 3.5f;
+    cloud_fan[2].z = 0.0f;
+    cloud_fan[2].color = 0x646464;
+    cloud_fan[2].specular = 0;
+    cloud_fan[3].x = 3.5f;
+    cloud_fan[3].y = 3.5f;
+    cloud_fan[3].z = 0.0f;
+    cloud_fan[3].color = 0x646464;
+    cloud_fan[3].specular = 0;
+    cloud_fan[4].x = 3.5f;
+    cloud_fan[4].y = -3.5f;
+    cloud_fan[4].z = 0.0f;
+    cloud_fan[4].color = 0x646464;
+    cloud_fan[4].specular = 0;
+    cloud_fan[5] = cloud_fan[1];
+}

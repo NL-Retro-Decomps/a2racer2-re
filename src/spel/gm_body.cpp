@@ -75,3 +75,39 @@ void exit_2d()
     trace("Exit xvga lib\n");
     exit_xvga();
 }
+
+// GLOBAL: SPEL 0x489601
+extern char palette_low[16];
+// GLOBAL: SPEL 0x489611
+extern char palette_high[16];
+// GLOBAL: SPEL 0x4eace0
+extern unsigned char *palette_entries;
+// FUNCTION: SPEL 0x46ae60
+int load_pcx_palette(const char *name, int set);
+// FUNCTION: SPEL 0x469d10
+void set_palette(unsigned char *entries, int from, int count);
+// FUNCTION: SPEL 0x469e90
+void set_palette_flags(unsigned char *entries, int from, int count, int flags, int set);
+
+// The second message names the first picture too.
+// FUNCTION: SPEL 0x420900
+void load_palette()
+{
+    switch (config_4895b0) {
+    case 0:
+    case 1:
+    case 2:
+    case 5:
+        load_pcx_palette(palette_low, 1);
+        trace("loading lowres pallet %s\n", palette_low);
+        break;
+    case 3:
+    case 4:
+        load_pcx_palette(palette_high, 1);
+        trace("loading hires pallet %s\n", palette_low);
+        break;
+    }
+    trace("Locking Pallette\n");
+    set_palette(palette_entries, 0, 255);
+    set_palette_flags(palette_entries, 0, 255, 0x40, 1);
+}

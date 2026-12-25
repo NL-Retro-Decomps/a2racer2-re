@@ -8656,3 +8656,20 @@ All names here are ours unless a string of the game gives them.
 - Near misses: `find_joysticks` 0x46e690 and `open_mixer` 0x46f740 (the game keeps 0 in ebp),
   `save_bmp` 0x46fbc0, `seek_resource` 0x46d780 (4 rows: which operand of a sum comes first),
   `text_width` 0x46a900 (3 rows).
+
+## Session 31: the sky, the paths' movers and small functions of the race
+
+- CONFIRMED (0x434670, 0x4348f0, 0x434b60): a path's object stands on point `step` and looks at the next
+  one. The path ends when the player reaches the path's last chunk (Path +0x04), not at its last point.
+  The first and the third function are the same code; the second plays no sound.
+- CONFIRMED (0x40b650): a waypoint is free when it, the next and the previous one hold nothing and no
+  car of the car list (0x4a64a0) is in reach. Without its last argument it also says no at random
+  (29 of 30 times) and below 14.5 frames a second.
+- CONFIRMED (0x41e740): a track's record has the names of two skies, +0x4a for 320 and +0x58 for 640 dots.
+  0x41e9d0 splits the view into two pieces when it runs over the picture's right edge.
+- CONFIRMED (0x420900): the message for the high palette names the low one (`Pallow.pcx`).
+- CONFIRMED (0x422b20): the text for the number of a music track has two bytes, one too few for 10 to 19;
+  the end mark then falls into the next text, which is filled only later, so it does no harm.
+- CONFIRMED: 0x448e10/20, 0x450170/80, 0x450190/a0, 0x45d820/30 and 0x45d840/50 are initialisers of
+  objects with an empty constructor (they are in the initialiser table at 0x47f894 and on).
+- Near misses: `place_sky` 0x41e9d0, `turn_sky` 0x41eac0 (9 rows), `set_skid_texture` 0x41dad0.
