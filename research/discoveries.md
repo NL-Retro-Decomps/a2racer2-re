@@ -627,6 +627,11 @@ Tweak Menu
   confirmation of both the stride and the start of the field area.
   (Per-record access is done with the record index in a register, which is why
   only record 0's field addresses appear as constants.)
+- CONFIRMED (code): field 0 (+14) is the anim id. **0x410b60**, named by the
+  trace string `init_game_cars ( )` before its call in `init_game` (0x4242cb),
+  loops over the 16 records and stores `get_anim_name_index(0x42b310)(record->name)`
+  into +14, then calls 0x4256a0 (init_player_car), 0x40ca70, 0x411170,
+  0x4093b0, 0x40c8b0 and 0x40c4f0 (the ADAC init).
 - The consumers sit in `ai_*.cpp` (0x40C9xx-0x40E8xx), the object setup around
   0x4284xx, and a few in `render_game` (field +218 is read at 0x425D85..0x425E10).
 - **CONFIRMED (session 6): the table is the per-vehicle *handling* table, and
@@ -3624,6 +3629,22 @@ for:
   `SNDFX_POLITIE_SIRENE`, blits slot 14 frame 0 itself (0x40c76c) to reset the
   light. Slot 15's identification rests only on `"Initing adac-car."` sitting
   just past its function, so it is LIKELY, not confirmed.
+- CONFIRMED (code, src/spel/ai_wmap.cpp matches 0x40c4a0 byte for byte): the
+  slot-15 flasher reads the clock **through the import's address**, not by calling
+  it directly: `mov esi, [0x4fd408]` (GetTickCount's IAT slot) then `call esi`
+  **twice**, keeps the **first** tick in `edi`, compares the **second** tick minus
+  0x4a5cd8 against 150 **unsigned** (`sub eax, [0x4a5cd8]; cmp eax, 0x96; jb`),
+  stores the first tick into 0x4a5cd8, calls the blitter **cdecl** (`push frame;
+  push 15; call 0x42ae90; add esp, 8`) and flips the frame with a logical not
+  (`xor ecx,ecx; test eax,eax; setz cl`), reloading the frame global after the
+  call. A direct `call [IAT]` would be `ff15`; the `mov`+`call esi` shape means
+  the source took the import's address into a local pointer. The two calls and
+  the storing of the earlier tick are the original's own data flow.
+- CONFIRMED (data scan): **nothing in the game writes 0x4a5cd0, 0x4a5cd4 or
+  0x4a5cd8 except this function itself**, and all three start at 0: the enable is
+  never set, so the slot-15 flasher never blits in the shipped game (as with the
+  ADAC car it belongs to, LIKELY). The ADAC handler at 0x401000 calls it every
+  frame (0x40c4a0 from the handler, src/spel/unplaced.cpp).
 
 ## The trigger dispatcher, and why 86/94/107/130/150/196 do nothing (session 10)
 
@@ -6091,6 +6112,12 @@ moved by 0x442700's chunk distance, signed by 0x407660's direction).
   fourth. In cop state 4 the order changes to move toward the target's lane
   (0x40c440 gives a waypoint's index in its chunk's `.pmp` list): 0, 1, 2
   when the target's index is higher, 2, 1, 0 when lower.
+- CONFIRMED (matched, `chunk_waypoint_index`, src/spel/ai_wmap.cpp): **0x40c440(chunk,
+  waypoint)** searches the chunk's side-0 waypoint list (+0xe4 count, +0x124 numbers)
+  for `waypoint`, then the side-1 list (+0xe8, +0x154), and returns the index found
+  there, else -1. Both loops compare `waypoint` against the entry (the game's
+  `cmp edi, [edx]`); `i` is initialised once at the top (the game's early `xor eax,eax`)
+  and re-initialised before the second loop.
 - CONFIRMED: **0x410a10(obj)** is "faces along the road": the dot product of
   the object's forward axis (matrix row at +0x20/+0x28 of its 64-byte matrix)
   with the direction from the chunk's first waypoint (0x442150) to its next
@@ -6098,9 +6125,13 @@ moved by 0x442700's chunk distance, signed by 0x407660's direction).
   round" and 16 "the target is a ghost driver" (facing the road's way while
   0x40a100 finds its waypoint's lane running the other way).
 - When every path is blocked it takes the first existing links regardless
-  (0x409a2c). That fallback passes a float where a chunk index is expected
-  (0x409ae9, `[esp+0x44]` is the position's x); its rotation step reads an
-  arbitrary chunk record. LIKELY an original bug; rarely reached.
+  (0x409a2c). (An earlier note here said that it passes a float as the chunk
+  index at 0x409ae9. It does not: two arguments are still pushed there, so
+  `[esp+0x44]` is `[esp+0x3c]`, the record number of the car's chunk that
+  0x409712 stores.) When that chunk has one waypoint on its second carriageway
+  it turns the way to the near point by `cos(1024.0)`/`sin(1024.0)` and takes
+  the y difference where z is expected (0x409b22). LIKELY original bugs: 1024
+  is a quarter turn in the game's 4096 units, but `fcos` takes radians.
 - CONFIRMED: obstacle lists are filled by
   `rceng_add_object_in_waypoint_obstacle_list` (0x4424b0): the object's
   nearest waypoint on its side (0x443da0) goes to object +0x20 and the object
@@ -7222,7 +7253,13 @@ Completes open question 5 (session 9), which found the driver-name scan
   index in [0x4a5ccc]. +0x2c and +0x34 are set to 0 and the flag [0x4a5cc8]
   ("has arrived") to 0. The recycler's kind-5 arm calls **0x40c5f0
   `turn_off_adac`**, which takes it out of the obstacle lists and sets +0x2c
-  and +0x34 to 0 again. Nothing in the binary writes the ADAC car's +0x34 = 1:
+  and +0x34 to 0 again. CONFIRMED (decompiled, matched byte for byte in
+  src/spel/ai_wmap.cpp): 0x40c5f0 traces its own name, calls
+  **0x442520 `rceng_remove_object_in_waypoint_obstacle_list`** (named by its
+  fatal-error string "(rceng_remove_object_in_waypoint_obstacle_list) illegal
+  waypoint (%d) for object"; it reads vehicles[obj].waypoint and calls
+  0x4442d0) with the ADAC object index from [0x4a5ccc], then zeroes that
+  vehicle's +0x2c and +0x34. Nothing in the binary writes the ADAC car's +0x34 = 1:
   the only writer of 1 is 0x40b61d in 0x40b480, which the recycler never calls
   for kind 5.
 - CONFIRMED (runtime, gdb_count.py, 40 s of etappe1 under Wine): **the ADAC
@@ -8416,3 +8453,91 @@ spel.dat byte for byte (check.sh MATCH): 0x40aab0 (474 bytes), 0x40a9d0
   0x467950, 0x444940, 0x4449c0, 0x444a30, 0x444aa0. The order floats are loaded or stored in:
   0x450e70, 0x450ef0, 0x450f80, 0x45d860, 0x45e060, 0x45e0d0, 0x45e140. The form of the last return:
   0x465840, 0x44cec0. An address computed twice: 0x429a20, 0x42a460. The loop: 0x46a900.
+
+## The world mapper's slot table and mapper_waypoint (session 21)
+
+- CONFIRMED (code, src/spel/ai_wmap.cpp matches 0x40be40, 0x40bf20 and 0x40bf70): the slots
+  (struct MapperSlot in spel.h, the names ours) are 8 of 0x18 bytes at 0x4a5c08, ending where
+  adac_state (0x4a5cc8) starts. +0x00 the object (-1 when free), +0x04 the object's chunk at
+  registration, +0x08 the waypoint the mapper follows (init_world_mapper stores the result of
+  0x443da0(object, 1) there), +0x0c -1 after release_mapper and not written by
+  init_world_mapper, +0x10 and +0x14 1 after init_world_mapper and 0 after release_mapper.
+- CONFIRMED (code): **mapper_waypoint 0x40bf70's bounds check is dead**: the game tests
+  `mapper >= 8` then `mapper < 0` and returns -1 only when both hold (`cmp eax,8; jl ok;
+  test eax,eax; jge ok; or eax,-1; ret`) - a condition no int can satisfy, the shape of
+  `if (mapper >= 8 && mapper < 0) return -1;`. release_mapper (0x40bf20) has the real
+  check in the other shape: `if (mapper >= 8 || mapper < 0) return 0;`.
+- Codegen lesson: `lea eax,[eax+eax*2]; mov eax,[eax*8+disp]` is an index into an array of
+  24-byte elements. `mapper_slots[mapper].waypoint` gives it once the struct has its real size;
+  a `shl eax,5` in our code meant that the struct was 32 bytes, 8 too many.
+
+## release_mapper, byte-exact (session 22)
+
+- CONFIRMED (code, src/spel/ai_wmap.cpp matches 0x40bf20 byte for byte): **release_mapper
+  (mapper)** returns 0 without touching anything when `mapper >= 8 || mapper < 0` (the real
+  check, as session 21 predicted), otherwise clears the slot and returns 1. It writes all six
+  fields of the 24-byte slot: +0x00, +0x04, +0x08, +0x0c to -1 and +0x10, +0x14 to 0. The
+  store order in the code is +0x00, +0x08, +0x10, +0x04, +0x0c, +0x14 - not ascending; VC 5.0
+  keeps source order, so the first spelling (ascending fields) left 2 of 19 rows differing and
+  the game's order matched at once. The return type is int, not void (the game sets eax to 1
+  and to 0 on the two paths; spel.h's declaration was corrected to int - the three callers in
+  ai_path.cpp use it as a statement and still match).
+- CONFIRMED (code): the bounds check compiles to `cmp eax,8; jge fail; xor edx,edx;
+  cmp eax,edx; jl fail` - the zero that the two zero-stores need is materialised in edx before
+  the check and reused for the `mapper < 0` compare, where mapper_waypoint uses `test eax,eax`
+  instead. The -1 is materialised once in ecx (`or ecx,-1`) and reused for the four -1 stores.
+
+## rel_angle byte-exact, and VC5's float == with NaN (session 23)
+
+- CONFIRMED (bytes, src/spel/unplaced.cpp matches 0x40fe90 byte for byte, 247 bytes):
+  **rel_angle(object, point)** is bearing (0x401690) with two differences: the wrap is
+  `if (a > 2048) a -= 4096; if (a < -2048) a -= -4096;` (bearing: `a > 4096` / `a < 0`), and
+  before the two 0.1 clamps there is a guard block `fcom [0.0]; fnstsw; test ah, 0x40; je skip;
+  fstp st(0); fld [0.0]`. The guard compiles from `if (dx == 0.0f) dx = 0.0f;` (the ternary
+  `dx = (dx == 0.0f) ? 0.0f : dx;` gives the same bytes; both were checked in
+  .work/nanexp/t4.cpp). The name is the port's (port/src/ai_car.c a2_ai_rel_angle).
+- CONFIRMED (runtime experiment under Wine, .work/nanexp/rt.cpp + fert.exe, VC5 5.0 /Ox):
+  VC5's float comparisons against a constant do **not** follow IEEE for NaN. Measured with
+  `if (dx <op> 0.0f) dx = 0.1f;` and the value seen afterwards: `NaN == 0` is TRUE,
+  `NaN != 0` FALSE, `NaN < 0` TRUE, `NaN <= 0` TRUE, `NaN > 0` FALSE, `NaN >= 0` FALSE;
+  `-0.0 == 0.0` TRUE. The codegen: `==`/`!=` compile to `fcom c; fnstsw; test ah, 0x40`
+  (status bit 14: set for equal AND unordered) with je/jne; `>` to `test ah, 0x41` (skip on
+  less/equal/unordered), `<` to `test ah, 0x01`, `<=` to `test ah, 0x41; je`, `>=` to
+  `test ah, 0x01; jne`. So the game's guard really does catch a NaN dx (the subtraction of an
+  unset position) and reset it to 0 - under any other compiler's == semantics it would be a
+  no-op for NaN.
+- CONFIRMED (experiment, .work/nanexp/t1.cpp, t2.cpp): the classic NaN check `dx != dx` (and
+  `!(dx == dx)`, a copy local, `dx != dx + 0.0f`) is **folded away by VC5 /Ox** - the whole
+  block disappears (rel_angle came out 226 bytes, missing exactly the 21-byte guard). The
+  optimizer assumes a total order for floats. Only `==`/`!=` against a constant, whose codegen
+  tests the equal-or-unordered bit, survives - which is what the game has.
+
+
+## The sequences, the 3D letters and the list of cars (session 24)
+
+All names here are ours unless a string of the game gives them.
+
+- CONFIRMED (code, src/spel/ev_start.cpp, ev_cops.cpp, ev_finis.cpp, ev_g_ovr.cpp match): the
+  countdown (0x416b00, 0x416bd0, 0x416cb0) puts its text 400 units before the player's car and 30
+  up; the police sequence (0x415300, 0x415420, 0x415490) saves the view and the camera and ends the
+  race at the third catch; the finish (0x4154d0, 0x4155d0, 0x415690) adds the prize and 2000 points
+  for each police car hit.
+- CONFIRMED (code): the ids of the race's cameras are a table at 0x4a7078; 1 is used by 0x416ce0, 5 by
+  the finish and 6 by the police warning. In a camera +0x70 is "position locked".
+- CONFIRMED (code, src/spel/gfx_3dft.cpp): `t_3d_effect_object` is 68 bytes: +0x00 and +0x0c two
+  positions, +0x24 the height of the bounce, +0x28 its angle, +0x2c the place in the text, +0x34 the
+  number of steps, +0x38 the style, +0x3c the stage, +0x40 the step. A style (0x486ae0, 44 bytes) is a
+  count and up to 10 effects; an effect (0x486ab8, 8 bytes) is a begin and a tick function. The
+  object's own index is its +0x0c, and the tick goes to the object's +0x91.
+- CONFIRMED (code, src/spel/carlist.cpp): the list at 0x4a64a0 has 250 entries of 12 bytes: used,
+  object, kind (4 = police, by its use as an index into cop_states).
+- CONFIRMED (code, src/spel/plr_mot.cpp): 0x40e9f0 and 0x40eae0 give the acceleration
+  `(1 - v / vmax) * a` per gear; an upgraded motor adds 4 m/s to the player's vmax.
+- Codegen lessons: `inline T &item(int i) { return array.data[i]; }` on the left of an assignment
+  makes the address before the right side is computed, `array.data[i].f = ...` after it. VC5 turns
+  `m + x * 400.0f` into `m - x * -400.0f`; with the product in a local of its own it stays an
+  `fadd`. An array whose elements have a constructor, even an empty one, keeps T_ARRAY::init from
+  being taken inline.
+- Not yet equal: 0x4179e0 (order of loads), 0x417da0 (one `fmul` 2 places early), 0x40d6e0 and
+  0x40e7f0 (order of float operations), 0x40ebd0 and 0x40ece0 (which registers), 0x410a10 (two
+  subtractions made after the matrix copy instead of before it).

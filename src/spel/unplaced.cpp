@@ -257,3 +257,119 @@ int ai_target_behind(int idx)
         return 1;
     return 0;
 }
+
+// Damps a parked cop's three velocities (lateral, forward, yaw rate) toward zero by
+// (1 - 10 * dt) each frame (discoveries: the ai_model-0 cop path 0x4029d2 calls this while the
+// cop has no record, and a stopped chase calls it). The name is ours. The yaw_rate term is
+// written load-then-scale: VC5 only schedules the address lea ahead of the *10 fmul there, as
+// the original does, when the load is a separate statement (the last field reuses the dead
+// offset register esi, so its lea must be emitted right after the fld).
+// FUNCTION: SPEL 0x40fba0
+void fn_40fba0(int object)
+{
+    float *p = &vehicles.data[object].lateral;
+    float t = *p * 10.0f;
+    *p -= t * game_timer.get_dt();
+    p = &vehicles.data[object].speed;
+    t = *p * 10.0f;
+    *p -= t * game_timer.get_dt();
+    p = &vehicles.data[object].yaw_rate;
+    t = *p;
+    t *= 10.0f;
+    *p -= t * game_timer.get_dt();
+}
+
+// The angle of a point from an object, -2048..2048: the bearing wrapped around the car's
+// heading instead of 0..4096, plus a guard on the x distance: VC5's == is true for a NaN too,
+// so "dx == 0" resets a NaN (or an exact zero) to 0 before the clamps. The name is ours
+// (port/src/ai_car.c a2_ai_rel_angle).
+// FUNCTION: SPEL 0x40fe90
+int rel_angle(int object, const float *point)
+{
+    float dx = point[0] - d3d_objects.data[vehicles.data[object].d3d].pos.x;
+    float dz = point[2] - d3d_objects.data[vehicles.data[object].d3d].pos.z;
+    C3dObject *o = &d3d_objects.data[vehicles.data[object].d3d];
+    if (dx == 0.0f)
+        dx = 0.0f;
+    if (dx > 0 && dx < 0.1f)
+        dx = 0.1f;
+    if (dx < 0 && dx > -0.1f)
+        dx = -0.1f;
+    float a = (float)atan(dz / dx) * 0.15915494f;
+    a *= 4096;
+    if (dx > 0)
+        a -= -3072;
+    else
+        a -= -1024;
+    a -= o->yaw;
+    if (a > 2048)
+        a -= 4096;
+    if (a < -2048)
+        a -= -4096;
+    return (int)a;
+}
+
+// The rates and angles the two springs change. The names are ours; that the game has such inline
+// functions shows in its code, which writes through an address of its own and reads directly.
+inline float &roll_rate(int object) { return vehicles.data[object].roll_w; }
+inline float &pitch_rate(int object) { return vehicles.data[object].pitch_w; }
+inline float &body_roll(int object) { return d3d_objects.data[vehicles.data[object].d3d].roll; }
+inline float &body_pitch(int object) { return d3d_objects.data[vehicles.data[object].d3d].pitch; }
+
+// The body's roll: a damped spring that the road shakes, up or down at random, by 4 times the speed.
+// The name is ours.
+// FUNCTION: SPEL 0x40ebd0
+void roll_spring(int object)
+{
+    float force = -(suspension_tweaks[player_car].roll_damping * vehicles.data[object].roll_w)
+        - suspension_tweaks[player_car].roll_factor * d3d_objects.data[vehicles.data[object].d3d].roll;
+    roll_rate(object) += game_timer.get_dt() * force;
+    body_roll(object) += game_timer.get_dt() * vehicles.data[object].roll_w;
+    if (rand() % 10 < 5)
+        roll_rate(object) -= game_timer.get_dt() * vehicles.data[object].speed * -4.0f;
+    else
+        roll_rate(object) -= game_timer.get_dt() * vehicles.data[object].speed * 4.0f;
+}
+
+// The body's pitch: a damped spring that the road shakes, up or down at random, by 4 times the speed.
+// The name is ours.
+// FUNCTION: SPEL 0x40ece0
+void pitch_spring(int object)
+{
+    float force = -(suspension_tweaks[player_car].pitch_damping * vehicles.data[object].pitch_w)
+        - suspension_tweaks[player_car].roll_factor * d3d_objects.data[vehicles.data[object].d3d].pitch;
+    pitch_rate(object) += game_timer.get_dt() * force;
+    body_pitch(object) += game_timer.get_dt() * vehicles.data[object].pitch_w;
+    if (rand() % 10 < 5)
+        pitch_rate(object) -= game_timer.get_dt() * vehicles.data[object].speed * -4.0f;
+    else
+        pitch_rate(object) -= game_timer.get_dt() * vehicles.data[object].speed * 4.0f;
+}
+
+struct Matrix4 {
+    float m[16];
+};
+// FUNCTION: SPEL 0x4075f0
+int following_waypoint(int wp, int *lane_modifier);
+
+// Is the object's forward axis along the road, from its chunk's first waypoint to the next one? The
+// name is ours.
+// FUNCTION: SPEL 0x410a10
+int faces_road(int object)
+{
+    int chunk = vehicles.data[object].chunk;
+    int from;
+    if (!reversed)
+        from = waypoint_at(chunk, 0, 1);
+    else
+        from = waypoint_at(chunk, 0, 0);
+    int to = following_waypoint(from, 0);
+    D3DVECTOR a = waypoints.data[from].pos;
+    D3DVECTOR b = waypoints.data[to].pos;
+    float dx = b.x - a.x;
+    float dz = b.z - a.z;
+    Matrix4 m = *(Matrix4 *)d3d_objects.data[vehicles.data[object].d3d].matrix;
+    if (dx * m.m[8] + dz * m.m[10] < 0)
+        return 0;
+    return 1;
+}

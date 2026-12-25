@@ -248,6 +248,9 @@ What ai_main.cpp taught (0x405960-0x4084a3):
   a compare it has already made (`chunk_after` 0x407660).
 - `if (a) { if (b) ...; else i++; } else i++;` is not the same as `if (a && b) ...; else i++;`: the
   two `i++` become one again, but the registers differ (`ai_fsm_step` 0x403380).
+- Another scale on an array index (`shl eax, 5` for the game's `lea eax, [eax+eax*2]` and `*8`)
+  means that the struct has the wrong size. Correct the struct; do not write the address
+  arithmetic with casts (`mapper_waypoint` 0x40bf70: 24 bytes, not 32).
 - The same call at the end of several branches: which branches share one call in the source shows
   in the registers, even though the compiler joins the calls again. `ai_state_cop_ahead`
   (0x409f60) has one `ai_drive` after the inner `if` and one in the failure branch; one per branch

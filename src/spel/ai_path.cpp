@@ -1,7 +1,186 @@
-// ai_path.cpp: the new AI model's state handlers and the waypoint lane test (discoveries:
-// ai_path.cpp also holds ScanPath 0x409670, not written here yet).
+// ai_path.cpp: the new AI model's path search, state handlers and waypoint lane test.
 // The file is named by its asserts' __FILE__.
 #include "spel.h"
+
+// One waypoint of ScanPath's path and which of its three links have been tried. The names are
+// ours.
+#pragma pack(push, 1)
+struct PathNode {
+    char tried[3];           // +0x00
+    int waypoint;            // +0x03
+};
+#pragma pack(pop)
+
+// Tries one link of a waypoint: where it leads, -1 when it was tried before, leads nowhere or
+// has an obstacle on it. The name is ours.
+inline int try_link(int mapper, int waypoint, int direction, char &tried)
+{
+    int next;
+    if (tried) {
+        next = -1;
+    } else {
+        next = mapper_link(mapper, waypoint, direction);
+        tried = 1;
+    }
+    if (next >= 0)
+        if (waypoint_obstacles(next, obstacle_list))
+            next = -1;
+    return next;
+}
+
+// Turns a vector by an angle. The name is ours.
+inline void rotate(float y, float x, double a, float &rx, float &ry)
+{
+    rx = x * cos(a) - y * sin(a);
+    ry = x * sin(a) + y * cos(a);
+}
+
+// The depth-first path search (discoveries, "ScanPath"). When every way is blocked it takes the
+// first links there are; on a road with one waypoint on its second carriageway it then turns the
+// near point by cos/sin of 1024.0, LIKELY meant as a quarter turn (4096 is a full one). Not
+// matched yet: 2 of 435 instructions, the place of `found = 1` in the inner loop.
+// FUNCTION: SPEL 0x409670
+int ScanPath(int rec, int mapper, int depth, int waypoint, float *near_pt, float *far_pt)
+{
+    PathNode path[25];
+    int n = 0;
+    char found = 0;
+    if (depth > 25)
+        return -2;
+    if (waypoint < 0)
+        fatal_error("Illegal waypoint %d. Function ScanPath: %d", waypoint, 274);
+    for (int i = 0; i < depth; i++) {
+        path[i].tried[0] = 0;
+        path[i].tried[1] = 0;
+        path[i].tried[2] = 0;
+        path[i].waypoint = -1;
+    }
+    int road_chunk = chunk_map[vehicles.data[ai_records[rec].object].chunk];
+    int first, second, third;
+    int chunk;
+    int side0, side1;
+    int next;
+    while (n < depth) {
+        path[n].waypoint = waypoint;
+        if (rec < 15)
+            chunk = vehicles.data[ai_records[rec].object].chunk;
+        switch (ai_records[rec].state) {
+        case 4: {
+            int theirs = chunk_waypoint_index(vehicles.data[ai_records[rec].target].chunk,
+                                              vehicles.data[ai_records[rec].target].waypoint);
+            int ours = chunk_waypoint_index(chunk, vehicles.data[ai_records[rec].object].waypoint);
+            if (theirs > ours) {
+                first = 0;
+                second = 1;
+                third = 2;
+            } else if (theirs < ours) {
+                first = 2;
+                second = 1;
+                third = 0;
+            } else {
+                first = 1;
+                second = 2;
+                third = 0;
+            }
+            break;
+        }
+        case 0:
+        case 3:
+            first = 1;
+            second = 2;
+            third = 0;
+            break;
+        default:
+            first = 1;
+            second = 2;
+            third = 0;
+            break;
+        }
+        next = try_link(mapper, waypoint, first, path[n].tried[0]);
+        if (next < 0) {
+            int link;
+            do {
+                link = try_link(mapper, waypoint, second, path[n].tried[1]);
+                if (link >= 0) {
+                    n++;
+                    found = 1;
+                    path[n].tried[0] = 0;
+                    path[n].tried[2] = 0;
+                    path[n].tried[1] = 0;
+                    waypoint = link;
+                    path[n].waypoint = link;
+                } else {
+                    link = try_link(mapper, waypoint, third, path[n].tried[2]);
+                    if (link >= 0) {
+                        n++;
+                        found = 1;
+                        path[n].tried[0] = 0;
+                        path[n].tried[2] = 0;
+                        path[n].tried[1] = 0;
+                        waypoint = link;
+                        path[n].waypoint = link;
+                    } else {
+                        if (n == 0)
+                            goto blocked;
+                        n--;
+                        waypoint = path[n].waypoint;
+                    }
+                }
+            } while (!found);
+            found = 0;
+        } else {
+            n++;
+            waypoint = next;
+            path[n].tried[0] = 0;
+            path[n].tried[2] = 0;
+            path[n].tried[1] = 0;
+        }
+    }
+    if (path[2].waypoint < 0 || path[4].waypoint < 0 || path[1].waypoint < 0)
+        fatal_error("Illegal waypoint in het laatste stukkie van ScanPath");
+    get_waypoint_pos(path[2].waypoint, near_pt);
+    get_waypoint_pos(path[4].waypoint, far_pt);
+    return path[1].waypoint;
+
+blocked:
+    int start = path[0].waypoint;
+    next = mapper_link(mapper, start, first);
+    if (next < 0)
+        next = mapper_link(mapper, start, second);
+    if (next < 0)
+        next = mapper_link(mapper, start, third);
+    if (next >= 0) {
+        float pos[3];
+        get_waypoint_pos(next, pos);
+        start = next;
+        next = mapper_link(mapper, start, first);
+        if (next < 0)
+            next = mapper_link(mapper, start, second);
+        if (next < 0)
+            next = mapper_link(mapper, start, third);
+        if (next > 0) {
+            get_waypoint_pos(next, near_pt);
+            chunk_waypoint_counts(road_chunk, &side0, &side1);
+            if (side1 == 1) {
+                float x, y;
+                rotate((near_pt[1] - pos[1]) * 0.46511626f, (near_pt[0] - pos[0]) * 0.46511626f, 1024.0, x, y);
+                near_pt[0] += x;
+                near_pt[2] += y;
+                far_pt[0] = near_pt[0];
+                far_pt[2] = near_pt[2];
+            }
+            return next;
+        }
+        get_waypoint_pos(start, near_pt);
+        return -1;
+    }
+    if (start > 0) {
+        get_waypoint_pos(start, near_pt);
+        return -1;
+    }
+    fatal_error("Invalid waypoint: %d File: %s Line: %d", start, __FILE__, 472);
+    return -1;
+}
 
 // Is there a car slower than this one on the waypoint and ahead of it (bearing outside
 // 1024..3072)? The obstacle's own car is skipped. Used by the driving state to hold the

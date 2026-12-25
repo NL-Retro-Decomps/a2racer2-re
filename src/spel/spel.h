@@ -398,7 +398,7 @@ struct Vehicle {
     int chunk;               // +0x18 the road chunk it is on
     int prev_chunk;          // +0x1c the chunk before the last move (0x442020)
     int waypoint;            // +0x20 its waypoint this frame (port/src/racers.c)
-    char pad24[4];
+    int shadow;              // +0x24 the object that draws its shadow
     int side;                // +0x28 its carriageway, 1 or 0 (RESET_COP, discoveries)
     int visible;             // +0x2c "Car is invisible" (0x407802)
     char pad30[4];
@@ -409,9 +409,10 @@ struct Vehicle {
     float lateral;           // +0x6c sideways velocity (the cop rules: |v_fwd| + |v_lat|)
     float f70;               // +0x70 vertical velocity
     float speed;             // +0x74 forward velocity
-    char pad78[4];
+    float pitch_w;           // +0x78 the body's pitch rate (0x40ece0)
     float yaw_rate;          // +0x7c
-    char pad80[0x20];
+    float roll_w;            // +0x80 the body's roll rate (0x40ebd0)
+    char pad84[0x1c];
 };
 
 // dplib's T_ARRAY (c:\visual~1\dplib\array.hpp): the element pointer comes first.
@@ -435,16 +436,23 @@ D3DVECTOR matrix_row2(const float *m);
 // dplib's c_3dobject, 153 bytes each (the T_ARRAY "_d3d_objects" at 0x4ea9e0; its constructor
 // names the type, discoveries "CARS.DAT A[29]"). 153 is not a multiple of 4: packed.
 #pragma pack(push, 1)
+#pragma pack(push, 1)
 struct C3dObject {
     char pad00[8];
     int f08;                 // +0x08
-    char pad0c[4];
+    int effect;              // +0x0c a letter's index into letters (gfx_3dft.cpp)
     float matrix[16];        // +0x10 its orientation; row 2 (+0x30) is the forward vector
     D3DVECTOR pos;           // +0x50
-    char pad5c[0x1c];
+    D3DVECTOR velocity;      // +0x5c
+    D3DVECTOR spin;          // +0x68
+    float pitch;             // +0x74 the body's pitch (0x40ece0)
     float yaw;               // +0x78 0..4096 = one turn
-    char pad7c[0x1d];
+    float roll;              // +0x7c the body's roll (0x40ebd0)
+    char pad80[0x11];
+    int (*tick)(int object); // +0x91 called every frame
+    char pad95[4];
 };
+#pragma pack(pop)
 #pragma pack(pop)
 
 struct C3dObjectArray {
@@ -488,6 +496,53 @@ int rel_angle(int object, const float *point);
 // GLOBAL: SPEL 0x4a5cc8
 extern int adac_state;
 
+// The ADAC car's object index (discoveries, init at 0x40c4f0: vehicle 8, kind 5, handler
+// 0x401000). The name is ours.
+// GLOBAL: SPEL 0x4a5ccc
+extern int adac_object;
+
+// Removes the object from its waypoint's obstacle list (named by its own fatal-error string
+// "(rceng_remove_object_in_waypoint_obstacle_list) illegal waypoint (%d) for object"; called
+// by turn_off_adac 0x40c603). The name is the game's own.
+// FUNCTION: SPEL 0x442520
+void rceng_remove_object_in_waypoint_obstacle_list(int object);
+
+
+// The ADAC car's AI handler, named by its own trace "Handling Adac AI." and handed to
+// add_car by init_adac (0x40c4f0). Defined in unplaced.cpp. The name is the game's own.
+// FUNCTION: SPEL 0x401000
+int handle_adac_ai(int object);
+
+// The mesh-damage collision handler, named by its own trace "\nEntering ->
+// mesh_damage_collision_func(%d).\n"; handed to add_car by init_adac and the traffic
+// spawners. The name is the game's own.
+// FUNCTION: SPEL 0x427ad0
+int mesh_damage_collision_func(int object);
+
+// Brings a chunk index back onto the track (the chunk count is 0x4e65e4): takes one count
+// off if it is too large and reflects it if it is negative. The name is ours.
+// FUNCTION: SPEL 0x4426e0
+int wrap_chunk(int chunk);
+
+// The waypoint number of the `lane`-th entry of `chunk`'s `side` list, clamped to the last
+// (discoveries, "0x442150(chunk, lane, side)"). The name is ours.
+// FUNCTION: SPEL 0x442150
+int waypoint_at(int chunk, int lane, int side);
+
+// Gives object an AI driver with a behaviour, starting it at a waypoint (discoveries, "it
+// creates its AI with 0x406800"); the last parameter is passed by every caller but never
+// read. The name is ours.
+// FUNCTION: SPEL 0x406800
+int add_ai(int object, int behavior, int waypoint, int unused);
+
+// The vehicle constructor, named by its own error "(add_car) tryimg to add an invalid car
+// type (%d) max. (%d)\n". It builds a car of `cartype` on chunk/lane/side/dir with an AI
+// handler and a collision handler and returns the new object index. The name is the game's
+// own.
+// FUNCTION: SPEL 0x410bc0
+int add_car(int cartype, int chunk, int lane, int side, int dir,
+            int (*handler)(int), int (*collision)(int), int kind);
+
 // Set to 1 by the race's game state 0 and cleared by state 4 (discoveries, 0x424d68 /
 // 0x424da6): LIKELY "the race is running".
 // GLOBAL: SPEL 0x4d9a9c
@@ -508,6 +563,25 @@ int handle_basic_ai(int object);
 // sndfx_play_object_sample(obj, loop), named by the trace line before its calls.
 // FUNCTION: SPEL 0x428bc0
 int sndfx_play_object_sample(int object, int loop);
+
+// The clock the game's timers and flashers read; its IAT slot is 0x4fd408 (discoveries,
+// "The game timers, and the HUD in modes 3, 6 and 8"). The declaration is ours.
+extern "C" __declspec(dllimport) unsigned long __stdcall GetTickCount(void);
+
+// Stamps an animation frame into one of the 16 texture slots (discoveries, "0x42ae90 is
+// blit_anim_frame_to_texture(slot, frame)"); does nothing without Game.ini texturecopy.
+// FUNCTION: SPEL 0x42ae90
+void blit_anim_frame_to_texture(int slot, int frame);
+
+// Slot 15's flasher's three globals (discoveries, "Slots 14 and 15 are GetTickCount
+// flashers", slot 15 LIKELY the ADAC light): the enable, which nothing in the game writes,
+// the frame it alternates and the tick of the last blit. The names are ours.
+// GLOBAL: SPEL 0x4a5cd0
+extern int adac_light_enable;
+// GLOBAL: SPEL 0x4a5cd4
+extern int adac_light_frame;
+// GLOBAL: SPEL 0x4a5cd8
+extern int adac_light_last;
 
 // Slot 15's GetTickCount flasher (discoveries: 0x40c860 and 0x40c4a0).
 // FUNCTION: SPEL 0x40c4a0
@@ -566,6 +640,11 @@ void fn_40ee80(int object);
 // GLOBAL: SPEL 0x4e5d30
 extern int chunk_count;
 
+// Finds the closest waypoint to an object on a given side (discoveries, "finds the nearest
+// waypoint and lane"). Returns the waypoint index. The name is ours.
+// FUNCTION: SPEL 0x443da0
+int find_closest_waypoint(int object, int side);
+
 // Reads a trigger for an AI: its speed or its lanes (discoveries "the AI trigger routine
 // 0x407ba0"). The name is ours.
 // FUNCTION: SPEL 0x407ba0
@@ -614,6 +693,22 @@ int waypoint_obstacles(int waypoint, int *out);
 // GLOBAL: SPEL 0x4a5bd8
 extern int obstacle_list[12];
 
+// A world mapper slot, 0x18 bytes: 8 of them at 0x4a5c08, ending where adac_state starts
+// (discoveries, "the world mapper protocol": init_world_mapper 0x40be70 registers the
+// object and its chunk in a free slot, release_mapper 0x40bf20 clears it). The names are
+// ours.
+struct MapperSlot {
+    int object;              // +0x00 the object registered in the slot, -1 when free
+    int chunk;               // +0x04 the object's chunk at registration
+    int waypoint;            // +0x08 the waypoint the mapper follows (what ScanPath starts from)
+    int f0c;                 // +0x0c -1 after release_mapper, not written by init_world_mapper
+    int f10;                 // +0x10 1 after init_world_mapper, 0 after release_mapper
+    int f14;                 // +0x14 1 after init_world_mapper, 0 after release_mapper
+};
+
+// GLOBAL: SPEL 0x4a5c08
+extern MapperSlot mapper_slots[8];
+
 // The position parts of an object's d3d object; each call reads vehicles[object].d3d
 // again, as the game's code does. The names are ours.
 inline float pos_x(int object) { return d3d_objects.data[vehicles.data[object].d3d].pos.x; }
@@ -627,9 +722,9 @@ void ai_speed_control(int idx, const float *point);
 // FUNCTION: SPEL 0x4013c0
 void ai_drive(int idx, const float *point);
 
-// The world mapper (discoveries, "ScanPath"): registers an object and returns its slot
-// (0..7), -1 or -2 on failure. The other arguments are not known yet; the third is the
-// waypoint the mapper starts from (-1 in the driving states). The name is ours.
+// Registers an object in the world mapper (ai_wmap.cpp) and returns its slot (0..7): -2 when it
+// already has one, -1 when none is free. Only the object is used; the callers also pass a
+// waypoint (-1 in the driving states) and 1, 5, 3. The name is ours.
 // FUNCTION: SPEL 0x40be70
 int init_world_mapper(int object, int p1, int waypoint, int p2, int p3);
 
@@ -637,14 +732,34 @@ int init_world_mapper(int object, int p1, int waypoint, int p2, int p3);
 // FUNCTION: SPEL 0x40bf70
 int mapper_waypoint(int mapper);
 
-// Clears a mapper slot. The name is ours.
+// Clears a mapper slot and returns 1 (0 when the index is out of range; the callers ignore
+// it). The name is ours.
 // FUNCTION: SPEL 0x40bf20
-void release_mapper(int mapper);
+int release_mapper(int mapper);
+
+
+// A waypoint's index in its chunk's lists, -1 when it is not there (ai_wmap.cpp). The name is
+// ours.
+// FUNCTION: SPEL 0x40c440
+int chunk_waypoint_index(int chunk, int waypoint);
+
+// The number of waypoints on each carriageway of a chunk record (ai_wmap.cpp). The name is
+// ours.
+// FUNCTION: SPEL 0x40c400
+int chunk_waypoint_counts(int chunk, int *side0, int *side1);
+
+// A link of the waypoint in the mapper's road: direction 0 = lane + 1, 1 = straight on, 2 =
+// lane - 1, 3 = back; negative when there is none (discoveries, "ScanPath"). The name is ours.
+// FUNCTION: SPEL 0x40bf90
+int mapper_link(int mapper, int waypoint, int direction);
+
+// The road's chunks in driving order: the number of the chunk record of each. The name is ours.
+// GLOBAL: SPEL 0x4e5d2c
+extern int *chunk_map;
 
 // The depth-first path search (discoveries, "ScanPath": five waypoints deep, returning the
 // first waypoint of the path, near = the second and far = the fourth). The name is the
-// game's own (its error message "Illegal waypoint %d. Function ScanPath: %d"). The
-// definition is not written yet.
+// game's own (its error message "Illegal waypoint %d. Function ScanPath: %d").
 // FUNCTION: SPEL 0x409670
 int ScanPath(int rec, int mapper, int depth, int waypoint, float *near_pt, float *far_pt);
 
@@ -712,5 +827,71 @@ void ai_state_16(int rec_idx);
 // state table). The name is ours.
 // FUNCTION: SPEL 0x40a8a0
 void ai_state_17(int rec_idx);
+
+// One record of the 16 x 238-byte vehicle table at 0x484b18 (discoveries, "AI vehicle
+// table"): the anim name and the anim id the game fills in at load. The name is ours.
+#pragma pack(push, 1)
+struct CarRecord {
+    char name[14];            // +0x00 the anim name, e.g. "RACER_1_ANIM"
+    int anim;                 // +0x0e the anim id, filled by init_game_cars 0x410b60
+    float field[55];          // the rest of the handling record
+};
+#pragma pack(pop)
+
+// GLOBAL: SPEL 0x484b18
+extern CarRecord car_table[16];
+
+// The in-memory CARS.DAT table: each car's tuning data as 31 floats (124 bytes), the
+// "31-float block A" of the discoveries ("CARS.DAT fully decoded"). A[12..17] are the stock
+// per-gear ceilings in m/s and A[18..23] the upgraded ones; fn_410b00 reads A[16] (the stock
+// 5th) or A[23] (the upgraded 6th). The field indexing and the name are ours; the layout is
+// the game's (4 bytes per field, 124-byte stride).
+struct CarTweak {
+    float field[31];          // A[0..30], +0x00..+0x78
+};
+
+// GLOBAL: SPEL 0x4a5ee0
+extern CarTweak car_tweaks[16];
+
+// CARS.DAT's block B, the suspension, 24 bytes per car, right before the block above. The fields'
+// names are the game's own, from the strings of its menu; the struct's is ours.
+struct SuspensionTweak {
+    float roll_damping;      // +0x00 "Rolhoek demping"
+    float roll_factor;       // +0x04 "Rolhoek factor"
+    float pitch_damping;     // +0x08 "Pitchhoek demping"
+    float pitch_factor;      // +0x0c "Pitchhoek factor"
+    float height_damping;    // +0x10 "Hoogte demping"
+    float height_factor;     // +0x14 "Hoogte factor"
+};
+// GLOBAL: SPEL 0x4a5df0
+extern SuspensionTweak suspension_tweaks[10];
+
+// The player's bought upgrades (Game.ini [PLAYER], discoveries "The upgrade shop"): motor and
+// gearbox (versnellingsbak). The names are ours.
+// GLOBAL: SPEL 0x4d9ec0
+extern int motor_upgrade;
+// GLOBAL: SPEL 0x4d9ed0
+extern int gearbox_upgrade;
+
+// The anim name table's lookup, named by its own fatal-error string. The name is the game's
+// own.
+// FUNCTION: SPEL 0x42b310
+int get_anim_name_index(const char *name);
+
+// The player's car init, named by its own fatal-error string. The name is the game's own.
+// FUNCTION: SPEL 0x4256a0
+void init_player_car();
+
+// The remaining inits init_game_cars calls; not known yet. The names are ours.
+// FUNCTION: SPEL 0x40ca70
+void fn_40ca70();
+// FUNCTION: SPEL 0x411170
+void fn_411170();
+// FUNCTION: SPEL 0x4093b0
+void fn_4093b0();
+// FUNCTION: SPEL 0x40c8b0
+void fn_40c8b0();
+// FUNCTION: SPEL 0x40c4f0
+void fn_40c4f0();
 
 #endif
