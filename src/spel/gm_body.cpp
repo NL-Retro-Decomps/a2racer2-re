@@ -280,3 +280,164 @@ void skelet2d_init_2d_lib(int instance, int show)
     }
     program_ready = 1;
 }
+
+#define GM_BODY "C:\\work\\A2racII\\Game\\gm_body.cpp"
+extern "C" {
+char *__cdecl strncpy(char *to, const char *from, unsigned int size);
+char *__cdecl strcpy(char *to, const char *from);
+char *__cdecl strcat(char *to, const char *from);
+unsigned int __cdecl strlen(const char *text);
+int __cdecl sprintf(char *to, const char *fmt, ...);
+}
+#pragma intrinsic(strcpy, strcat, strlen)
+// GLOBAL: SPEL 0x48962d
+extern int music_volume;
+// FUNCTION: SPEL 0x46a960
+void open_ini(const char *name);
+// FUNCTION: SPEL 0x46aad0
+int read_ini_value_setting(const char *section, const char *name);
+// FUNCTION: SPEL 0x46ab10
+int read_ini_string_setting(const char *section, const char *key, char *out, int size);
+// FUNCTION: SPEL 0x46ab60
+int get_ini_arguments_online(const char *line, const char *separators);
+// FUNCTION: SPEL 0x46acc0
+int get_ini_argument_value(int index);
+// FUNCTION: SPEL 0x46ad10
+int get_ini_argument_string(int index, char *to, int size);
+
+// The settings; the functions' names are the game's own, by the messages.
+inline void skelet2d_set_resolution(int resolution)
+{
+    if (program_ready == 1)
+        fatal_error("%s(%d) - Function: %s - Unable to adjust settings, 'skelet2d_init' already called.\n", GM_BODY, 62, "skelet2d_set_resolution()");
+    config_4895b0 = resolution;
+}
+inline void skelet2d_set_program_name(const char *name)
+{
+    if (program_ready == 1)
+        fatal_error("%s(%d) - Function: %s - Unable to adjust settings, 'skelet2d_init' already called.\n", GM_BODY, 86, "skelet2d_set_program_name()");
+    strncpy(program_title, name, 31);
+    program_title[32] = 0;
+}
+inline void skelet2d_set_renderfocus(int focus)
+{
+    if (program_ready == 1)
+        fatal_error("%s(%d) - Function: %s - Unable to adjust settings, 'skelet2d_init' already called.\n", GM_BODY, 340, "skelet2d_set_renderfocus()");
+    switch (focus) {
+    default:
+        fatal_error("%s(%d) - Function: %s - Illegal parameter %d.\n", GM_BODY, 352, "skelet2d_set_renderfocus()", focus);
+        break;
+    case 1:
+        config_489629 = 2;
+        break;
+    case 0:
+        config_489629 = 1;
+        break;
+    }
+}
+inline void skelet2d_set_mouse_type(int type)
+{
+    if (program_ready == 1)
+        fatal_error("%s(%d) - Function: %s - Unable to adjust settings, 'skelet2d_init' already called.\n", GM_BODY, 140, "skelet2d_set_mouse_type()");
+    if (type < 1 || type > 2)
+        fatal_error("%s(%d) - Function: %s - Illegal mouse type %d. Legal values are in the range [%d..%d].\n", GM_BODY, 145, "skelet2d_set_mouse_type()", type, 1, 2);
+    config_4895f5 = type;
+}
+inline void skelet2d_set_sound_buffers(int buffers)
+{
+    if (program_ready == 1)
+        fatal_error("%s(%d) - Function: %s - Unable to adjust settings, 'skelet2d_init' already called.\n", GM_BODY, 196, "skelet2d_set_sound_buffers()");
+    config_4895fd = buffers;
+}
+inline void skelet2d_set_sound(int on)
+{
+    if (program_ready == 1)
+        fatal_error("%s(%d) - Function: %s - Unable to adjust settings, 'skelet2d_init' already called.\n", GM_BODY, 168, "skelet2d_set_sound()");
+    if (on < 0 || on > 1)
+        fatal_error("%s(%d) - Function: %s - Illegal sound setting %d. Legal values are %d and %d.\n", GM_BODY, 173, "skelet2d_set_sound()", on, 0, 1);
+    sound_on = on;
+}
+inline void skelet2d_set_image_filename(const char *name)
+{
+    if (program_ready == 1)
+        fatal_error("%s(%d) - Function: %s - Unable to adjust settings, 'skelet2d_init' already called.\n", GM_BODY, 110, "skelet2d_set_image_filename()");
+    strncpy(image_file, name, 8);
+    strcpy(index_file, image_file);
+    image_file[9] = 0;
+    index_file[9] = 0;
+    strcat(image_file, ".img");
+    strcat(index_file, ".ind");
+}
+inline void skelet2d_set_palette_filename(const char *low, const char *high)
+{
+    if (program_ready == 1)
+        fatal_error("%s(%d) - Function: %s - Unable to adjust settings, 'skelet2d_init' already called.\n", GM_BODY, 263, "skelet2d_set_palette_filename()");
+    strncpy(palette_low, low, 12);
+    strncpy(palette_high, high, 12);
+}
+inline void skelet2d_set_show_palette(int show)
+{
+    if (program_ready == 1)
+        fatal_error("%s(%d) - Function: %s - Unable to adjust settings, 'skelet2d_init' already called.\n", GM_BODY, 287, "skelet2d_set_show_palette()");
+    if (show < 0 || show > 1)
+        fatal_error("%s(%d) - Function: %s - Illegal show setting %d. Legal values are %d and %d.\n", GM_BODY, 292, "skelet2d_set_show_palette()", show, 0, 1);
+    config_489621 = show;
+}
+inline void skelet2d_set_debug(int on)
+{
+    if (program_ready == 1)
+        fatal_error("%s(%d) - Function: %s - Unable to adjust settings, 'skelet2d_init' already called.\n", GM_BODY, 313, "skelet2d_set_debug()");
+    if (on != 0 && on != 1)
+        fatal_error("%s(%d) - Function: %s - Illegal debug setting %d. Legal values are %d and %d.\n", GM_BODY, 318, "skelet2d_set_debug()", on, 0, 1);
+    config_489635 = on;
+}
+
+// Reads the settings of the program (raser.ini), and the stage from game.ini for its palette.
+// Not matching yet.
+// FUNCTION: SPEL 0x4209b0
+void read_config(const char *file)
+{
+    char text[32], text2[32];
+    char line[256];
+    open_ini("game.ini");
+    int stage = read_ini_value_setting("ETAPPE", "ETAPPE");
+    open_ini(file);
+    skelet2d_set_resolution(read_ini_value_setting("PROGRAM", "RESOLUTION"));
+    read_ini_string_setting("PROGRAM", "NAME", text, 31);
+    skelet2d_set_program_name(text);
+    skelet2d_set_renderfocus(read_ini_value_setting("PROGRAM", "FOCUS"));
+    skelet2d_set_mouse_type(read_ini_value_setting("MOUSE", "TYPE"));
+    skelet2d_set_sound_buffers(read_ini_value_setting("SOUND", "BUFFERS"));
+    skelet2d_set_sound(read_ini_value_setting("SOUND", "ON"));
+    music_volume = read_ini_value_setting("SOUND", "MUSICVOLUME");
+    config_489631 = read_ini_value_setting("SOUND", "SFXVOLUME");
+    read_ini_string_setting("IMG", "RCSFILE", text, 31);
+    skelet2d_set_image_filename(text);
+    sprintf(text2, "etappe%d", stage);
+    read_ini_string_setting("PALET", text2, line, 199);
+    if (get_ini_arguments_online(line, 0) != 2)
+        fatal_error("(load_palette_info) %s(%d) : Invalid number of arguments for palets", GM_BODY, 624);
+    get_ini_argument_string(0, text, 12);
+    get_ini_argument_string(1, text2, 12);
+    skelet2d_set_palette_filename(text, text2);
+    trace("etappe nummer for palet = %d (%s) (%s)\n", stage, text, text2);
+    skelet2d_set_show_palette(read_ini_value_setting("PALET", "SHOW"));
+    skelet2d_set_debug(read_ini_value_setting("HELPDESK", "DEBUGON"));
+    list_cards = read_ini_value_setting("DIRECTX", "INDEX");
+    read_ini_string_setting("DIRECTX", "NAME", voodoo_name, 199);
+    read_ini_string_setting("DIRECTX", "GUID", line, 199);
+    if (strlen(line)) {
+        get_ini_arguments_online(line, 0);
+        voodoo_id.a = get_ini_argument_value(0);
+        voodoo_id.b = get_ini_argument_value(1);
+        voodoo_id.c = get_ini_argument_value(2);
+        voodoo_id.d[0] = get_ini_argument_value(3);
+        voodoo_id.d[1] = get_ini_argument_value(4);
+        voodoo_id.d[2] = get_ini_argument_value(5);
+        voodoo_id.d[3] = get_ini_argument_value(6);
+        voodoo_id.d[4] = get_ini_argument_value(7);
+        voodoo_id.d[5] = get_ini_argument_value(8);
+        voodoo_id.d[6] = get_ini_argument_value(9);
+        voodoo_id.d[7] = get_ini_argument_value(10);
+    }
+}

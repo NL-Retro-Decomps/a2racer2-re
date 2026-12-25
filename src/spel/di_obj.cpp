@@ -117,6 +117,7 @@ void DIObjects::create(IDirectInputDevice2 *device)
     created = 1;
 }
 
+// FUNCTION: SPEL 0x43cd90
 int __stdcall found_object(const DIDEVICEOBJECTINSTANCE *o, void *context)
 {
     DIObjects *l = (DIObjects *)context;

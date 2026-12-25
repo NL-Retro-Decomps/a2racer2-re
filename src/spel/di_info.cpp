@@ -249,3 +249,9 @@ int __stdcall found_force_feedback(const DIDEVICEINSTANCE *d, void *context)
     DEVICE(l->list, n).force_feedback = 1;
     return 1;
 }
+
+// Nothing calls it.
+// FUNCTION: SPEL 0x43b8c0
+void fn_43b8c0()
+{
+}

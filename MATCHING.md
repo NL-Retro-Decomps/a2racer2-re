@@ -77,14 +77,19 @@ came from prebuilt `.lib` files built with other options is part of open questio
 ## 3. The list of work
 
 - `reverse-engineering/analysis/spel_funcs.tsv` (`tools/msvc/funcs.py spel --tsv ...`): every
-  function start in the game's own code, with its evidence: `call` (a `call rel32` target), `ptr`
-  (a 16-byte-aligned code address in `.rdata`/`.data`: vtables, tables of callbacks), `pad` (a
+  function start in the game's own code, with its evidence: `call` (the 16-byte-aligned target of a
+  `call rel32`), `ptr` (a 16-byte-aligned code address in `.rdata`/`.data` that the end of a function
+  or padding stands before: vtables, tables of callbacks), `pad` (a
   16-byte boundary after a `ret`/`jmp` and 0x90 padding; VC 5.0 `/O2` pads only between
   functions), `ret` (a 16-byte boundary where a `ret` ends exactly, so no padding was
   needed, and no jump before it in that function goes past it). A `pad` or `ret` start whose
   first dword is a code address is a switch's jump table, not a function, and is left out.
   Each function runs to the next start. All 1,107 starts of the older
-  `analysis/funcs2.txt` in this range are in it.
+  `analysis/funcs2.txt` in this range are in it. `data` marks three pieces of DINPUT.LIB's data in the
+  code (DirectInput's device formats); they are not functions and do not count.
+  The total was 1,699 until 34 starts turned out not to be functions: 33 `call` targets inside other
+  functions (bytes that look like a call but are part of another instruction, at unaligned addresses) and
+  0x414850 (the text "ALPHA" read as an address). With the three pieces of data that leaves 1,662.
 - `reverse-engineering/analysis/spel_modules.tsv` (`tools/msvc/modules.py spel --tsv ...`): the
   source file of each function when it is known. `string`: the function uses that file's
   `__FILE__` string (from an assert or an error message). `between`: it lies between two

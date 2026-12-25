@@ -120,6 +120,7 @@ void DIEffectKinds::create(IDirectInputDevice2 *device)
     created = 1;
 }
 
+// FUNCTION: SPEL 0x43d970
 int __stdcall found_effect(const DIEFFECTINFO *o, void *context)
 {
     DIEffectKinds *l = (DIEffectKinds *)context;

@@ -58,7 +58,7 @@ void unlock_surface(void *surface, void *data);
 
 // Only for 16 bit screens whose lines have no padding.
 // FUNCTION: SPEL 0x46fbc0
-void save_bmp(const char *name)
+void save_bmp(int focus, const char *name)
 {
     FILE *file = fopen(name, "wb");
     if (!file)

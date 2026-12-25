@@ -14,7 +14,8 @@ struct SoundBufferMethods {
     void *slots0c[5];
     long (__stdcall *GetFrequency)(SoundBuffer_ *self, unsigned long *hz);       // +0x20
     long (__stdcall *GetStatus)(SoundBuffer_ *self, unsigned long *status);      // +0x24
-    void *slots28[2];
+    void *slot28;
+    long (__stdcall *Lock)(SoundBuffer_ *self, unsigned long from, unsigned long bytes, void **p1, unsigned long *n1, void **p2, unsigned long *n2, unsigned long flags); // +0x2c
     long (__stdcall *Play)(SoundBuffer_ *self, unsigned long a, unsigned long b, unsigned long flags); // +0x30
     long (__stdcall *SetCurrentPosition)(SoundBuffer_ *self, unsigned long position); // +0x34
     long (__stdcall *SetFormat)(SoundBuffer_ *self, const WaveFormat *format);   // +0x38
@@ -22,6 +23,7 @@ struct SoundBufferMethods {
     long (__stdcall *SetPan)(SoundBuffer_ *self, long pan);                      // +0x40
     long (__stdcall *SetFrequency)(SoundBuffer_ *self, unsigned long hz);        // +0x44
     long (__stdcall *Stop)(SoundBuffer_ *self);                                  // +0x48
+    long (__stdcall *Unlock)(SoundBuffer_ *self, void *p1, unsigned long n1, void *p2, unsigned long n2); // +0x4c
 };
 struct SoundBuffer_ {
     SoundBufferMethods *lpVtbl;
@@ -557,6 +559,137 @@ int play_sample_at_volume(const char *name, int volume, int flags)
         long result = samples[i].buffer->lpVtbl->Play(samples[i].buffer, 0, 0, flags);
         if (result)
             fatal_error(" %s(%d) : error playing sound %d (%s)\n", "C:\\work\\winlib\\Sound.cpp", 1530, i, ds_error(result));
+    }
+    trace("playing %s buffer %d\n", name, i);
+    return i;
+}
+
+struct FILE_;
+extern "C" unsigned int __cdecl fread(void *to, unsigned int size, unsigned int count, FILE_ *file);
+// FUNCTION: SPEL 0x46d780
+int seek_resource(FILE_ *file, long offset, int from);
+// FUNCTION: SPEL 0x46d8e0
+FILE_ *open_resource(const char *name);
+// FUNCTION: SPEL 0x46da50
+void close_resource(FILE_ *file);
+
+// Fills a sample's buffer from a file, from an offset or, with -1, from where the file is.
+// FUNCTION: SPEL 0x467af0
+int load_sample_data(int sample, FILE_ *file, int bytes, int offset)
+{
+    void *p1, *p2;
+    unsigned long n1, n2;
+    if (offset != -1 && seek_resource(file, offset, 0))
+        return 1001;
+    long result = samples[sample].buffer->lpVtbl->Lock(samples[sample].buffer, 0, bytes, &p1, &n1, &p2, &n2, 1);
+    if (result)
+        fatal_error(" %s(%d) : error locking sound buffer (%d) (%s)\n", "C:\\work\\winlib\\Sound.cpp", 1258, sample, ds_error(result));
+    if (n1 > 0 && fread(p1, n1, 1, file) != 1)
+        return 1001;
+    if (n2 > 0 && fread(p2, n2, 1, file) != 1)
+        return 1001;
+    result = samples[sample].buffer->lpVtbl->Unlock(samples[sample].buffer, p1, n1, p2, n2);
+    if (result)
+        fatal_error(" %s(%d) : error unlocking sound buffer (%d) (%s)\n", "C:\\work\\winlib\\Sound.cpp", 1277, sample, ds_error(result));
+    return 0;
+}
+
+// The start of a .WAV file.
+struct WavHeader {
+    char pad00[0x16];
+    short channels;          // +0x16
+    int rate;                // +0x18
+    char pad1c[4];
+    short block;             // +0x20
+    short bits;              // +0x22
+    char pad24[4];
+    int bytes;               // +0x28 the samples' length
+};
+
+// Loads a .WAV file into a sample's buffer; 0 when it could.
+// FUNCTION: SPEL 0x467c30
+int load_sample(const char *name, int sample)
+{
+    WavHeader header;
+    if (sound_ready) {
+        FILE_ *file = open_resource(name);
+        if (!file) {
+            trace("[%s]\n", name);
+            return 1000;
+        }
+        if (fread(&header, sizeof(header), 1, file) != 1) {
+            close_resource(file);
+            return 1001;
+        }
+        int bytes = header.bytes;
+        int stereo = header.channels > 1;
+        trace("file        : %s\n", name);
+        trace("bufferlength:%d\n", bytes);
+        trace("samplerate  :%d\n", header.rate);
+        trace("bpps        :%d\n", header.bits);
+        trace("align       :%d stereo %d\n", header.block, stereo);
+        samples[sample].f3c = bytes;
+        if (!samples[sample].in_3d) {
+            samples[sample].buffer = create_buffer(bytes, header.rate, header.bits, header.block, stereo);
+            if (!samples[sample].buffer)
+                return 2000;
+        } else {
+            if (create_3d_buffer(&samples[sample].buffer, &samples[sample].buffer3d, bytes, header.rate, header.bits, header.block, stereo))
+                return 2000;
+        }
+        load_sample_data(sample, file, bytes, sizeof(header));
+        close_resource(file);
+    }
+    return 0;
+}
+
+// Plays a sample from its file; a second buffer when it plays already. Flag 4: do not throw it out.
+// FUNCTION: SPEL 0x467dc0
+int play_sample(const char *name, int flags)
+{
+    int i, first, playing;
+    if (!sound_ready)
+        return -1;
+    i = find_sample(name, 0, 0, 0);
+    if (i == -1) {
+        i = find_free_sample(0);
+        if (i == -1)
+            i = drop_sample(-1);
+        trace("new buffer used %d\n", i);
+        if (load_sample(name, i))
+            return -1;
+        samples[i].used = 1;
+        strcpy(samples[i].name, name);
+    } else {
+        first = i;
+        playing = 1;
+        if (is_sample_playing(i)) {
+            i = find_sample(name, 0, i + 1, playing);
+            if (i == -1) {
+                i = find_free_sample(0);
+                if (i == -1)
+                    i = drop_sample(first);
+                playing = 0;
+            }
+        }
+        if (!playing) {
+            if (i == first)
+                fatal_error(" %s(%d) : duplicate buffers\n", "C:\\work\\winlib\\Sound.cpp", 1425);
+            trace("duplicate used %d\n", i);
+            samples[i].used = 1;
+            strcpy(samples[i].name, name);
+            samples[i].buffer = duplicate_buffer(samples[first].buffer);
+        }
+    }
+    if (flags & 4) {
+        samples[i].f38 = 1000000;
+        flags -= 4;
+    } else
+        samples[i].f38++;
+    if (!is_sample_playing(i)) {
+        long result = samples[i].buffer->lpVtbl->Play(samples[i].buffer, 0, 0, flags);
+        if (result)
+            fatal_error(" %s(%d) : error playing sound %d (%s)\n", "C:\\work\\winlib\\Sound.cpp", 1445, i, ds_error(result));
     }
     trace("playing %s buffer %d\n", name, i);
     return i;

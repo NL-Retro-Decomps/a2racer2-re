@@ -30,7 +30,8 @@ struct ActivePath {
 extern ActivePath active_paths[10];
 
 struct PathPoint {
-    int f[4];
+    int f00;
+    float x, y, z;
 };
 // A path of etappeN.pth.
 struct Path {
@@ -145,6 +146,96 @@ inline void round_steps(PathObject *p)
 void round_path_steps(PathObject *p)
 {
     round_steps(p);
+}
+
+inline float power(float x, int n)
+{
+    float result = x;
+    while (--n)
+        result *= x;
+    return result;
+}
+
+// A place on the curve from v[0] to v[1], with the slopes v[2] and v[3] there (Hermite).
+// Not matching yet.
+// FUNCTION: SPEL 0x434030
+float curve_point(const float *v, int step, int steps)
+{
+    if (step > steps)
+        fatal_error(" (%d) [%s] t(%d) bigger then number of steps(%d)", 178, PTH_MAIN, step, steps);
+    float t = (float)step / steps;
+    float h0 = power(t, 3) * 2.0f - power(t, 2) * 3.0f - -1.0f;
+    float h1 = power(t, 3) * -2.0f + power(t, 2) * 3.0f;
+    float h2 = power(t, 3) - power(t, 2) * 2.0f + t;
+    float h3 = power(t, 3) - power(t, 2);
+    return h0 * v[0] + h1 * v[1] + h2 * v[2] + h3 * v[3];
+}
+
+// Where an object is on a path after a number of the path's steps. t is how round the corners are.
+// FUNCTION: SPEL 0x433b10
+D3DVECTOR path_point(int index, int steps, int step, float t, int closed)
+{
+    Path p = path(index);
+    int n, i, before, next, after, at, piece;
+    if (path(index).nr_points <= 0)
+        fatal_error("%s (%d) Path contains no points! \nIndex path: %d", PTH_MAIN, 247, index);
+    if (path(index).nr_points == 1)
+        return D3DVECTOR(p.points[0].x, p.points[0].y, p.points[0].z);
+    if (closed)
+        n = path(index).nr_points;
+    else
+        n = path(index).nr_points - 1;
+    piece = steps / n;
+    i = step / piece;
+    if (closed) {
+        if (i > path(index).nr_points - 1)
+            i = path(index).nr_points - 1;
+    } else {
+        if (i > path(index).nr_points - 2)
+            i = path(index).nr_points - 2;
+    }
+    at = step - piece * i;
+    if (at < 0)
+        at = 0;
+    if (at >= piece)
+        piece = at + 1;
+    before = i - 1;
+    next = i + 1;
+    after = i + 2;
+    if (closed) {
+        if (before < 0)
+            before = path(index).nr_points - 1;
+        if (next > path(index).nr_points - 1) {
+            next = 0;
+            after = 1;
+        } else if (after > path(index).nr_points - 1)
+            after = 0;
+    } else {
+        if (before < 0)
+            before = 0;
+        if (next > path(index).nr_points - 1)
+            next = path(index).nr_points - 1;
+        if (after > path(index).nr_points - 1)
+            after = path(index).nr_points - 1;
+    }
+    float v[4];
+    D3DVECTOR place;
+    v[0] = p.points[i].x;
+    v[1] = p.points[next].x;
+    v[2] = (p.points[next].x - p.points[before].x) * t;
+    v[3] = (p.points[after].x - p.points[i].x) * t;
+    place.x = curve_point(v, at, piece);
+    v[0] = p.points[i].y;
+    v[1] = p.points[next].y;
+    v[2] = (p.points[next].y - p.points[before].y) * t;
+    v[3] = (p.points[after].y - p.points[i].y) * t;
+    place.y = curve_point(v, at, piece);
+    v[0] = p.points[i].z;
+    v[1] = p.points[next].z;
+    v[2] = (p.points[next].z - p.points[before].z) * t;
+    v[3] = (p.points[after].z - p.points[i].z) * t;
+    place.z = curve_point(v, at, piece);
+    return place;
 }
 
 // FUNCTION: SPEL 0x434150
@@ -320,8 +411,6 @@ extern float angle_units;
 extern const float pi;
 // GLOBAL: SPEL 0x47fc70
 extern const float two_pi;
-// FUNCTION: SPEL 0x433b10
-D3DVECTOR path_point(int path, int steps, int step, float t, int closed);
 
 // Moves the object a step along its path; 1 when the player reaches the path's last chunk.
 // FUNCTION: SPEL 0x434670
@@ -414,7 +503,13 @@ void set_matrix_row1(float *m, D3DVECTOR v);
 // FUNCTION: SPEL 0x45e2b0
 void set_matrix_row2(float *m, D3DVECTOR v);
 
+inline void set_anim(int object, int anim)
+{
+    d3d_objects[vehicles[object].d3d].anim = anim;
+}
+
 // A bus or the like: it also slopes with its path. At the end another one starts, when p->f1c says so.
+// Not matching yet.
 // FUNCTION: SPEL 0x434df0
 int move_bus(PathObject *p)
 {
@@ -428,19 +523,26 @@ int move_bus(PathObject *p)
     p->step++;
     if (p->step >= p->steps - 2) {
         if (p->f1c) {
-            d3d_objects[vehicles[p->object].d3d].anim = get_anim_name_index(bus_anims[rand() % 5]);
+            set_anim(p->object, get_anim_name_index(bus_anims[rand() % 5]));
             p->steps = (int)((rand() % 5 - -5.0f) / game_timer.get_dt());
             round_path_steps(p);
             p->step = 0;
         }
     } else {
+        D3DVECTOR d;
+        d = next - pos;
+        d = Normalize(d);
         int id = vehicles[object].d3d;
-        D3DVECTOR forward = Normalize(next - pos);
-        D3DVECTOR right(forward.z, 0.0f, -forward.x);
-        D3DVECTOR up(forward.y * right.z, forward.z * right.x - forward.x * right.z, -(forward.y * right.x));
+        D3DVECTOR right, up;
+        right.x = d.z;
+        right.y = 0.0f;
+        right.z = -d.x;
+        up.x = d.y * right.z;
+        up.y = d.z * right.x - d.x * right.z;
+        up.z = -d.y * right.x;
         set_matrix_row0(d3d_objects[id].matrix, right);
         set_matrix_row1(d3d_objects[id].matrix, up);
-        set_matrix_row2(d3d_objects[id].matrix, forward);
+        set_matrix_row2(d3d_objects[id].matrix, d);
         d3d_objects[id].matrix[12] = pos.x;
         d3d_objects[id].matrix[13] = pos.y;
         d3d_objects[id].matrix[14] = pos.z;
