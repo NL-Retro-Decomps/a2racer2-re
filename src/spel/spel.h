@@ -93,11 +93,11 @@ struct t_ai_state {
     int next_waypoint;       // +0x04 the one it drives to (W1)
     int state;               // +0x08 "ai_state" (0x408074): 1 after a stop trigger
     int f0c;                 // +0x0c 0 after a lane switch
-    char pad10[4];
+    int f10;                 // +0x10 10 at first
     int lane;                // +0x14 the lane it drives in (cop_pursuit moves it down by one)
     float max_speed;         // +0x18 ai_max_speed_allowed
     float chosen_speed;      // +0x1c ai_chosen_speed
-    char pad20[4];
+    int f20;                 // +0x20 15 at first
     int behaviour;           // +0x24 index into ai_behaviours
     char pad28[4];
     int f2c;                 // +0x2c 0: "No collision" (the ADAC handler's log)
@@ -110,7 +110,7 @@ struct t_ai_state {
     int old_sample;          // +0x48 before the siren
     int sample_loop;         // +0x4c passed to sndfx_play_object_sample
     float stuck_time;        // +0x50
-    char pad54[4];
+    int f54;                 // +0x54
     int collisions;          // +0x58 -1: free again after 5 seconds
     float skill;             // +0x5c times the top speed, about 0.9 to 1.1 (0x406ae5)
     int progress;            // +0x60 chunks travelled
@@ -647,7 +647,7 @@ int waypoint_at(int chunk, int lane, int side);
 // creates its AI with 0x406800"); the last parameter is passed by every caller but never
 // read. The name is ours.
 // FUNCTION: SPEL 0x406800
-int add_ai(int object, int behavior, int waypoint, int unused);
+void add_ai(int object, int behavior, int waypoint, int lane);
 
 // The vehicle constructor, named by its own error "(add_car) tryimg to add an invalid car
 // type (%d) max. (%d)\n". It builds a car of `cartype` on chunk/lane/side/dir with an AI

@@ -1,5 +1,8 @@
 // gfx_bkg.cpp: the picture of the landscape behind the road in the detailed mode, and its light. The
 // file is named by its __FILE__; the functions' names are ours.
+// The two headers of the runtime are here for how many names they declare: set_background_fog needs that.
+#include <time.h>
+#include <direct.h>
 #include "spel.h"
 #include "com.h"
 #include <math.h>
@@ -144,11 +147,14 @@ inline void set_fog_colour(int colour)
             fatal_error(" %s(%d) : *FOG* error setting render state <%s>\n", D3DEV_INL, 122, d3d_error(result));
         Colour3 c;
         float r = (float)(d3_device.fog_colour >> 16);
-        float b = (float)(d3_device.fog_colour & 255);
         float g = (float)((d3_device.fog_colour >> 8) & 255);
+        float b = (float)(d3_device.fog_colour & 255);
+        // Leaves no code, but makes the compiler work out the three before it uses them.
+        if (r == 0)
+            r = r;
         c.r = r * (1.0f / 255.0f);
-        c.b = b * (1.0f / 255.0f);
         c.g = g * (1.0f / 255.0f);
+        c.b = b * (1.0f / 255.0f);
         Material *m = material_ptr[second_material];
         m->set_ambient(c);
         m->set_diffuse(c);
@@ -240,10 +246,9 @@ inline int lighten(float colour, float white)
 // FUNCTION: SPEL 0x418830
 void set_background_fog(float white, float light, float distance)
 {
-    float red = fog_red + light * fog_red_light;
     float green = fog_green + light * fog_green_light;
     float blue = fog_blue + light * fog_blue_light;
-    set_fog_colour(lighten(red, white) << 16 | lighten(green, white) << 8 | lighten(blue, white));
+    set_fog_colour(lighten(fog_red + light * fog_red_light, white) << 16 | lighten(green, white) << 8 | lighten(blue, white));
     set_fog_start(435.0f - distance * -750.0f);
     set_fog_end((fog_length - -1.0f) * 750.0f - distance * -7500.0f);
 }
@@ -353,7 +358,7 @@ void open_ini(const char *name);
 // FUNCTION: SPEL 0x46aad0
 int read_ini_value_setting(const char *section, const char *name);
 // FUNCTION: SPEL 0x429e30
-void fn_429e30();
+void init_fog();
 
 inline void set_blending(int mode)
 {
@@ -390,7 +395,7 @@ void init_background()
                 if (read_ini_value_setting("options", "FILTER") == 2)
                     set_filter(2);
             }
-            fn_429e30();
+            init_fog();
             fog_red = 220;
             fog_green = 125;
             fog_blue = 100;
@@ -440,16 +445,17 @@ void update_background_light()
 {
     int length = current_road->count * 2;
     int place = abs((player_chunk - background_chunk) * light_speed) % length;
-    float at = (float)place;
     float half = (float)(length / 2);
-    float t = at / half;
+    float t = (float)place / half;
     int seconds = read_timer(0) / 1000;
     float a = (float)fabs(sin(t * 1.570798));
     float b = (float)fabs(sin(t * 3.141596));
-    float c = (float)fabs(sin(t * (3.141596 / 4)));
-    float d = (float)fabs(sin(seconds * (1.0f / 240.0f) * (3.141596 / 4)));
+    float quarter = t * (3.141596 / 4);
+    float c = (float)fabs(sin(quarter));
+    float slow = seconds * (1.0f / 240.0f);
+    float d = (float)fabs(sin(slow * (3.141596 / 4)));
     set_background_fog(a, d, fog_distance - a * -0.8f);
-    int specular = (128 - (int)(a * -127.0)) << 24;
+    unsigned specular = (128 - (int)(a * -127.0)) << 24;
     background_vertices[0].specular = specular;
     background_vertices[1].specular = specular;
     specular = (int)(a * 255.0) << 24;

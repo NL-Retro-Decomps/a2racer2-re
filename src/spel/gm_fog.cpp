@@ -83,6 +83,9 @@ inline void set_fog_colour(int colour)
         float r = (float)(d3_device.fog_colour >> 16);
         float g = (float)((d3_device.fog_colour >> 8) & 255);
         float b = (float)(d3_device.fog_colour & 255);
+        // Leaves no code, but makes the compiler work out the three before it uses them.
+        if (r == 0)
+            r = r;
         c.r = r * (1.0f / 255.0f);
         c.g = g * (1.0f / 255.0f);
         c.b = b * (1.0f / 255.0f);

@@ -8879,3 +8879,28 @@ the pair 0x450e70 and 0x450ef0 (they ask for different counts, so a function bet
   source used it twice: a check of the chunk's number brought four functions close at once.
 - A ternary and an if/else for the same constants give the same instructions, but another order around them.
 - The constants of a file stand in the order of its functions: write them in the order of their addresses.
+
+## Session 41: the start of an AI car, the traffic, the views and the fog
+
+- CONFIRMED (0x406800): `add_ai` takes the object, the behaviour, the waypoint and the lane. Behaviour 0 stands
+  still, 2 to 5 (the racers) set a speed and a lane trigger and get a skill from 0.9 to 1.1, 14 gets a police
+  record. A racer's skill is random at each start.
+- CONFIRMED (0x40ca70, one operand order off): the traffic starts every third chunk, from 5 chunks past the part
+  that is drawn, behind and before the grid; the lane is always 0.
+- CONFIRMED (0x40b970): the search for the closest waypoint loops over the chunks around, but drops the result of
+  `wrap_chunk` and looks at the same chunk each time. LIKELY a mistake.
+- CONFIRMED (0x40bf90): the next waypoint in a direction depends on the side of the road and the way the car
+  drives; changing sides writes "SIDESWITCH FROM ..." on the screen.
+- CONFIRMED (0x414b70): the views are 0, 1, 2 and 10 behind the car, 3 inside, 4 fixed, 5 backwards, 6 to 9 from
+  the corners.
+- CONFIRMED (0x429b20, 0x429e30): the fog of the race is colour 0xb4b4c8 from 3.5 to 1000; trigger 17 turns it off
+  and leaves 0xc8c8ff.
+- CONFIRMED (0x423910): only input device 4 is the DirectInput joystick, with five constant force effects.
+- CONFIRMED (0x421b70): all settings of a race come from GAME.INI and the tweak mode from raser.ini; between 10
+  and 50 chunks are visible, 1 to 999 laps, and a track whose first number is 0 has one lap.
+- CONFIRMED (0x41b860): the 640x480 places of the overlay are a plain table; the compiler fills it at the start
+  from the first row that uses the screen's size.
+- A check without effect (`if (r == 0) r = r;`) makes the compiler work out three floats before their products:
+  the fog functions needed it.
+- `set_background_fog` depends on how many names the headers before it declare; two headers of the C runtime
+  give the right number. Such a count says nothing about which headers the game had.

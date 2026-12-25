@@ -60,6 +60,8 @@ extern int gamma_on;
 // GLOBAL: SPEL 0x4d9b18
 extern int f_4d9b18;
 
+// It stands above load_settings, which calls it and does not take it in.
+#pragma auto_inline(off)
 // FUNCTION: SPEL 0x421fd0
 void load_gfx_options()
 {
@@ -76,6 +78,7 @@ void load_gfx_options()
     gamma_on = read_ini_value_setting("GFX OPTIONS", "gamma");
     f_4d9b18 = read_ini_value_setting("GFX OPTIONS", "alpha_blending");
 }
+#pragma auto_inline(on)
 
 #define GM_INI "C:\\work\\A2racII\\Game\\Gm_ini.cpp"
 // GLOBAL: SPEL 0x4d9a6c
@@ -399,4 +402,131 @@ void load_player_info()
         player_part_values[i] = (float)get_ini_argument_value(i);
         trace("Region %d: value %f.\n", i, get_ini_argument_value(i));
     }
+}
+
+// GLOBAL: SPEL 0x4d9ac4
+extern int reversed;
+// GLOBAL: SPEL 0x4d9a80
+extern int no_sky;
+// GLOBAL: SPEL 0x4d9a84
+extern int f_4d9a84;
+// GLOBAL: SPEL 0x4d9a88
+extern int grid_chunk;
+// GLOBAL: SPEL 0x4d9a8c
+extern int chunks_visible;
+// GLOBAL: SPEL 0x4d9a94
+extern int sound_3d;
+// GLOBAL: SPEL 0x4d9a98
+extern int fuel_price;
+// GLOBAL: SPEL 0x4d9aa4
+extern int f_4d9aa4;
+// GLOBAL: SPEL 0x4d9aa8
+extern int collision_off;
+// GLOBAL: SPEL 0x4d9ec0
+extern int motor_upgrade;
+// GLOBAL: SPEL 0x4d9ec4
+extern int tyre_upgrade;
+// GLOBAL: SPEL 0x4d9ec8
+extern int has_turbo;
+// GLOBAL: SPEL 0x4d9ecc
+extern int abs_upgrade;
+// GLOBAL: SPEL 0x4d9ed0
+extern int gearbox_upgrade;
+// GLOBAL: SPEL 0x4d9ed4
+extern int injection_upgrade;
+// GLOBAL: SPEL 0x4d9ab0
+extern int difficulty;
+// GLOBAL: SPEL 0x4d9abc
+extern int weather;
+// GLOBAL: SPEL 0x4d9ac0
+extern int wait_blank;
+// GLOBAL: SPEL 0x4d9adc
+extern int texture_filter;
+// GLOBAL: SPEL 0x4d9ad8
+extern int nr_laps;
+// GLOBAL: SPEL 0x4d9af0
+extern int f_4d9af0;
+// GLOBAL: SPEL 0x4d9b10
+extern int ai_model;
+// GLOBAL: SPEL 0x4d9b1c
+extern int difficulty_modifier;
+// GLOBAL: SPEL 0x4d9b20
+extern int f_4d9b20;
+// GLOBAL: SPEL 0x4d9b24
+extern int follow_allowed;
+
+// Reads all the settings of a race. The name is ours.
+// FUNCTION: SPEL 0x421b70
+void load_settings()
+{
+    load_track_info();
+    load_player_info();
+    trace("set_game_etappe\n");
+    open_ini("GAME.INI");
+    etappe = read_ini_value_setting("ETAPPE", "ETAPPE");
+    if (etappe < 0 || etappe > map_count)
+        fatal_error("(load_etappe_info) %s(%d) : Invalid etappe %d", GM_INI, 687, etappe);
+    reversed = read_ini_value_setting("ETAPPE", "DIRECTION");
+    load_music_info();
+    trace("set_game_background_onoff\n");
+    open_ini("GAME.INI");
+    no_sky = read_ini_value_setting("OPTIONS", "BACKGROUND");
+    trace("set_resize_texture_onoff\n");
+    open_ini("GAME.INI");
+    f_4d9a84 = read_ini_value_setting("OPTIONS", "RESIZETEXTURE");
+    trace("set_starting_chunk\n");
+    open_ini("GAME.INI");
+    grid_chunk = read_ini_value_setting("OPTIONS", "STARTCHUNK");
+    trace("set_visible_chunks\n");
+    open_ini("GAME.INI");
+    chunks_visible = read_ini_value_setting("OPTIONS", "VISIBLECHUNKS");
+    if (chunks_visible < 10)
+        chunks_visible = 10;
+    if (chunks_visible > 50)
+        chunks_visible = 50;
+    trace("set_3dsound_onoff\n");
+    open_ini("GAME.INI");
+    sound_3d = read_ini_value_setting("OPTIONS", "3DSOUND");
+    trace("set_benzine_prijs\n");
+    open_ini("GAME.INI");
+    fuel_price = read_ini_value_setting("OPTIONS", "BENZINEPRIJS");
+    load_racer_info();
+    open_ini("GAME.INI");
+    f_4d9aa4 = read_ini_value_setting("OPTIONS", "texturecopy");
+    open_ini("GAME.INI");
+    collision_off = read_ini_value_setting("OPTIONS", "collisionoff");
+    open_ini("GAME.INI");
+    motor_upgrade = read_ini_value_setting("PLAYER", "motor");
+    tyre_upgrade = read_ini_value_setting("PLAYER", "banden");
+    has_turbo = read_ini_value_setting("PLAYER", "turbo");
+    abs_upgrade = read_ini_value_setting("PLAYER", "abs");
+    gearbox_upgrade = read_ini_value_setting("PLAYER", "versnellingsbak");
+    injection_upgrade = read_ini_value_setting("PLAYER", "injectie");
+    open_ini("GAME.INI");
+    difficulty = read_ini_value_setting("OPTIONS", "difficulty");
+    open_ini("GAME.INI");
+    weather = read_ini_value_setting("OPTIONS", "FOG");
+    open_ini("GAME.INI");
+    wait_blank = read_ini_value_setting("OPTIONS", "WAITVBL");
+    open_ini("GAME.INI");
+    texture_filter = read_ini_value_setting("OPTIONS", "filter");
+    load_records();
+    open_ini("GAME.INI");
+    nr_laps = read_ini_value_setting("OPTIONS", "NRLAPS");
+    if (nr_laps < 1 || nr_laps > 999)
+        fatal_error("%s (%d) Incorrect value for nr of laps!\nValue %d", GM_INI, 178, nr_laps);
+    if (!tracks[etappe].city)
+        nr_laps = 1;
+    load_wait_names();
+    load_gfx_options();
+    open_ini("GAME.INI");
+    f_4d9af0 = read_ini_value_setting("OPTIONS", "stuur_model");
+    open_ini("GAME.INI");
+    ai_model = read_ini_value_setting("OPTIONS", "ai_model");
+    open_ini("GAME.INI");
+    difficulty_modifier = read_ini_value_setting("OPTIONS", "dif_mod");
+    open_ini("GAME.INI");
+    f_4d9b20 = read_ini_value_setting("OPTIONS", "demo");
+    open_ini("raser.ini");
+    follow_allowed = read_ini_value_setting("helpdesk", "tweak_mode");
 }
