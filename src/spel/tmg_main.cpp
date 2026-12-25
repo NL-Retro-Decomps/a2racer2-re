@@ -75,3 +75,24 @@ float Timer::get_dt()
         return 0.1f;
     return frame_time;
 }
+
+// FUNCTION: SPEL 0x441d10
+void Timer::reset()
+{
+    if (hires) {
+        __int64 count;
+        if (QueryPerformanceCounter(&count)) {
+            float now = (float)count / frequency;
+            frame_time = now - time;
+            time = now;
+        } else
+            fatal_error("%s(%d) - %s() -\nHiRes timer failure.\n", "tmg_main.cpp", 209, "reset");
+    } else {
+        float now = (float)timeGetTime() / frequency;
+        frame_time = now - time;
+        time = now;
+    }
+    for (int i = 0; i < 4; i++)
+        g_elapsed_buffer.data[i] = 0.1f;
+    frame_time = 0;
+}

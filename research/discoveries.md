@@ -8541,3 +8541,21 @@ All names here are ours unless a string of the game gives them.
 - Not yet equal: 0x4179e0 (order of loads), 0x417da0 (one `fmul` 2 places early), 0x40d6e0 and
   0x40e7f0 (order of float operations), 0x40ebd0 and 0x40ece0 (which registers), 0x410a10 (two
   subtractions made after the matrix copy instead of before it).
+
+## Sparks, clouds, the radar, the loading bar and the boxes (session 25)
+
+All names here are ours unless a string of the game gives them.
+
+- CONFIRMED (code): 100 sparks of 308 bytes at 0x4cc0c8 (`gfx_sprk.cpp`, +0xf0 in use) and 70 clouds of
+  300 bytes at 0x4d3a58 (`gfx_wolk.cpp`, +0xe8 in use, +0xdc the number its picture comes from, modulo
+  5); both start with 6 vertices of 32 bytes. Clouds are added only from 12 frames per second up.
+- CONFIRMED (code): the table at 0x488510 holds anim, x and y of the parts of the game's screen, 84 for
+  the high and 84 for the low resolution; 14 is the loading bar, 15 the radar.
+- CONFIRMED (code): one step of the radar is 60 units (0x41c790) and the road's box gets 3840 units of
+  space on every side (0x41cc90).
+- CONFIRMED (code, 0x4108d0): the three racers drive the car of their record with its gear ceilings times
+  0.6 to 1.5, by the difficulty modifier (0..9), and get up to 3 times 4 m/s for the player's better car and
+  upgrades.
+- CONFIRMED (code): 0x44ae10, 0x44aff0 and 0x448e30 turn points around the y axis with the sine table.
+- Not yet equal, by kind. Registers: 0x41c4c0, 0x41c880, 0x41cf90, 0x445cf0, 0x445d70, 0x445e10, 0x41c410.
+  Order of float operations: 0x4407e0, 0x44ae10, 0x44aff0, 0x448e30, 0x450660. Order of blocks: 0x41b330.

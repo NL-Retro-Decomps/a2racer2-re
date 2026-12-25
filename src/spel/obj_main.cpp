@@ -78,3 +78,60 @@ c_obj_main::~c_obj_main()
 void c_obj_main::release()
 {
 }
+
+void trace(const char *fmt, ...);
+class c_mesh_ {
+public:
+    // FUNCTION: SPEL 0x4545d0
+    void restore(int damage);
+    char pad00[0xbc];
+};
+// GLOBAL: SPEL 0x4ea898
+extern ArrayView<c_mesh_> d3d_meshes;
+// GLOBAL: SPEL 0x4e5dc2
+extern int new_damage_model;
+class c_obj_body {
+public:
+    void add_force(float fx, float fy, float fz, float x, float y, float z);
+    void reset_damage();
+    char pad00[0x84];
+    float force_x;           // +0x84
+    float force_y;
+    float force_z;
+    float torque;            // +0x90
+    char pad94[4];
+    int damage;              // +0x98
+    int damage_mesh;         // +0x9c
+};
+// FUNCTION: SPEL 0x4409e0
+void damage_new(int a, int b, int c, int d);
+// FUNCTION: SPEL 0x440b30
+void damage_old(int a, int b, int c, int d);
+
+// FUNCTION: SPEL 0x440200
+void c_obj_body::reset_damage()
+{
+    if (damage_mesh != -1 && damage != -1) {
+        trace("Resetting damage...\n");
+        d3d_meshes.data[damage_mesh].restore(damage);
+    } else
+        trace("%s(%d): Damage mesh not initialised!\n", "obj_main.cpp", 337);
+}
+
+// FUNCTION: SPEL 0x4407e0
+void c_obj_body::add_force(float fx, float fy, float fz, float x, float y, float z)
+{
+    force_x += fx;
+    force_y += fy;
+    force_z += fz;
+    torque += -z * fx + fz * x;
+}
+
+// FUNCTION: SPEL 0x440990
+void damage_object(int a, int b, int c, int d)
+{
+    if (!new_damage_model)
+        damage_old(a, b, c, d);
+    else
+        damage_new(a, b, c, d);
+}
