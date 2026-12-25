@@ -1,6 +1,8 @@
 // ai_lane.cpp: the lane choice of the computer cars (discoveries "Traffic lane choice and
 // following"). The file is named by its asserts' __FILE__. The names in quotes in the traces
 // (scan_lane, find_dead_end, find_obstacle_here, ...) are the game's own.
+// Without C++ exceptions: change_lane has a local with a destructor and sets up no frame for it.
+// COMPILED WITH: /O2 /Ob2 /GX-
 #include "spel.h"
 
 // The game calls every function of this file out of line, even find_dead_end (151 bytes, one
@@ -515,7 +517,7 @@ int race_lane(int object, int lanes, T_ARRAY<t_lane_info> *p_lane_info, int lane
 // with a car ahead (status 1 or 2) of equal status the one with that car furthest away. The
 // name is the game's own (its trace). "value = %d" prints a float: the game's.
 // FUNCTION: SPEL 0x4051f0
-int cop_lane(int object, int lanes, T_ARRAY<t_lane_info> *p_lane_info)
+int cop_lane(int object, int lanes, T_ARRAY<t_lane_info> *p_lane_info, int /*lane*/)
 {
     int suspect = cop_states[ai_instances[vehicles[object].ai].cop].suspect;
     trace("ENTERING cop_lane().\n");
@@ -554,7 +556,7 @@ int cop_lane(int object, int lanes, T_ARRAY<t_lane_info> *p_lane_info)
 // The breakdown truck's (ADAC) lane choice: cop_lane's, starting from the player's lane. The
 // name is the game's own (its trace).
 // FUNCTION: SPEL 0x4053f0
-int adac_lane(int object, int lanes, T_ARRAY<t_lane_info> *p_lane_info)
+int adac_lane(int object, int lanes, T_ARRAY<t_lane_info> *p_lane_info, int /*lane*/)
 {
     trace("ENTERING adac_lane().\n");
     if (lanes < 1)
@@ -651,6 +653,232 @@ float adjust_speed(int object, t_lane_info *p_lane_status, float speed)
     }
     trace("ERROR! Returning %f.\n", ai_behaviours[behaviour].preferred_speed);
     return ai_behaviours[behaviour].preferred_speed;
+}
+
+// FUNCTION: SPEL 0x406d10
+int lane_right(int ai);
+// FUNCTION: SPEL 0x464c80
+void set_4eac10(int a, int b);
+// FUNCTION: SPEL 0x4289e0
+void sndfx_set_object_sample(int object, int sample);
+
+// As in ai_main.cpp.
+inline float ai_chosen_speed(int ai)
+{
+    return ai_instances[ai].chosen_speed;
+}
+
+// While it is between two lanes: halfway between the speeds for both. The name is ours.
+inline float speed_between(int object, t_lane_info *from, t_lane_info *to, float speed)
+{
+    return (adjust_speed(object, from, speed) + adjust_speed(object, to, speed)) * 0.5f;
+}
+
+// What a lane holds before scan_lane has looked. The name is ours.
+// GLOBAL: SPEL 0x482b58
+static const t_lane_info c_empty_lane = { 0, -1, -1, -1.0f, 0, -1, -1.0f, 0 };
+
+// Looks along every lane of its carriageway, lets the driver's kind choose one, moves the car's
+// waypoint there and sets its speed. The names l_... and p_... are the game's own (its traces).
+// FUNCTION: SPEL 0x403660
+void change_lane(int p_object, int p_driver, int p_lanes_allowed)
+{
+    T_ARRAY<t_lane_info> l_lane_status("l_lane_status", "t_lane_info");
+    int l_index;
+    int l_lane;
+    int l_lane_count;
+    int l_DEBUG_o_count;
+    int l_lanes_to_scan;
+    int l_chosen_lane;
+    int l_oncoming;
+    int *l_ch_waypoints;
+    int *l_o_waypoints;
+
+    trace("\nSTART --> CHANGE_LANE(p_object = %d, p_lanes_allowed = %d)\n", p_object, p_lanes_allowed);
+    int l_ai = vehicles[p_object].ai;
+    int l_chunk = vehicles[p_object].chunk;
+    int l_wp = vehicles[p_object].waypoint;
+    int l_side = vehicles[p_object].side;
+    trace("\n>>--> l_ai = %d, l_chunk = %d, l_wp = %d, l_side = %d.\n\n", l_ai, l_chunk, l_wp, l_side);
+    trace("\tDetermine side.\n");
+    if (l_side == 0) {
+        l_lane_count = chunks[l_chunk].n_waypoints[0];
+        l_ch_waypoints = chunks[l_chunk].waypoints[0];
+        l_DEBUG_o_count = chunks[l_chunk].n_waypoints[1];
+        l_o_waypoints = chunks[l_chunk].waypoints[1];
+    } else {
+        l_lane_count = chunks[l_chunk].n_waypoints[1];
+        l_ch_waypoints = chunks[l_chunk].waypoints[1];
+        l_DEBUG_o_count = chunks[l_chunk].n_waypoints[0];
+        l_o_waypoints = chunks[l_chunk].waypoints[0];
+    }
+    trace("Lane count = %d.\n", l_lane_count);
+    l_lane_status.init_used(l_lane_count);
+    for (l_index = 0; l_index < l_lane_count; l_index++)
+        l_lane_status[l_index] = c_empty_lane;
+    trace("\tChecking current waypoint lane.\n");
+    for (l_index = 0; l_index < l_lane_count; l_index++) {
+        trace("l_ch_waypoints[%d] = %d.\n", l_index, l_ch_waypoints[l_index]);
+        if (l_wp == l_ch_waypoints[l_index]) {
+            l_lane = l_index;
+            break;
+        }
+    }
+    if (p_lanes_allowed > l_lane_count) {
+        trace("Clamping p_lanes_allowed\n");
+        p_lanes_allowed = l_lane_count;
+    }
+    if (l_index == l_lane_count || p_lanes_allowed > l_lane_count) {
+        if (l_wp) {
+            set_4eac10(0, 1);
+            trace("change_lane() -> l_index = %d, l_lane_count = %d, p_lanes_allowed = %d\n", l_index,
+                  l_lane_count, p_lanes_allowed);
+            trace("change_lane() -> p_object = %d. l_ai = %d, l_chunk = %d, l_wp = %d.\n", p_object, l_ai,
+                  l_chunk, l_wp);
+            trace("change_lane() -> Scanning other side:\n");
+            for (l_index = 0; l_index < l_DEBUG_o_count; l_index++) {
+                trace("l_ch_waypoints[%d] = %d.\n", l_index, l_o_waypoints[l_index]);
+                if (l_wp == l_o_waypoints[l_index]) {
+                    l_lane = l_index;
+                    break;
+                }
+            }
+            trace("l_lane = %d, l_index = %d, l_DEBUG_o_count = %d.\n", l_lane, l_index, l_DEBUG_o_count);
+            fatal_error("%s(%d): Waypoint not found in current chunk!",
+                        "C:\\work\\A2racII\\Game\\ai_lane.cpp", 156);
+        } else {
+            find_closest_waypoint(p_object, -1);
+        }
+    }
+    if (p_lanes_allowed == -1)
+        p_lanes_allowed = l_lane_count;
+    if (l_lane < p_lanes_allowed)
+        l_lanes_to_scan = p_lanes_allowed;
+    else
+        l_lanes_to_scan = l_lane_count;
+    trace("\tScanning lanes:\n");
+    for (l_index = 0; l_index < l_lane_count; l_index++) {
+        trace("\t\tLANE %d.\n", l_index);
+        scan_lane(&l_lane_status[l_index], l_ch_waypoints[l_index], ai_instances[l_ai].f10, p_object,
+                  l_lane == l_index);
+    }
+    trace("\tAnalyzig lanes:\n");
+    for (l_index = 0; l_index < l_lane_count; l_index++) {
+        calc_lane_status(&l_lane_status[l_index], p_object, &l_oncoming);
+        trace("l_index = %d.\nl_lane_status.m_dead_end   = %d\nl_lane_status.m_dead_range = %d\n\n"
+              "l_lane_status.m_front_obstacle = %d\nl_lane_status.m_front_range\t = %f\n"
+              "l_lane_status.m_front_status   = %d\n\nl_lane_status.m_rear_obstacle = %d\n"
+              "l_lane_status.m_rear_range\t= %f\nl_lane_status.m_rear_status   = %d\n\n",
+              l_index, l_lane_status[l_index].m_dead_end, l_lane_status[l_index].m_dead_range,
+              l_lane_status[l_index].m_front_obstacle, l_lane_status[l_index].m_front_range,
+              l_lane_status[l_index].m_front_status, l_lane_status[l_index].m_rear_obstacle,
+              l_lane_status[l_index].m_rear_range, l_lane_status[l_index].m_rear_status);
+    }
+    trace("l_lane_count = %d.\n", l_lane_count);
+    trace("l_lanes_to_scan = %d.\n", l_lanes_to_scan);
+    switch (p_driver) {
+    case 0:
+        trace("Traffic driver.\n");
+        l_chosen_lane = pick_lane(p_object, l_lanes_to_scan, &l_lane_status, l_lane,
+                                  l_lane >= p_lanes_allowed);
+        trace("l_chosen_lane = %d.\n", l_chosen_lane);
+        break;
+    case 1:
+        trace("Racer driver.\n");
+        l_chosen_lane = race_lane(p_object, l_lanes_to_scan, &l_lane_status, l_lane);
+        trace("l_chosen_lane = %d.\n", l_chosen_lane);
+        break;
+    case 2:
+        trace("Cop driver.\n");
+        l_chosen_lane = cop_lane(p_object, l_lanes_to_scan, &l_lane_status, l_lane);
+        trace("l_chosen_lane = %d.\n", l_chosen_lane);
+        break;
+    case 3:
+        trace("Adac driver.\n");
+        l_chosen_lane = adac_lane(p_object, l_lanes_to_scan, &l_lane_status, l_lane);
+        trace("l_chosen_lane = %d.\n", l_chosen_lane);
+        break;
+    case 4:
+        trace("Dead driver.\n");
+        l_chosen_lane = l_lanes_to_scan - 1;
+        trace("l_chosen_lane = %d.\n", l_chosen_lane);
+        break;
+    case 5:
+        trace("Racer coming up on a refuelling point.\n");
+        l_chosen_lane = l_lanes_to_scan - 1;
+        break;
+    case 6:
+        trace("Racer at refuelling point.\n");
+        l_chosen_lane = race_lane(p_object, l_lanes_to_scan, &l_lane_status, l_lane);
+        break;
+    case 7:
+        trace("Racer refuelling.\n");
+        break;
+    default:
+        fatal_error("Illegal driver type.\n");
+    }
+    trace("ai_chosen_lane(l_ai) = %d, l_chosen_lane = %d.\n", ai_instances[l_ai].lane, l_chosen_lane);
+    if (l_chosen_lane != ai_instances[l_ai].lane) {
+        trace("Lane changed. Switching...");
+        if (l_chosen_lane < ai_instances[l_ai].lane) {
+            trace("LEFT\n");
+            if (!reversed) {
+                if (lane_left(l_ai) == 1) {
+                    trace("SWITCH SUCCESSFUL.\n");
+                    ai_instances[l_ai].lane--;
+                }
+            } else {
+                if (lane_left(l_ai) == 1) {
+                    trace("SWITCH SUCCESSFUL.\n");
+                    ai_instances[l_ai].lane--;
+                }
+            }
+        }
+        if (l_chosen_lane > ai_instances[l_ai].lane) {
+            trace("RIGHT\n");
+            if (!reversed) {
+                if (lane_right(l_ai) == 1) {
+                    trace("SWITCH SUCCESSFUL.\n");
+                    ai_instances[l_ai].lane++;
+                }
+            } else {
+                if (lane_right(l_ai) == 1) {
+                    trace("SWITCH SUCCESSFUL.\n");
+                    ai_instances[l_ai].lane++;
+                }
+            }
+        }
+        trace("ai_chosen_lane(l_ai) = %d.\n", ai_instances[l_ai].lane);
+        if (ai_instances[l_ai].lane < 0) {
+            ai_instances[l_ai].lane = 0;
+            trace("Clamping to zero.\nai_chosen_lane(l_ai) = %d.\n", ai_instances[l_ai].lane);
+        }
+        trace("l_lane_count - 1 = %d.\n", l_lane_count - 1);
+        if (ai_instances[l_ai].lane > l_lane_count - 1) {
+            ai_instances[l_ai].lane = l_lane_count - 1;
+            trace("Clamping to high-value\nai_chosen_lane(l_ai) = %d.\n", ai_instances[l_ai].lane);
+        }
+    }
+    trace("Adjusting speed.\n");
+    trace("lane = %d, ai_chosen_lane(l_ai) = %d.\n", l_lane, ai_instances[l_ai].lane);
+    if (ai_instances[l_ai].lane == l_lane) {
+        trace("Calling,\n\tp_object = %d\n\tai_chosen_speed(l_ai) = %f.\n", p_object, ai_chosen_speed(l_ai));
+        ai_instances[l_ai].chosen_speed =
+            adjust_speed(p_object, &l_lane_status[ai_instances[l_ai].lane], ai_chosen_speed(l_ai));
+    } else {
+        trace("Calling,\n\tp_object = %d\n\tai_chosen_speed(l_ai) = %f.\n", p_object, ai_chosen_speed(l_ai));
+        ai_instances[l_ai].chosen_speed =
+            speed_between(p_object, &l_lane_status[l_lane], &l_lane_status[ai_instances[l_ai].lane],
+                          ai_chosen_speed(l_ai));
+    }
+    trace("ai_chosen_speed = %f.\n", ai_instances[l_ai].chosen_speed);
+    l_oncoming = 0;
+    if (ai_instances[l_ai].cop == -1 && vehicles[p_object].sample == 41) {
+        sndfx_set_object_sample(p_object, ai_instances[l_ai].old_sample);
+        if (vehicles[p_object].sample != 41)
+            ai_instances[l_ai].sample_loop = 1;
+    }
+    trace("FINISCH -> CHANGE_LANE()\n");
 }
 
 // change_lane's own array of lanes, l_lane_status: its methods.

@@ -40,9 +40,12 @@ void draw_background()
 }
 
 // SYNTHETIC: SPEL 0x41ab90
-// $E1
+// $E10
 // GLOBAL: SPEL 0x4a7dd0
-LVertex anim_vertices[10][34];
+struct FlagStrip {
+    LVertex vertices[34];
+};
+FlagStrip anim_vertices[10];
 
 // FUNCTION: SPEL 0x41abc0
 void anim_tick(int texture)
@@ -69,20 +72,20 @@ void init_flag()
 {
     for (int r = 0; r < 10; r++)
         for (int c = 0; c < 17; c++) {
-            anim_vertices[r][c * 2].pos.x = c * 12.5f - 100.0f;
-            anim_vertices[r][c * 2].pos.y = r * 15.0f - 75.0f;
-            anim_vertices[r][c * 2].pos.z = 100.0f;
-            anim_vertices[r][c * 2].color = 0xffffffff;
-            anim_vertices[r][c * 2].specular = 0;
-            anim_vertices[r][c * 2].tu = c * flag_width * 0.0625f + flag_u;
-            anim_vertices[r][c * 2].tv = flag_v - r * flag_height * 0.1f;
-            anim_vertices[r][c * 2 + 1].pos.x = c * 12.5f - 100.0f;
-            anim_vertices[r][c * 2 + 1].pos.y = (r + 1) * 15.0f - 75.0f;
-            anim_vertices[r][c * 2 + 1].pos.z = 100.0f;
-            anim_vertices[r][c * 2 + 1].color = 0xffffffff;
-            anim_vertices[r][c * 2 + 1].specular = 0;
-            anim_vertices[r][c * 2 + 1].tu = c * flag_width * 0.0625f + flag_u;
-            anim_vertices[r][c * 2 + 1].tv = flag_v - (r + 1) * flag_height * 0.1f;
+            anim_vertices[r].vertices[c * 2].pos.x = c * 12.5f - 100.0f;
+            anim_vertices[r].vertices[c * 2].pos.y = r * 15.0f - 75.0f;
+            anim_vertices[r].vertices[c * 2].pos.z = 100.0f;
+            anim_vertices[r].vertices[c * 2].color = 0xffffffff;
+            anim_vertices[r].vertices[c * 2].specular = 0;
+            anim_vertices[r].vertices[c * 2].tu = c * flag_width * 0.0625f + flag_u;
+            anim_vertices[r].vertices[c * 2].tv = flag_v - r * flag_height * 0.1f;
+            anim_vertices[r].vertices[c * 2 + 1].pos.x = c * 12.5f - 100.0f;
+            anim_vertices[r].vertices[c * 2 + 1].pos.y = (r + 1) * 15.0f - 75.0f;
+            anim_vertices[r].vertices[c * 2 + 1].pos.z = 100.0f;
+            anim_vertices[r].vertices[c * 2 + 1].color = 0xffffffff;
+            anim_vertices[r].vertices[c * 2 + 1].specular = 0;
+            anim_vertices[r].vertices[c * 2 + 1].tu = c * flag_width * 0.0625f + flag_u;
+            anim_vertices[r].vertices[c * 2 + 1].tv = flag_v - (r + 1) * flag_height * 0.1f;
         }
 }
 
@@ -121,11 +124,11 @@ void wave_flag()
             int phase = 4096 / anim_frames * anim_frame;
             float wave = flag_wave(phase + r * 64 + c * 128);
             unsigned shade = flag_shade(wave);
-            anim_vertices[r][c * 2].pos.z = wave + 100.0f;
-            anim_vertices[r][c * 2].color = shade;
+            anim_vertices[r].vertices[c * 2].pos.z = wave + 100.0f;
+            anim_vertices[r].vertices[c * 2].color = shade;
             wave = flag_wave(phase + (r + 1) * 64 + c * 128);
             shade = flag_shade(wave);
-            anim_vertices[r][c * 2 + 1].pos.z = wave + 100.0f;
-            anim_vertices[r][c * 2 + 1].color = shade;
+            anim_vertices[r].vertices[c * 2 + 1].pos.z = wave + 100.0f;
+            anim_vertices[r].vertices[c * 2 + 1].color = shade;
         }
 }

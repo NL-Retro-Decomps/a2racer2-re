@@ -2,6 +2,8 @@
 // type are in its strings; the functions' and the fields' are ours.
 #include <stdlib.h>
 #include <math.h>
+#include <string.h>
+#include <time.h>
 #include "spel.h"
 
 struct Vec3 {
@@ -60,11 +62,106 @@ int move_object3d(int object);
 // GLOBAL: SPEL 0x4a7c00
 T_ARRAY<t_3d_effect_object> letters("g_3d_effect_object", "t_3d_effect_object");
 // SYNTHETIC: SPEL 0x417010
-// $E9
+// $E12
 // SYNTHETIC: SPEL 0x4170e0
 // $E10
 // SYNTHETIC: SPEL 0x418200
 // ?get_new@?$T_ARRAY@Ut_3d_effect_object@@@@QAEHXZ
+
+#define GFX_3DFT "C:\\work\\A2racII\\Game\\gfx_3dft.cpp"
+// The width of a letter.
+// GLOBAL: SPEL 0x486b64
+extern float letter_width;
+// The letters the 3D font has.
+// GLOBAL: SPEL 0x486b68
+extern char font3d_letters[48];
+// FUNCTION: SPEL 0x458340
+int new_anim_object3d_turned(D3DVECTOR pos, D3DVECTOR angles, int anim, int frame, int (*tick)(int object));
+// FUNCTION: SPEL 0x458fc0
+int fn_458fc0(int object);
+
+inline D3DVECTOR &operator-=(D3DVECTOR &v1, const D3DVECTOR &v2)
+{
+    v1.x -= v2.x;
+    v1.y -= v2.y;
+    v1.z -= v2.z;
+    return v1;
+}
+
+inline int find_letter(char c)
+{
+    for (int i = 0; i < 48; i++)
+        if (c == font3d_letters[i])
+            return i;
+    return -1;
+}
+
+inline D3DVECTOR times(const D3DVECTOR &v, const float &s)
+{
+    D3DVECTOR r;
+    r.x = v.x * s;
+    r.y = v.y * s;
+    r.z = v.z * s;
+    return r;
+}
+
+inline int new_letter() { return letters.get_new(); }
+inline void stop_object(int object)
+{
+    d3d_objects[object].velocity = D3DVECTOR(0.0f, 0.0f, 0.0f);
+    d3d_objects[object].spin = D3DVECTOR(0.0f, 0.0f, 0.0f);
+}
+
+// Puts a text in the world, a letter next to the other around a place, seen from a direction.
+// Not matching yet.
+// FUNCTION: SPEL 0x417140
+void new_text3d(const char *text, D3DVECTOR pos, D3DVECTOR dir, int style)
+{
+    int letter = 0;
+    if (style < 0 || style >= 3)
+        fatal_error("%s (%d) Illegal value effect serie :%d!", GFX_3DFT, 207, style);
+    if (effect_styles[style].count <= 0 || effect_styles[style].count >= 10)
+        fatal_error("%s (%d) Illegal value for nr of fx :%d!", GFX_3DFT, 213, effect_styles[style].count);
+    int effect = effect_styles[style].effects[0];
+    srand(time(0));
+    D3DVECTOR to = pos;
+    D3DVECTOR right = CrossProduct(D3DVECTOR(0.0f, 1.0f, 0.0f), dir);
+    right = Normalize(right);
+    int length = strlen(text);
+    pos -= times(right, (float)(length / 2)) * letter_width;
+    if (!(length & 1))
+        pos += right * letter_width * 0.5f;
+    if (letters.last_used() + length > 30)
+        return;
+    for (int i = 0; i < length; i++) {
+        int frame = find_letter(text[i]);
+        if (frame == -1) {
+            pos += right * letter_width;
+        } else {
+            int slot = new_letter();
+            letters[slot].letter = letter;
+            *(D3DVECTOR *)&letters[slot].from = pos;
+            *(D3DVECTOR *)&letters[slot].to = to;
+            letters[slot].style = style;
+            letters[slot].stage = 0;
+            if (!effect_kinds[effect].tick)
+                effect_kinds[effect].tick = fn_458fc0;
+            int object = new_anim_object3d_turned(pos, D3DVECTOR(0.0f, 0.0f, 0.0f), font3d_anim, frame, effect_kinds[effect].tick);
+            letters[slot].object = object;
+            if (object < 0)
+                fatal_error("%s(%d) : not enough objects\n", GFX_3DFT, 288);
+            stop_object(object);
+            d3d_objects[object].yaw = (atan2(dir.z, dir.x) - pi * 0.5f) * angle_units / two_pi;
+            d3d_objects[object].effect = slot;
+            d3d_objects[object].visible = 1;
+            d3d_objects[object].update_lod();
+            if (effect_kinds[effect].begin)
+                effect_kinds[effect].begin(object);
+            pos += right * letter_width;
+            letter++;
+        }
+    }
+}
 
 // FUNCTION: SPEL 0x417720
 void init_text3d()
@@ -80,7 +177,6 @@ void exit_text3d()
     letters.exit();
 }
 
-#define GFX_3DFT "C:\\work\\A2racII\\Game\\gfx_3dft.cpp"
 #define D3DEV_INL "n:\\libraries\\a2racerii\\win3ddp\\versie_1\\include\\d3dev.inl"
 struct IDevice_;
 struct IDeviceVtbl_ {
