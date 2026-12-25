@@ -45,6 +45,7 @@ public:
     D3DVECTOR get_follow_offset();
     void set_follow_offset(D3DVECTOR offset);
     void unfollow();
+    void update();
 
     int f00;
     int f04;
@@ -283,4 +284,115 @@ void Camera::unfollow()
     follow_object = -1;
     follow_offset = camera_origin;
     history = 0;
+}
+
+// FUNCTION: SPEL 0x45e4e0
+D3DVECTOR multiply_vector(const D3DVECTOR &v, const D3DMATRIX &m);
+// FUNCTION: SPEL 0x45e970
+D3DMATRIX transpose(const D3DMATRIX &m);
+// FUNCTION: SPEL 0x45e1f0
+D3DVECTOR matrix_row1(const float *m);
+// FUNCTION: SPEL 0x45e270
+void set_matrix_row0(float *m, D3DVECTOR v);
+// FUNCTION: SPEL 0x45e290
+void set_matrix_row1(float *m, D3DVECTOR v);
+// FUNCTION: SPEL 0x45e2b0
+void set_matrix_row2(float *m, D3DVECTOR v);
+
+inline D3DVECTOR operator*(const float s, const D3DVECTOR &v)
+{
+    return D3DVECTOR(s * v.x, s * v.y, s * v.z);
+}
+
+// Moves the camera to where its modes want it, and turns it to its target.
+// Not matching yet.
+// FUNCTION: SPEL 0x447ab0
+void Camera::update()
+{
+    D3DVECTOR d;
+    trace("CAMERA: This = %08X. Function: 'update'.\n", this);
+    if (m_follow == 1) {
+        trace("FOLLOW-MODE is ON.\n");
+        pos = positions[history];
+        orientation = orientations[history];
+        positions[history] = d3d_objects[follow_object].pos;
+        orientations[history] = *(D3DMATRIX *)d3d_objects[follow_object].matrix;
+        if (++history >= 5)
+            history = 0;
+        d = multiply_vector(follow_offset, orientation);
+        pos += d;
+    }
+    if (m_position_lock == 1) {
+        trace("POSITION LOCK is ON.\n");
+        if (position_object == -1) {
+            pos = position_offset;
+        } else {
+            pos = d3d_objects[position_object].pos;
+            orientation = *(D3DMATRIX *)d3d_objects[position_object].matrix;
+            d = multiply_vector(position_offset, orientation);
+            pos += d;
+        }
+    }
+    target = matrix_row2(orientation.m);
+    target += pos;
+    if (m_target_lock == 1) {
+        trace("TARGET LOCK is ON.\n");
+        if (target_object == -1) {
+            target = target_offset;
+        } else {
+            d = multiply_vector(target_offset, *(D3DMATRIX *)d3d_objects[target_object].matrix);
+            target = d3d_objects[target_object].pos + d;
+        }
+    }
+    if (m_dampening == 1) {
+        trace("DAMPENING is ON.\n");
+        if (camera_log == 1) {
+            last_pos = camera_log_pos;
+            last_target = camera_log_target;
+        }
+        d = pos - last_pos;
+        d = d / game_timer.get_dt();
+        d = d * m_dampening_factor;
+        d = game_timer.get_dt() * d;
+        d = last_pos + d;
+        pos = d;
+        last_pos = d;
+        d = target - last_target;
+        d = d / game_timer.get_dt();
+        d = game_timer.get_dt() * d;
+        last_target = target;
+        if (m_position_lock == 1 && position_object != -1 && f80 == 1) {
+            D3DMATRIX back;
+            back = transpose(*(D3DMATRIX *)d3d_objects[position_object].matrix);
+            d = pos - d3d_objects[position_object].pos;
+            D3DVECTOR away = d;
+            D3DVECTOR offset;
+            offset = multiply_vector(away, back);
+            offset.z = position_offset.z;
+            d = multiply_vector(offset, *(D3DMATRIX *)d3d_objects[position_object].matrix);
+            pos = d3d_objects[position_object].pos + d;
+            last_pos = pos;
+            trace("DONE!!!\n");
+        }
+        if (camera_log == 1) {
+            camera_log_pos = last_pos;
+            camera_log_target = last_target;
+        }
+    }
+    if (f7c == 1)
+        up = matrix_row1(orientation.m);
+    else
+        up = D3DVECTOR(0.0f, 1.0f, 0.0f);
+    D3DVECTOR forward, above, right;
+    forward = target - pos;
+    above = up;
+    forward = Normalize(forward);
+    above = Normalize(above);
+    right = CrossProduct(above, forward);
+    right = Normalize(right);
+    above = CrossProduct(forward, right);
+    above = Normalize(above);
+    set_matrix_row0(orientation.m, right);
+    set_matrix_row1(orientation.m, above);
+    set_matrix_row2(orientation.m, forward);
 }
