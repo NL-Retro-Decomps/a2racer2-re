@@ -33,6 +33,7 @@ extern int track_count;
 struct GlyphImage {
     void *surface;           // +0x00
     int width;               // +0x04
+    int height;              // +0x08
 };
 struct Glyph {
     GlyphImage *image;       // +0x00
@@ -126,18 +127,71 @@ int unlock_glyph(int c, void *data)
     return 0;
 }
 
+// GLOBAL: SPEL 0x4eacec
+extern int text_x;
+// GLOBAL: SPEL 0x4eacf0
+extern int text_y;
+// GLOBAL: SPEL 0x49e72c
+extern int display_width;
+// GLOBAL: SPEL 0x49e730
+extern int display_height;
+// FUNCTION: SPEL 0x4693e0
+int draw_glyph(int surface, int c, int x, int y, int mode);
+
 // FUNCTION: SPEL 0x46a180
-int draw_text(int x, int y, int focus, const char *text);
+void draw_text(int surface, int x, int y, const char *text)
+{
+    int bottom;
+    text_x = x;
+    text_y = y;
+    while (*text) {
+        int c = (unsigned char)*text;
+        if (c < current_font->count) {
+            Glyph *g = &current_font->glyphs[c];
+            GlyphImage *image = g->image;
+            int h = image->height;
+            int w = image->width;
+            switch (c) {
+            case 9:
+                w += font_f88;
+                text_x += w;
+                text++;
+                break;
+            case 10:
+                text++;
+                h += font_f8c;
+                bottom = text_y;
+                bottom += h;
+                if (bottom >= display_height)
+                    return;
+                text_y = bottom;
+                text_x = 0;
+                break;
+            default:
+                if (g->kind == 1)
+                    draw_glyph(surface, (unsigned char)*text++, text_x, text_y, 0);
+                else
+                    text++;
+                w += font_f88;
+                text_x += w;
+                break;
+            }
+            if (text_x > display_width)
+                return;
+        } else
+            text++;
+    }
+}
 
 // FUNCTION: SPEL 0x46a270
-int print_text(int x, int y, int focus, const char *fmt, ...)
+int print_text(int surface, int x, int y, const char *fmt, ...)
 {
     char text[400];
     va_list args;
     va_start(args, fmt);
     int n = vsprintf(text, fmt, args);
     va_end(args);
-    draw_text(x, y, focus, text);
+    draw_text(surface, x, y, text);
     return n;
 }
 
@@ -211,6 +265,38 @@ int alloc_mem_images(int n, int kind)
         track_data[i].f1c = 0;
     }
     tracks_ready2 = 1;
+    return 0;
+}
+
+// FUNCTION: SPEL 0x471cf0
+void crt_free(void *p);
+struct IUnknown_ {
+    virtual long __stdcall QueryInterface(void *iid, void **object) = 0;
+    virtual unsigned long __stdcall AddRef() = 0;
+    virtual unsigned long __stdcall Release() = 0;
+};
+
+// FUNCTION: SPEL 0x46c040
+int free_mem_image(int i)
+{
+    if (i < 0 || i >= track_count)
+        fatal_error(" %s(%d) : index out of mem_image array failure %d\n", "C:\\work\\winlib\\Sprite.cpp", 346, i);
+    switch (track_data[i].kind) {
+    case 2:
+        if (track_data[i].f1c) {
+            track_data[i].f1c = 0;
+            ((IUnknown_ *)track_data[i].surface)->Release();
+        }
+        break;
+    case 4:
+        if (track_data[i].f1c) {
+            track_data[i].f1c = 0;
+            crt_free(track_data[i].data);
+        }
+        break;
+    default:
+        fatal_error(" %s(%d) : illegal alloc type %d for mem image #%d\n", "C:\\work\\winlib\\Sprite.cpp", 363, track_data[i].kind, i);
+    }
     return 0;
 }
 

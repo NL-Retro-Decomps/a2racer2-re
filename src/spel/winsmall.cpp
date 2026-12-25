@@ -21,6 +21,36 @@ extern void *sound_cards;
 // GLOBAL: SPEL 0x4fd42c
 extern void *(__stdcall *global_alloc)(int flags, int size);
 
+// The text for a DirectSound error.
+// FUNCTION: SPEL 0x4669f0
+const char *ds_error(long result)
+{
+    switch (result) {
+    case (long)0x8878000a:
+        return "request failed because resources (like priority level) were already allocated";
+    case (long)0x88780064:
+        return "specified format is not supported";
+    case (long)0x88780032:
+        return "this function is not valid for the current state of the object";
+    case (long)0x88780078:
+        return "no sound driver is installed/available";
+    case (long)0x80040110:
+        return "object doesn't support aggregation";
+    case (long)0x8007000e:
+        return "not enough memory free for the direct sound subsystem";
+    case (long)0x80070057:
+        return "invalid parameters passed to this function";
+    case (long)0x80004001:
+        return "this function is not supported at this time";
+    case (long)0x88780046:
+        return "caller doesn't have the priority level needed for this function";
+    case (long)0x887800aa:
+        return "unitialized error ; call the initialize function first";
+    default:
+        return "error unidentified";
+    }
+}
+
 // FUNCTION: SPEL 0x466b40
 int alloc_sound_cards(int n)
 {
@@ -127,7 +157,7 @@ extern int tracks_ready;
 // GLOBAL: SPEL 0x4a0cb8
 extern int track_count;
 // FUNCTION: SPEL 0x46c040
-void fn_46c040(int i);
+int free_mem_image(int i);
 
 // FUNCTION: SPEL 0x46c650
 int each_listed(const int *list)
@@ -135,7 +165,7 @@ int each_listed(const int *list)
     if (!tracks_ready)
         return 0;
     for (; *list >= 0; list++)
-        fn_46c040(*list);
+        free_mem_image(*list);
     return 0;
 }
 
@@ -145,7 +175,7 @@ int each_track()
     if (!tracks_ready)
         return 0;
     for (int i = 0; i < track_count; i++)
-        fn_46c040(i);
+        free_mem_image(i);
     return 0;
 }
 

@@ -22,9 +22,19 @@ class MaterialObject {
 public:
     void release();
     void set_ambient(const Colour3 &c);
+    void set_background(int viewport);
+    void update()
+    {
+        if (changed) {
+            changed = 0;
+            material->SetMaterial(this);
+        }
+    }
     char pad00[0x14];
     Colour3 ambient;             // +0x14
-    char pad20[0x34];
+    char pad20[0x2c];
+    int ramp;                    // +0x4c the shades it gets in a palette mode
+    unsigned long handle;        // +0x50
     IDirect3DMaterial_ *material; // +0x54
     int changed;                 // +0x58
     int live;                    // +0x5c 1: a change goes to Direct3D at once
@@ -32,6 +42,12 @@ public:
 
 class ViewportObject {
 public:
+    void put_background(unsigned long material)
+    {
+        long result = viewport->SetBackground(material);
+        if (result)
+            fatal_error(" %s(%d) : error setting material as background <%s>\n", "n:\\libraries\\a2racerii\\win3ddp\\versie_1\\include\\viewport.inl", 94, d3d_error(result));
+    }
     void set_background(unsigned long material);
     void release();
     char pad00[0x2c];
@@ -41,9 +57,19 @@ public:
 // FUNCTION: SPEL 0x42a1d0
 void ViewportObject::set_background(unsigned long material)
 {
-    long result = viewport->SetBackground(material);
-    if (result)
-        fatal_error(" %s(%d) : error setting material as background <%s>\n", "n:\\libraries\\a2racerii\\win3ddp\\versie_1\\include\\viewport.inl", 94, d3d_error(result));
+    put_background(material);
+}
+
+// GLOBAL: SPEL 0x4ea9c8
+extern ViewportObject ***viewports;
+
+// FUNCTION: SPEL 0x42a210
+void MaterialObject::set_background(int viewport)
+{
+    ramp = 1;
+    changed = 1;
+    update();
+    (*viewports)[viewport]->put_background(handle);
 }
 
 // FUNCTION: SPEL 0x42a270

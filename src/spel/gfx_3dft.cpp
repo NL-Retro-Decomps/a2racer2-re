@@ -1,6 +1,7 @@
 // gfx_3dft.cpp: texts of 3D letters that fly in, hold still and leave. The names of the array and its
 // type are in its strings; the functions' and the fields' are ours.
 #include <stdlib.h>
+#include <math.h>
 #include "spel.h"
 
 struct Vec3 {
@@ -11,7 +12,9 @@ struct Vec3 {
 struct t_3d_effect_object {
     Vec3 to;            // +0x00
     Vec3 from;          // +0x0c
-    char pad18[0xc];
+    char pad18[4];
+    float heading;           // +0x1c 0..4096, from the first place to the last
+    char pad20[4];
     int height;              // +0x24 the bounce
     int angle;               // +0x28
     int letter;              // +0x2c its place in the text
@@ -39,6 +42,12 @@ extern int font3d_anim;
 extern int font3d_ready;
 // GLOBAL: SPEL 0x49b018
 extern int angle_mask;
+// GLOBAL: SPEL 0x49b014
+extern float angle_units;
+// GLOBAL: SPEL 0x47fc6c
+extern const float pi;
+// GLOBAL: SPEL 0x47fc70
+extern const float two_pi;
 // GLOBAL: SPEL 0x4ea418
 extern float *sin_table;
 // FUNCTION: SPEL 0x42b310
@@ -176,4 +185,19 @@ int hold_tick(int object)
     if (--effect_of(object).steps == 0)
         next_effect(object);
     return 1;
+}
+
+// FUNCTION: SPEL 0x417f50
+void slide_begin(int object)
+{
+    int e = d3d_objects[object].effect;
+    letters[e].steps = (int)(1.0f / game_timer.get_dt());
+    d3d_objects[object].spin.y = -4096 / letters[e].steps;
+    d3d_objects[object].spin.x = 0.0f;
+    d3d_objects[object].spin.z = 0.0f;
+    float x = letters[e].from.x - letters[e].to.x;
+    float z = letters[e].from.z - letters[e].to.z;
+    letters[e].height = (int)sqrt(x * x + z * z);
+    if (x != 0.0f || z != 0.0f)
+        letters[e].heading = (atan2(z, x) - pi * 0.5f) * angle_units / two_pi;
 }

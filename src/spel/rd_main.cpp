@@ -672,6 +672,17 @@ inline int object_mesh(int object)
     return frame3d_ptr[anims3d_ptr[d3d_objects[vehicles[object].d3d].anim].frames[d3d_objects[vehicles[object].d3d].f08]].mesh;
 }
 
+// FUNCTION: SPEL 0x446930
+int objects_touch(int a, int b)
+{
+    D3DVECTOR d = d3d_objects[vehicles[a].d3d].pos - d3d_objects[vehicles[b].d3d].pos;
+    float r = d3d_meshes[object_mesh(a)].radius;
+    r += d3d_meshes[object_mesh(b)].radius;
+    if (d.x * d.x + d.z * d.z < r * r)
+        return 1;
+    return 0;
+}
+
 // Can one vehicle reach another within half a second?
 // FUNCTION: SPEL 0x446a10
 int in_reach(int a, int b)

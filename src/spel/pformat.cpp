@@ -1,6 +1,8 @@
 // pformat.cpp: the screen's pixel format. The file is named by its __FILE__
 // (C:\work\winlib\Pformat.cpp, 0x4a0140); the names are ours, but for "get_xvga_pixel_format" in
 // the messages, which is LIKELY 0x468700.
+#include <math.h>
+#include <windows.h>
 #include <string.h>
 #include "com.h"
 
@@ -164,6 +166,9 @@ unsigned long palette_color(unsigned long colour, int bits)
     return 0;
 }
 
+// FUNCTION: SPEL 0x465670
+void restore_surface(SurfaceC *);
+
 // FUNCTION: SPEL 0x468530
 void put_color(unsigned long colour, int bits, void *to)
 {
@@ -173,7 +178,7 @@ void put_color(unsigned long colour, int bits, void *to)
         if (display_bits == 8)
             *(unsigned char *)to = (unsigned char)colour;
         else if (display_bits == 16) {
-            unsigned long c;
+            long c;
             unsigned long r = palette_entries[colour].r;
             r >>= r_shift;
             unsigned long g = palette_entries[colour].g;
@@ -210,9 +215,6 @@ void put_color(unsigned long colour, int bits, void *to)
         break;
     }
 }
-
-// FUNCTION: SPEL 0x465670
-void restore_surface(SurfaceC *surface);
 
 // FUNCTION: SPEL 0x468700
 void find_pixel_format()

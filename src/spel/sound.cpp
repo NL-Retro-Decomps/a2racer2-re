@@ -16,7 +16,7 @@ struct SoundBufferMethods {
     long (__stdcall *GetStatus)(SoundBuffer_ *self, unsigned long *status);      // +0x24
     void *slots28[2];
     long (__stdcall *Play)(SoundBuffer_ *self, unsigned long a, unsigned long b, unsigned long flags); // +0x30
-    void *slot34;
+    long (__stdcall *SetCurrentPosition)(SoundBuffer_ *self, unsigned long position); // +0x34
     long (__stdcall *SetFormat)(SoundBuffer_ *self, const WaveFormat *format);   // +0x38
     long (__stdcall *SetVolume)(SoundBuffer_ *self, long volume);                // +0x3c
     long (__stdcall *SetPan)(SoundBuffer_ *self, long pan);                      // +0x40
@@ -362,4 +362,47 @@ int drop_sample(int keep)
     samples[best].used = 0;
     samples[best].f38 = 0;
     return best;
+}
+
+// FUNCTION: SPEL 0x4670f0
+int stop_sample(int sample)
+{
+    unsigned long status;
+    if (!sound_ready)
+        return 0;
+    if (sample < 0 || sample > sample_count)
+        fatal_error(" %s(%d) : illegal sound buffer index %d [0..%d]\n", "C:\\work\\winlib\\Sound.cpp", 482, sample, sample_count);
+    if (!samples[sample].used)
+        return 0;
+    long result = samples[sample].buffer->lpVtbl->GetStatus(samples[sample].buffer, &status);
+    if (result)
+        fatal_error(" %s(%d) : getting sound status failed %d (%s)\n", "C:\\work\\winlib\\Sound.cpp", 490, sample, ds_error(result));
+    if ((status & 1) != 1)
+        return 0;
+    result = samples[sample].buffer->lpVtbl->Stop(samples[sample].buffer);
+    if (result)
+        fatal_error(" %s(%d) : error releasing sound buffer (%s)\n", "C:\\work\\winlib\\Sound.cpp", 498, ds_error(result));
+    result = samples[sample].buffer->lpVtbl->SetCurrentPosition(samples[sample].buffer, 0);
+    if (result)
+        fatal_error(" %s(%d) : error releasing sound buffer (%s)\n", "C:\\work\\winlib\\Sound.cpp", 501, ds_error(result));
+    return 1;
+}
+
+// FUNCTION: SPEL 0x467a10
+int set_sample_pan(int sample, int pan)
+{
+    if (sound_ready) {
+        if (sample < 0 || sample > sample_count)
+            fatal_error(" %s(%d) : sound buffer index illegal %d\n", "C:\\work\\winlib\\Sound.cpp", 1171, sample);
+        if (samples[sample].in_3d == 1)
+            fatal_error(" %s(%d) : type sound buffer %d index illegal for panning \n", "C:\\work\\winlib\\Sound.cpp", 1176, sample);
+        if (samples[sample].used) {
+            if (pan < -10000 || pan > 10000)
+                fatal_error(" %s(%d) : attempt at setting buffer %d to pan %dDb\n", "C:\\work\\winlib\\Sound.cpp", 1186, sample, pan);
+            long result = samples[sample].buffer->lpVtbl->SetPan(samples[sample].buffer, pan);
+            if (result)
+                fatal_error(" %s(%d) : sound buffer index illegal %d (%s)\n", "C:\\work\\winlib\\Sound.cpp", 1190, sample, ds_error(result));
+        }
+    }
+    return 0;
 }

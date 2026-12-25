@@ -39,6 +39,10 @@ extern int progress_percents[1000];
 void open_ini(const char *name);
 // FUNCTION: SPEL 0x46aad0
 int read_ini_value_setting(const char *section, const char *name);
+// FUNCTION: SPEL 0x46aa70
+void write_ini_value_setting(const char *section, const char *name, int value);
+// GLOBAL: SPEL 0x4fd408
+extern unsigned long (__stdcall *get_milliseconds)();
 // FUNCTION: SPEL 0x41bf70
 int anim_frame_index(const char *file, int line, int anim, int frame);
 // FUNCTION: SPEL 0x41bde0
@@ -64,6 +68,42 @@ void init_progress()
         wsprintfA(name, "percent%d", i);
         progress_percents[i] = read_ini_value_setting("PROGRESS", name);
     }
+}
+
+inline void write_percents()
+{
+    open_ini("raser.ini");
+    write_ini_value_setting("PROGRESS", "COUNT", progress_calls);
+    if (progress_calls < 0 || progress_calls > 1000)
+        fatal_error("%s (%d) g_nr_times_called incorrect: %d!", "C:\\work\\A2racII\\Game\\gfx_pbar.cpp", 103, progress_calls);
+    for (int i = 0; i < progress_calls; i++) {
+        char name[64];
+        wsprintfA(name, "percent%d", i);
+        write_ini_value_setting("PROGRESS", name, progress_percents[i]);
+    }
+}
+
+// Ends the loading. When it was timed, the times become the percentages for the next one.
+// FUNCTION: SPEL 0x41c2b0
+void exit_progress()
+{
+    if (!progress_on)
+        fatal_error("%s (%d) Progress clock wasn't initted!", "C:\\work\\A2racII\\Game\\gfx_pbar.cpp", 157);
+    if (progress_calculate) {
+        if (progress_calls < 0 || progress_calls > 1000)
+            fatal_error("%s (%d) g_nr_times_called incorrect: %d!", "C:\\work\\A2racII\\Game\\gfx_pbar.cpp", 168, progress_calls);
+        int total = get_milliseconds() - progress_start;
+        for (int i = 0; i < progress_calls; i++) {
+            int percent = progress_times[i] * (100.0 / total);
+            if (percent < 0)
+                percent = 0;
+            if (percent > 100)
+                percent = 100;
+            progress_percents[i] = percent;
+        }
+        write_percents();
+    }
+    progress_on = 0;
 }
 
 #pragma auto_inline(off)

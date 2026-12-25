@@ -10,19 +10,33 @@
 // Built without /Ob2: the initialisers call their parts.
 #pragma auto_inline(off)
 
+// D3DVERTEX, D3DLVERTEX and D3DTLVERTEX, 32 bytes each.
+struct Vertex {
+    float d[8];
+    Vertex() {}
+};
+struct LVertex {
+    float d[8];
+    LVertex() {}
+};
+struct ScreenVertex {
+    float d[8];
+    ScreenVertex() {}
+};
+
 class c_mesh {
 public:
+    // FUNCTION: SPEL 0x455970
+    void draw_clipped();
+    // FUNCTION: SPEL 0x455700
+    void draw();
     c_mesh();
     ~c_mesh();
-    void create(void *a, void *b);
+    void create(int vertices, int triangles);
     void release();
-    // FUNCTION: SPEL 0x4543d0
-    void create_vertices(void *a);
-    // FUNCTION: SPEL 0x4544b0
-    void create_triangles(void *b);
-    // FUNCTION: SPEL 0x454500
+    int create_vertices(int n);
+    int create_triangles(int n);
     void release_vertices();
-    // FUNCTION: SPEL 0x454580
     void release_triangles();
     // FUNCTION: SPEL 0x455b50
     void load(const char *file);
@@ -35,7 +49,19 @@ public:
     }
     int type;                // +0x00
     int allocated;           // +0x04 the type of the vertices it has, 0 for none
-    char pad08[0xa0];
+    char pad08[0x70];
+    Vertex *vertices;        // +0x78
+    int vertex_count;        // +0x7c
+    LVertex *lvertices;      // +0x80
+    int lvertex_count;       // +0x84
+    ScreenVertex *screen;    // +0x88 the corners on the screen
+    int screen_count;        // +0x8c
+    char *flags;             // +0x90 a byte for each vertex
+    char *flags2;            // +0x94
+    unsigned short *indices; // +0x98
+    int index_count;         // +0x9c
+    unsigned short *drawn;   // +0xa0
+    int drawn_count;         // +0xa4
     char *name;              // +0xa8 a String
     int name_state, name_size;
     char padb4[8];
@@ -113,12 +139,12 @@ void free_mesh(int i)
 }
 
 // FUNCTION: SPEL 0x454370
-void c_mesh::create(void *a, void *b)
+void c_mesh::create(int vertices, int triangles)
 {
     if (type == 0)
         fatal_error(" %s(%d) : error unknown mesh type init\n", "MESH.CPP", 288);
-    create_vertices(a);
-    create_triangles(b);
+    create_vertices(vertices);
+    create_triangles(triangles);
 }
 
 // FUNCTION: SPEL 0x4543b0
@@ -126,6 +152,83 @@ void c_mesh::release()
 {
     release_vertices();
     release_triangles();
+}
+
+// FUNCTION: SPEL 0x4543d0
+int c_mesh::create_vertices(int n)
+{
+    if (n <= 0)
+        fatal_error(" %s(%d) : trying to allocate negative or zero vertices %d\n", "MESH.CPP", 308, vertex_count);
+    release_vertices();
+    switch (type) {
+    case 1:
+        vertices = new Vertex[n];
+        vertex_count = n;
+        allocated = 1;
+        break;
+    case 2:
+        lvertices = new LVertex[n];
+        lvertex_count = n;
+        allocated = 2;
+        break;
+    }
+    screen = new ScreenVertex[n];
+    flags = new char[n];
+    flags2 = new char[n];
+    screen_count = n;
+    return 0;
+}
+
+// FUNCTION: SPEL 0x4544b0
+int c_mesh::create_triangles(int n)
+{
+    release_triangles();
+    indices = new unsigned short[n];
+    index_count = n;
+    drawn = new unsigned short[n];
+    drawn_count = n;
+    return 0;
+}
+
+// The two lists of flags stay allocated.
+// FUNCTION: SPEL 0x454500
+void c_mesh::release_vertices()
+{
+    switch (allocated) {
+    case 1:
+        if (vertex_count) {
+            delete[] vertices;
+            vertex_count = 0;
+            vertices = 0;
+        }
+        break;
+    case 2:
+        if (lvertex_count) {
+            delete[] lvertices;
+            lvertex_count = 0;
+            lvertices = 0;
+        }
+        break;
+    }
+    if (screen_count) {
+        delete[] screen;
+        screen_count = 0;
+        screen = 0;
+    }
+    allocated = 0;
+}
+
+// FUNCTION: SPEL 0x454580
+void c_mesh::release_triangles()
+{
+    if (index_count) {
+        delete[] indices;
+        index_count = 0;
+        indices = 0;
+        delete[] drawn;
+        drawn_count = 0;
+        drawn = 0;
+    }
 }
 
 // What it holds is not known.
@@ -150,4 +253,15 @@ MeshPart::~MeshPart()
 // FUNCTION: SPEL 0x456300
 void fn_456300()
 {
+}
+
+// GLOBAL: SPEL 0x4eab84
+extern int clip_meshes;
+// FUNCTION: SPEL 0x454110
+void draw_mesh(int i)
+{
+    if (clip_meshes)
+        d3d_meshes.get_data(i, "MESH.CPP", 238).draw_clipped();
+    else
+        d3d_meshes.get_data(i, "MESH.CPP", 240).draw();
 }

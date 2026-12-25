@@ -1,5 +1,7 @@
 // matrix3d.cpp: matrices of the 3D library. The file's name is not known; this one and the functions'
 // names are ours.
+#include <stdio.h>
+#include <stdlib.h>
 #include <math.h>
 #include <string.h>
 
@@ -21,31 +23,11 @@ extern float *sin_table;
 // GLOBAL: SPEL 0x49b018
 extern int angle_mask;
 
+// FUNCTION: SPEL 0x45e5c0
+Mat inverse(const Mat &m);
+// FUNCTION: SPEL 0x45e970
+Mat transpose(const Mat &m);
 #pragma auto_inline(off)
-
-// FUNCTION: SPEL 0x450e70
-void transform_point(Vec *to, const Vec *v, const Mat *m)
-{
-    to->x = m->m[0][0] * v->x + m->m[1][0] * v->y + m->m[2][0] * v->z + m->m[3][0];
-    to->y = m->m[0][1] * v->x + m->m[1][1] * v->y + m->m[2][1] * v->z + m->m[3][1];
-    to->z = m->m[0][2] * v->x + m->m[1][2] * v->y + m->m[2][2] * v->z + m->m[3][2];
-}
-
-// FUNCTION: SPEL 0x450ef0
-void transform_vector(Vec *to, const Vec *v, const Mat *m)
-{
-    to->x = m->m[0][0] * v->x + m->m[1][0] * v->y + m->m[2][0] * v->z;
-    to->y = m->m[0][1] * v->x + m->m[1][1] * v->y + m->m[2][1] * v->z;
-    to->z = m->m[0][2] * v->x + m->m[1][2] * v->y + m->m[2][2] * v->z;
-}
-
-// FUNCTION: SPEL 0x450f80
-void vec_cross(Vec *to, const Vec *a, const Vec *b)
-{
-    to->x = a->y * b->z - a->z * b->y;
-    to->y = a->z * b->x - a->x * b->z;
-    to->z = a->x * b->y - a->y * b->x;
-}
 
 // FUNCTION: SPEL 0x45d860
 Mat projection_matrix(float near_plane, float far_plane, float fov)
@@ -210,6 +192,14 @@ void ludcmp(float a[4][4], int *index, float *d);
 // FUNCTION: SPEL 0x45e670
 void lubksb(float a[4][4], int *index, float *b);
 
+// FUNCTION: SPEL 0x45e550
+Vec transform_normal(const Vec &v, const Mat &m)
+{
+    Mat t = inverse(m);
+    t = transpose(t);
+    return multiply_vector(v, t);
+}
+
 // FUNCTION: SPEL 0x45e5c0
 Mat inverse(const Mat &m)
 {
@@ -309,14 +299,6 @@ void ludcmp(float a[4][4], int *index, float *d)
 
 Mat transpose(const Mat &m);
 
-// FUNCTION: SPEL 0x45e550
-Vec transform_normal(const Vec &v, const Mat &m)
-{
-    Mat t = inverse(m);
-    t = transpose(t);
-    return multiply_vector(v, t);
-}
-
 // FUNCTION: SPEL 0x45e970
 Mat transpose(const Mat &m)
 {
@@ -326,18 +308,3 @@ Mat transpose(const Mat &m)
             t.m[i][j] = m.m[j][i];
     return t;
 }
-
-// FUNCTION: SPEL 0x450200
-Mat identity_matrix()
-{
-    Mat m;
-    for (int i = 0; i < 4; i++) {
-        for (int j = 0; j < 4; j++)
-            m.m[i][j] = 0;
-        m.m[i][i] = 1.0f;
-    }
-    return m;
-}
-
-// FUNCTION: SPEL 0x451f20
-void matrix_to_quaternion(Vec *to, const Mat *m);
