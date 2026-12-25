@@ -16,7 +16,7 @@ int handle_adac_ai(int object)
     trace("Handling Adac AI.\n");
     if (race_running && flag_4d9a78) {
         int ai = vehicles[object].ai;
-        fn_4084b0(object);
+        check_collision(object);
         if (ai_instances[ai].f2c == 0) {
             trace("No collision\n");
             if (adac_state == 1) {

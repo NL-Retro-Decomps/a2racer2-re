@@ -155,7 +155,7 @@ int HANDLE_COP_AI(int object)
         int ret = 1;
         trace("target = %d.\n", cop_states[cop].suspect);
         trace("player = %d.\n", player_object);
-        fn_4084b0(object);
+        check_collision(object);
         if (!ai_instances[ai].f2c) {
             switch (cop_states[cop].state) {
             case 0:

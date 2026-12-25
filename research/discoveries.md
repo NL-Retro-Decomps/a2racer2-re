@@ -8857,3 +8857,25 @@ the pair 0x450e70 and 0x450ef0 (they ask for different counts, so a function bet
   work only with the flag at 0x4d9b24.
 - A local for an index (`int at = y * pitch + x`) keeps the compiler from making a running pointer of it.
 - What an inline function calls is not always taken in: one more helper level gives the game's calls.
+
+## Session 40: how the player's car drives, the tuning menu, the damage of a hit
+
+- CONFIRMED (0x40fc30, 0x40f0d0): the shipped model's step. The gas accelerates by the gear's curve, the gear
+  changes by itself at two parts of its top speed, the brakes take the car down to -13.333 m/s at most, and a
+  car held at the start gets no gas. Above the road by more than 5 it slides, with the engine at full sound.
+- CONFIRMED (0x40e530): the other model's tyres: grip * D * sin(C * atan(B * slip)), Pacejka's formula without
+  its last term, with values 14 to 19 of the car table; below 7 m/s the car follows the steering instead.
+- CONFIRMED (0x40d6e0): rolling resistance is (speed * factor) squared plus a constant.
+- CONFIRMED (0x40ee80): the body's height is a damped spring. For the z of the place ahead the game multiplies
+  the *sum* of the sine and the cosine by the speed, which looks like a mistake for two products.
+- CONFIRMED (0x411710 to 0x412e90): the tuning menu under Tab, now complete: plus and minus on the number pad change a value, the
+  arrow keys change top speeds by 10, Space ends a screen. "Opslaan" writes CARS.DAT.
+- CONFIRMED (0x427190): `handle_mesh_damage` divides a car into 3 by 3 zones at 0.6 of its size. Impacts under
+  18000 do nothing. The fatal error for the middle zone misses a comma, so the file's name is part of its text.
+- CONFIRMED (0x4269c0, 0x4265b0): the joypad takes Space as the coupling too, and its turbo also gives gas.
+- CONFIRMED (0x40b770): `HANDLE_TRAFFIC_AI` reads the lane triggers of the chunk 10 further on.
+- CONFIRMED (0x41d460): what was called the skid hook draws the shadow under a car.
+- A local that is used only once is moved to where it is used. When the game loads such a value early, the
+  source used it twice: a check of the chunk's number brought four functions close at once.
+- A ternary and an if/else for the same constants give the same instructions, but another order around them.
+- The constants of a file stand in the order of its functions: write them in the order of their addresses.

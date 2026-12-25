@@ -260,7 +260,7 @@ int spiral_tick(int object)
     D3DVECTOR centre = *(D3DVECTOR *)&letters[e].to;
     letters[e].heading += (int)d3d_objects[object].spin.y;
     int angle = (int)letters[e].heading;
-    d3d_objects[object].pos.x = cosine(angle + 1024) * radius + centre.x;
+    d3d_objects[object].pos.x = (cosine(angle + 1024) * radius) + centre.x;
     d3d_objects[object].pos.z = sine_of(angle + 1024) * radius + centre.z;
     D3DVECTOR d = d3d_objects[vehicles[player_object].d3d].pos;
     d = (d - centre) / letters[e].steps;

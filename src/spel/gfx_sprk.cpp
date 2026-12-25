@@ -18,7 +18,8 @@ struct Spark {
     SparkMatrix matrix;      // +0x00
     SparkVertex vertices[6]; // +0x40
     D3DVECTOR move;          // +0x100
-    char pad10c[0x18];
+    D3DVECTOR spin;          // +0x10c LIKELY
+    char pad118[0xc];
     int age;                 // +0x124
     float height;            // +0x128
     int steps;               // +0x12c how long it lasts, LIKELY
@@ -176,4 +177,55 @@ void draw_sparks()
                 spark(i).active = 0;
         }
     }
+}
+
+inline D3DVECTOR &operator/=(D3DVECTOR &v, float s)
+{
+    v.x /= s;
+    v.y /= s;
+    v.z /= s;
+    return v;
+}
+
+inline D3DVECTOR &operator*=(D3DVECTOR &v, float s)
+{
+    v.x *= s;
+    v.y *= s;
+    v.z *= s;
+    return v;
+}
+// -0.5 to 0.5
+inline float part() { return rand() * (1.0f / 32767.0f) - -0.5f; }
+inline D3DVECTOR scatter(D3DVECTOR d)
+{
+    float x = part() * d.x;
+    float z = part() * d.z;
+    return D3DVECTOR(x, 0.0f, z);
+}
+
+// Starts a spark near a place, in about a direction. The faster the player drives the further it goes.
+// FUNCTION: SPEL 0x41ed30
+void new_spark(int index, D3DVECTOR pos, D3DVECTOR direction)
+{
+    SparkMatrix m = *(SparkMatrix *)&identity;
+    float dx = rand() % 10 * 0.5f;
+    m.pos.x = dx + pos.x - 2.5f;
+    float dy = rand() % 10 * 0.5f;
+    m.pos.y = dy + pos.y - 2.5f;
+    float dz = rand() % 10 * 0.5f;
+    m.pos.z = dz + pos.z - 2.5f;
+    spark(index).matrix = m;
+    spark(index).active = 1;
+    spark(index).steps = (int)(2.5f / game_timer.get_dt());
+    float reach = player_speed * 3.0f;
+    direction *= reach;
+    spark(index).move = scatter(direction);
+    spark(index).move /= spark(index).steps;
+    spark(index).spin = D3DVECTOR(rand() % 500 - 250.0f, rand() % 500 - 250.0f, rand() % 500 - 250.0f);
+    spark(index).age = 0;
+    spark(index).height = (rand() % 50 + player_speed - 25) * 0.02f - -1.5f;
+    if (spark(index).height < 1.5f)
+        spark(index).height = 1.5f;
+    if (spark(index).height > 2.3f)
+        spark(index).height = 2.3f;
 }
