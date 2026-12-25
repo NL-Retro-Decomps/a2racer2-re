@@ -135,7 +135,7 @@ public:
 // GLOBAL: SPEL 0x4ea898
 extern ArrayView<c_mesh_> d3d_meshes;
 // GLOBAL: SPEL 0x4e5dc2
-extern int new_damage_model;
+extern int new_draw_objects;
 class c_obj_body {
 public:
     void add_force(float fx, float fy, float fz, float x, float y, float z);
@@ -150,9 +150,9 @@ public:
     int damage_mesh;         // +0x9c
 };
 // FUNCTION: SPEL 0x4409e0
-void damage_new(int a, int b, int c, int d);
+void draw_objects_new(int a, int b, int c, int d);
 // FUNCTION: SPEL 0x440b30
-void damage_old(int a, int b, int c, int d);
+void draw_objects_old(int a, int b, int c, int d);
 
 // FUNCTION: SPEL 0x440200
 void c_obj_body::reset_damage()
@@ -174,10 +174,10 @@ void c_obj_body::add_force(float fx, float fy, float fz, float x, float y, float
 }
 
 // FUNCTION: SPEL 0x440990
-void damage_object(int a, int b, int c, int d)
+void draw_objects(int a, int b, int c, int d)
 {
-    if (!new_damage_model)
-        damage_old(a, b, c, d);
+    if (!new_draw_objects)
+        draw_objects_old(a, b, c, d);
     else
-        damage_new(a, b, c, d);
+        draw_objects_new(a, b, c, d);
 }

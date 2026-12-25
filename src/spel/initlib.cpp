@@ -119,3 +119,51 @@ int set_init_variable(int variable, int value, int add)
     }
     return 0;
 }
+
+// GLOBAL: SPEL 0x4eac18
+extern int f_4eac18;
+// FUNCTION: SPEL 0x468380
+unsigned long palette_color(unsigned long colour, int bits);
+struct BlitEffects {
+    int size;                // +0x00
+    int f04[19];
+    unsigned long colour;    // +0x50
+    int f54[4];
+};
+
+// FUNCTION: SPEL 0x465a20
+void fill_rect(int focus, int x, int y, int x2, int y2, unsigned long colour)
+{
+    Rect r;
+    BlitEffects effects;
+    long result;
+    r.left = x;
+    r.right = x2;
+    r.top = y;
+    r.bottom = y2;
+    effects.size = sizeof(effects);
+    if (display_bits != 16 && display_bits != 24)
+        effects.colour = colour;
+    else
+        effects.colour = f_4eac18 ? palette_color(colour, 24) : colour;
+    switch (focus) {
+    case 2:
+        restore_surface(third_surface);
+        result = third_surface->Blt(&r, 0, 0, 0x1000400, &effects);
+        if (result)
+            fatal_error(" %s(%d) : blitting error (%s).", "C:\\work\\winlib\\Initlib.cpp", 776, dd_error(result));
+        break;
+    case 1:
+        restore_surface(front_buffer);
+        result = front_buffer->Blt(&r, 0, 0, 0x1000400, &effects);
+        if (result)
+            fatal_error(" %s(%d) : blitting error (%s).", "C:\\work\\winlib\\Initlib.cpp", 785, dd_error(result));
+        break;
+    case 0:
+        restore_surface(back_buffer);
+        result = back_buffer->Blt(&r, 0, 0, 0x1000400, &effects);
+        if (result)
+            fatal_error(" %s(%d) : blitting error (%s).", "C:\\work\\winlib\\Initlib.cpp", 767, dd_error(result));
+        break;
+    }
+}

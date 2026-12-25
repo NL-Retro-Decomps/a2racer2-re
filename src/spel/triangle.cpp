@@ -60,3 +60,35 @@ void free_triangles_run(int first, int n)
     for (int i = first; i < first + n; i++)
         triangle_ptr.free(i);
 }
+
+inline double sign(double d)
+{
+    if (d > 0.0)
+        return 1.0;
+    if (d == 0.0)
+        return 0.0;
+    return -1.0;
+}
+
+// Is the point in the right-angled triangle with the corners 1 and 2 and the right angle at (x1, y2)?
+// FUNCTION: SPEL 0x456c80
+int in_triangle_a(float px, float py, float x1, float x2, float y1, float y2)
+{
+    double a = sign((px - x1) * (x2 - x1) + (py - y1) * (y2 - y1));
+    double b = sign((py - y2) * (y1 - y2));
+    double c = sign((px - x2) * (x1 - x2));
+    if (a == b && a == c)
+        return 1;
+    return 0;
+}
+
+// FUNCTION: SPEL 0x456da0
+int in_triangle_b(float px, float py, float x1, float x2, float y1, float y2)
+{
+    double a = sign((px - x1) * (x2 - x1));
+    double b = sign((px - x2) * (x1 - x2) + (py - y2) * (y1 - y2));
+    double c = sign((py - y1) * (y2 - y1));
+    if (a == b && a == c)
+        return 1;
+    return 0;
+}

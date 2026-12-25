@@ -16,8 +16,13 @@ extern int sound_card_count;
 extern IDirectSound_ *direct_sound;
 // GLOBAL: SPEL 0x4eac50
 extern int sound_cards_allocated;
+struct SoundCard {
+    GUID_ id;                // +0x00
+    char description[100];   // +0x10
+    char module[100];        // +0x74
+};
 // GLOBAL: SPEL 0x4eac34
-extern void *sound_cards;
+extern SoundCard *sound_cards;
 // GLOBAL: SPEL 0x4fd42c
 extern void *(__stdcall *global_alloc)(int flags, int size);
 
@@ -55,7 +60,7 @@ const char *ds_error(long result)
 int alloc_sound_cards(int n)
 {
     if (!sound_cards_allocated) {
-        sound_cards = global_alloc(0x40, n * 216);
+        sound_cards = (SoundCard *)global_alloc(0x40, n * sizeof(SoundCard));
         if (!sound_cards) {
             // LIKELY a bug: the file and the line are missing.
             fatal_error(" %s(%d) : not enough memory to retrieve driver info\n");
@@ -67,8 +72,7 @@ int alloc_sound_cards(int n)
     }
     return 0;
 }
-// FUNCTION: SPEL 0x466bc0
-int __stdcall sound_card_found();
+int __stdcall sound_card_found(GUID_ *id, const char *description, const char *module, void *context);
 // FUNCTION: SPEL 0x47d422
 long __stdcall DirectSoundEnumerateA(enumerate_callback callback, void *context);
 
@@ -86,7 +90,7 @@ int find_sound_cards()
     int result = alloc_sound_cards(20);
     if (result)
         return result;
-    DirectSoundEnumerateA(sound_card_found, 0);
+    DirectSoundEnumerateA((enumerate_callback)sound_card_found, 0);
     return 0;
 }
 
@@ -381,4 +385,35 @@ void add_box(Box *box)
         box_count++;
     next:;
     }
+}
+
+// GLOBAL: SPEL 0x49f828
+extern int sb16_card;
+// GLOBAL: SPEL 0x49f82c
+extern int second_sound_card;
+// FUNCTION: SPEL 0x47d4f0
+int compare_names(const char *a, const char *b);
+
+// What DirectSoundEnumerate calls for each card.
+// FUNCTION: SPEL 0x466bc0
+int __stdcall sound_card_found(GUID_ *id, const char *description, const char *module, void *context)
+{
+    int i = next_sound_card();
+    if (i == -1)
+        return 0;
+    trace("%s, %s\n", description, module);
+    strcpy(sound_cards[i].description, description);
+    strcpy(sound_cards[i].module, module);
+    if (!compare_names(module, "SB16.VXD")) {
+        trace("sb16 driver found %d\n", i);
+        sb16_card = i;
+    }
+    char *extension = strrchr(module, '.');
+    if (extension && !compare_names(extension, ".VXD")) {
+        trace("secondary driver found %d\n", i);
+        second_sound_card = i;
+    }
+    if (id)
+        sound_cards[i].id = *id;
+    return 1;
 }

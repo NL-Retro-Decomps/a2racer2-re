@@ -324,11 +324,11 @@ void roll_spring(int object)
     float force = -(suspension_tweaks[player_car].roll_damping * vehicles[object].roll_w)
         - suspension_tweaks[player_car].roll_factor * d3d_objects[vehicles[object].d3d].roll;
     roll_rate(object) += game_timer.get_dt() * force;
-    body_roll(object) += game_timer.get_dt() * vehicles[object].roll_w;
+    body_roll(object) += vehicles[object].roll_w * game_timer.get_dt();
     if (rand() % 10 < 5)
-        roll_rate(object) -= game_timer.get_dt() * vehicles[object].speed * -4.0f;
+        roll_rate(object) -= vehicles[object].speed * game_timer.get_dt() * -4.0f;
     else
-        roll_rate(object) -= game_timer.get_dt() * vehicles[object].speed * 4.0f;
+        roll_rate(object) -= vehicles[object].speed * game_timer.get_dt() * 4.0f;
 }
 
 // The body's pitch: a damped spring that the road shakes, up or down at random, by 4 times the speed.
@@ -339,11 +339,11 @@ void pitch_spring(int object)
     float force = -(suspension_tweaks[player_car].pitch_damping * vehicles[object].pitch_w)
         - suspension_tweaks[player_car].roll_factor * d3d_objects[vehicles[object].d3d].pitch;
     pitch_rate(object) += game_timer.get_dt() * force;
-    body_pitch(object) += game_timer.get_dt() * vehicles[object].pitch_w;
+    body_pitch(object) += vehicles[object].pitch_w * game_timer.get_dt();
     if (rand() % 10 < 5)
-        pitch_rate(object) -= game_timer.get_dt() * vehicles[object].speed * -4.0f;
+        pitch_rate(object) -= vehicles[object].speed * game_timer.get_dt() * -4.0f;
     else
-        pitch_rate(object) -= game_timer.get_dt() * vehicles[object].speed * 4.0f;
+        pitch_rate(object) -= vehicles[object].speed * game_timer.get_dt() * 4.0f;
 }
 
 struct Matrix4 {

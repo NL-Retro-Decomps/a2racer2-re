@@ -213,3 +213,55 @@ void check_cdrom(const char *folder, const char *name)
     if (access(path, 0))
         fatal_error(install_error);
 }
+
+// GLOBAL: SPEL 0x4fd42c
+extern void *(__stdcall *global_alloc)(int flags, int size);
+extern "C" __declspec(dllimport) unsigned __stdcall GetDriveTypeA(const char *root);
+
+// FUNCTION: SPEL 0x46cba0
+int list_drives(int n)
+{
+    char root[100];
+    if (drives_listed)
+        return 0;
+    drives = (Drive *)global_alloc(0x40, n * sizeof(Drive));
+    if (!drives)
+        fatal_error(" %s(%d) : error not enough memory to allocate a palette\n", "C:\\work\\winlib\\Hwinfo.cpp", 63);
+    drive_count = n;
+    for (int i = 0; i < n; i++) {
+        sprintf(root, "%c:\\", i + 'A');
+        drives[i].letter = i;
+        switch (GetDriveTypeA(root)) {
+        case 0:
+            drives[i].kind = 0;
+            trace("%s = UNAVAILABLE\n", root);
+            break;
+        case 1:
+            drives[i].kind = 0;
+            trace("%s = UNAVAILABLE\n", root);
+            break;
+        case 4:
+            drives[i].kind = 4;
+            trace("%s = NETWORK\n", root);
+            break;
+        case 5:
+            drives[i].kind = 3;
+            trace("%s = CDROM\n", root);
+            break;
+        case 3:
+            drives[i].kind = 2;
+            trace("%s = HDD\n", root);
+            break;
+        case 6:
+            drives[i].kind = 5;
+            trace("%s = RAM\n", root);
+            break;
+        case 2:
+            drives[i].kind = 1;
+            trace("%s = FLOPPY\n", root);
+            break;
+        }
+    }
+    drives_listed = 1;
+    return 0;
+}

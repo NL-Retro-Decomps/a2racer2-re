@@ -125,3 +125,37 @@ int update_arrow(int object)
     }
     return 1;
 }
+
+// The traffic light: three pictures, each for its own time.
+// FUNCTION: SPEL 0x429480
+int update_traffic_light(int object)
+{
+    switch (ignore_stop) {
+    case 0:
+        d3d_objects[vehicles[object].d3d].f08 = 2;
+        break;
+    case 2:
+        d3d_objects[vehicles[object].d3d].f08 = 1;
+        break;
+    case 3:
+        d3d_objects[vehicles[object].d3d].f08 = 0;
+        break;
+    }
+    if (timer_done(1)) {
+        switch (ignore_stop) {
+        case 0:
+            restart_timer(1, 5000);
+            ignore_stop = 3;
+            break;
+        case 2:
+            restart_timer(1, 5000);
+            ignore_stop = 0;
+            break;
+        case 3:
+            restart_timer(1, 500);
+            ignore_stop = 2;
+            break;
+        }
+    }
+    return 1;
+}

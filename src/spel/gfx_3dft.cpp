@@ -168,7 +168,7 @@ void leave_begin(int object)
     letter(e).steps = (int)(0.8f / game_timer.get_dt());
     D3DVECTOR d = pos - car;
     d3d_objects[object].velocity.x = d.x * -0.9f / letters[e].steps;
-    d3d_objects[object].velocity.z = d.z * -0.9f / letters[e].steps;
+    d3d_objects[object].velocity.z = (-0.9f * d.z) / letters[e].steps;
     d3d_objects[object].velocity.y = 0.0f;
     d3d_objects[object].spin.x = 4096 / letters[e].steps;
 }

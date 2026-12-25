@@ -31,6 +31,19 @@ unsigned long palette_color(int index, int bpp);
 #include "str.h"
 #include "com.h"
 
+struct ITexture_ : IUnknown_ {
+    virtual void __stdcall m0c() = 0;
+    virtual void __stdcall m10() = 0;
+    virtual long __stdcall Load(ITexture_ *from) = 0;                            // +0x14
+};
+class DeviceDescription {
+public:
+    // FUNCTION: SPEL 0x461180
+    int is_hardware();
+};
+// GLOBAL: SPEL 0x4ea5a0
+extern DeviceDescription d3_device;
+
 class c_texture {
 public:
     c_texture();
@@ -44,7 +57,8 @@ public:
     int f00;                 // +0x00
     void *source;            // +0x04 the surface it is read into
     IDirectDrawSurface_ *surface; // +0x08
-    int f0c, f10;            // +0x0c
+    ITexture_ *from;         // +0x0c the textures of the two surfaces
+    ITexture_ *texture;      // +0x10
     String name;             // +0x14
     int f20;                 // +0x20
     int f24, f28, f2c, f30;  // +0x24
@@ -174,8 +188,8 @@ c_texture::c_texture()
     f00 = 0;
     source = 0;
     surface = 0;
-    f0c = 0;
-    f10 = 0;
+    from = 0;
+    texture = 0;
     f24 = 0;
     f28 = 0;
     f2c = 0;
@@ -252,4 +266,37 @@ void *load_texture_picture(const char *name, int *width, int *height, int caps, 
         break;
     }
     return surface;
+}
+
+// Puts a texture, or the page it is on, on the card again.
+// FUNCTION: SPEL 0x45bae0
+void reload_texture(int i)
+{
+    if (i < 0 || i > d3d_textures.count)
+        fatal_error(" %s(%d) : Illegal texturenumber (%d) to reload\n", "TEXT.CPP", 582, i);
+    if (d3_device.is_hardware()) {
+        if (d3d_textures.get_data(i, "TEXT.CPP", 588).paged == 1) {
+            long result = d3d_textures.get_data(0, "TEXT.CPP", 589).texture->Load(d3d_textures.get_data(0, "TEXT.CPP", 589).from);
+            if (result)
+                fatal_error(" %s(%d) : D3DError get texturehandle : %s\n", "TEXT.CPP", 590, d3d_error(result));
+        } else {
+            long result = d3d_textures.get_data(i, "TEXT.CPP", 593).texture->Load(d3d_textures.get_data(i, "TEXT.CPP", 593).from);
+            if (result)
+                fatal_error(" %s(%d) : D3DError get texturehandle : %s\n", "TEXT.CPP", 594, d3d_error(result));
+        }
+    }
+}
+
+// FUNCTION: SPEL 0x465620
+void unlock_surface(void *surface, void *data);
+
+// Ends the writing in a texture.
+// FUNCTION: SPEL 0x45b970
+void unlock_texture(int i, void *data)
+{
+    if (i < 0 || i > d3d_textures.count)
+        fatal_error("%s[%d] : Illegal texture number (%d) for getting pointer\n", "TEXT.CPP", 566, i);
+    unlock_surface(d3d_textures.get_data(i, "TEXT.CPP", 569).source, data);
+    if (!d3d_textures.get_data(i, "TEXT.CPP", 571).f2c)
+        reload_texture(i);
 }

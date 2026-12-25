@@ -514,6 +514,8 @@ struct Vehicle {
     void draw();
     // FUNCTION: SPEL 0x43fbe0
     void set_sub_object(int i, int object);
+    // FUNCTION: SPEL 0x43fbb0
+    int sub_object(int i);
     void init_physics(D3DVECTOR velocity, float yaw_rate_, float mass, float e, float width, float length);
     void integrate(float dt, float t, int hit, int moved, const D3DVECTOR *v);
 };

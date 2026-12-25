@@ -217,7 +217,7 @@ void Vehicle::init_physics(D3DVECTOR velocity, float yaw_rate_, float mass, floa
         inverse_mass = 0;
         inverse_inertia = 0;
     } else {
-        float inertia = mass * (1.0f / 12.0f) * (width * width + length * length);
+        float inertia = (mass * (1.0f / 12.0f)) * ((width * width) + (length * length));
         inverse_mass = 1.0f / mass;
         inverse_inertia = 1.0f / inertia;
     }
@@ -417,4 +417,59 @@ void add_sub_object(int object, int anim, int frame, D3DVECTOR pos, D3DVECTOR an
     d3d_objects[sub].f95 = 2;
     d3d_objects[sub].effect = object;
     vehicles[object].sub_object_count++;
+}
+
+// FUNCTION: SPEL 0x43f770
+int add_object(D3DVECTOR pos, D3DVECTOR angles, int anim, int frame, void (*on_tick)(int), void (*on_collision)(int), int f10, int sample)
+{
+    int i = vehicles.get_new();
+    trace("Adding main-object (%d)\n", i);
+    trace("\tanim %d frame %d\n", anim, frame);
+    vehicles[i].init(i, pos, angles, anim, frame, on_tick, on_collision, f10, sample);
+    return i;
+}
+
+// FUNCTION: SPEL 0x457060
+void free_object3d(int i);
+
+// FUNCTION: SPEL 0x441700
+void free_sub_objects(int object)
+{
+    int n = vehicles[object].sub_object_count;
+    if (n >= 4)
+        fatal_error("%s[%d] : Illegal amount of subobjects(%d) to free\n", "obj_main.cpp", 1059, n);
+    for (int i = 0; i < n; i++) {
+        int sub = vehicles[object].sub_object(i);
+        d3d_objects[sub].visible = 0;
+        free_object3d(sub);
+    }
+    vehicles[object].sub_object_count = 0;
+}
+
+// FUNCTION: SPEL 0x445cf0
+int calc_start_and_end_chunk(int start, int n, int *from, int *to, int *from2, int *to2);
+// FUNCTION: SPEL 0x441f00
+void call_vehicle_hook(int object);
+
+// Draws the objects on n chunks from start on; the road may go on at its first chunk.
+// FUNCTION: SPEL 0x4409e0
+void draw_objects_new(int start, int n)
+{
+    int from, to, from2, to2;
+    int last = vehicles.last_used();
+    int wraps = calc_start_and_end_chunk(start, n, &from, &to, &from2, &to2);
+    for (int i = 0; i <= last; i++) {
+        if (vehicles[i].on && vehicles.get_used(i)) {
+            if (vehicles[i].chunk >= from && vehicles[i].chunk <= to && vehicles[i].visible) {
+                if (vehicles[i].shadow != -1)
+                    call_vehicle_hook(i);
+                vehicles[i].draw();
+            }
+            if (wraps && vehicles[i].chunk >= from2 && vehicles[i].chunk <= to2 && vehicles[i].visible) {
+                if (vehicles[i].shadow != -1)
+                    call_vehicle_hook(i);
+                vehicles[i].draw();
+            }
+        }
+    }
 }

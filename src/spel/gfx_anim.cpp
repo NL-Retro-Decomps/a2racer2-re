@@ -25,7 +25,7 @@ void fn_419870(int n);
 // FUNCTION: SPEL 0x4194e0
 void fn_4194e0(int n);
 // FUNCTION: SPEL 0x41ad40
-void fn_41ad40();
+void init_flag();
 // FUNCTION: SPEL 0x42b220
 int get_texture(const char *name);
 
@@ -53,10 +53,43 @@ void anim_tick(int texture)
     anim_texture = texture;
 }
 
+// The picture of the finish flag: where it is on its texture, and how big.
+// GLOBAL: SPEL 0x47f660
+extern const float flag_u;
+// GLOBAL: SPEL 0x47f66c
+extern const float flag_v;
+// GLOBAL: SPEL 0x47f670
+extern const float flag_width;
+// GLOBAL: SPEL 0x47f674
+extern const float flag_height;
+
+// The finish flag: ten strips of 17 by 2 corners.
+// FUNCTION: SPEL 0x41ad40
+void init_flag()
+{
+    for (int r = 0; r < 10; r++)
+        for (int c = 0; c < 17; c++) {
+            anim_vertices[r][c * 2].pos.x = c * 12.5f - 100.0f;
+            anim_vertices[r][c * 2].pos.y = r * 15.0f - 75.0f;
+            anim_vertices[r][c * 2].pos.z = 100.0f;
+            anim_vertices[r][c * 2].color = 0xffffffff;
+            anim_vertices[r][c * 2].specular = 0;
+            anim_vertices[r][c * 2].tu = c * flag_width * 0.0625f + flag_u;
+            anim_vertices[r][c * 2].tv = flag_v - r * flag_height * 0.1f;
+            anim_vertices[r][c * 2 + 1].pos.x = c * 12.5f - 100.0f;
+            anim_vertices[r][c * 2 + 1].pos.y = (r + 1) * 15.0f - 75.0f;
+            anim_vertices[r][c * 2 + 1].pos.z = 100.0f;
+            anim_vertices[r][c * 2 + 1].color = 0xffffffff;
+            anim_vertices[r][c * 2 + 1].specular = 0;
+            anim_vertices[r][c * 2 + 1].tu = c * flag_width * 0.0625f + flag_u;
+            anim_vertices[r][c * 2 + 1].tv = flag_v - (r + 1) * flag_height * 0.1f;
+        }
+}
+
 // FUNCTION: SPEL 0x41aea0
 void init_anim_tick()
 {
-    fn_41ad40();
+    init_flag();
     anim_frames = (int)(2.0f / game_timer.get_dt());
     anim_frame = 0;
     anim_texture = 0;

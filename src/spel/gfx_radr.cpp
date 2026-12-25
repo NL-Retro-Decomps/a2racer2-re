@@ -17,7 +17,7 @@ extern int radar_ready;
 // FUNCTION: SPEL 0x41c5a0
 void fn_41c5a0();
 // FUNCTION: SPEL 0x41cda0
-void fn_41cda0();
+void create_radar();
 
 // FUNCTION: SPEL 0x41cf20
 void init_radar()
@@ -34,7 +34,7 @@ void init_radar()
         fatal_error("%s (%d) Illegal value for display resolution! \nValue=%d", "C:\\work\\A2racII\\Game\\gfx_radr.cpp", 620, display_size);
     }
     fn_41c5a0();
-    fn_41cda0();
+    create_radar();
     radar_ready = 1;
 }
 
@@ -191,6 +191,67 @@ void place_radar_window(RadarRect *r, int x, int y)
 // The game was compiled with its own copy of the library's headers.
 #define D3DEV_INL "n:\\libraries\\a2racerii\\win3ddp\\versie_1\\include\\d3dev.inl"
 #include "d3dev.h"
+
+struct ColorKey {
+    unsigned long low;
+    unsigned long high;
+};
+struct RadarSurface;
+struct RadarSurfaceVtbl {
+    void *before[29];
+    long (__stdcall *SetColorKey)(RadarSurface *, unsigned long flags, ColorKey *key); // +0x74
+};
+struct RadarSurface {
+    RadarSurfaceVtbl *lpVtbl;
+};
+// The whole road, one dot for 60 units; the radar shows a part of it.
+// GLOBAL: SPEL 0x4ac994
+extern RadarSurface *radar_surface;
+// FUNCTION: SPEL 0x465690
+RadarSurface *create_surface(int width, int height);
+// FUNCTION: SPEL 0x465670
+void restore_surface(RadarSurface *surface);
+// FUNCTION: SPEL 0x465500
+void *lock_surface_pitch(RadarSurface *surface, int *pitch);
+// FUNCTION: SPEL 0x468380
+unsigned long palette_color(unsigned long colour, int bits);
+// FUNCTION: SPEL 0x4650c0
+const char *dd_error(long result);
+// FUNCTION: SPEL 0x465900
+void clear_surface(RadarSurface *surface, unsigned long colour);
+// FUNCTION: SPEL 0x41c9a0
+void draw_road_in_radar_surface();
+
+inline void clear_radar()
+{
+    trace("Entry clear_radar\n");
+    RadarSurface *surface = (RadarSurface *)d3d_texture_list[radar_texture].surface;
+    clear_surface(surface, palette_color(254, 8));
+    clear_surface(radar_surface, palette_color(254, 8));
+}
+
+// FUNCTION: SPEL 0x41cda0
+void create_radar()
+{
+    trace("Entry create_radar\n");
+    get_road_bounding_box(&road_box);
+    radar_width = (road_box.right - road_box.left) / 60;
+    radar_height = (road_box.bottom - road_box.top) / 60;
+    if (radar_width <= 0 || radar_height <= 0)
+        fatal_error("%s (%d) Illegal value for width/height radar!\n (width:%d, height:%d)", "C:\\work\\A2racII\\Game\\gfx_radr.cpp", 571, radar_width, radar_height);
+    trace("Creating radar: width=%d, height=%d\n", radar_width, radar_height);
+    radar_surface = create_surface(radar_width, radar_height);
+    restore_surface(radar_surface);
+    ColorKey key;
+    unsigned long colour = palette_color(255, 8);
+    key.low = colour;
+    key.high = colour;
+    long result = radar_surface->lpVtbl->SetColorKey(radar_surface, 8, &key);
+    if (result)
+        fatal_error("Error setting color key %s!", dd_error(result));
+    clear_radar();
+    draw_road_in_radar_surface();
+}
 
 struct RadarCamera {
     char pad00[8];

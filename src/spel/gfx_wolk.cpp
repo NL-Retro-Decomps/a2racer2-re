@@ -153,3 +153,34 @@ int compare_clouds(const CloudOrder *a, const CloudOrder *b)
         return 0;
     return -1;
 }
+
+// GLOBAL: SPEL 0x4d9aac
+extern int f_4d9aac;
+// GLOBAL: SPEL 0x4d9b04
+extern int alpha_source_caps;
+// GLOBAL: SPEL 0x4d9b08
+extern int alpha_dest_caps;
+// GLOBAL: SPEL 0x4d9b18
+extern int f_4d9b18;
+// GLOBAL: SPEL 0x4d3a10
+extern int cloud_texture;
+// FUNCTION: SPEL 0x42b220
+int get_texture(const char *name);
+
+// FUNCTION: SPEL 0x4201a0
+void init_clouds()
+{
+    trace("Entry init_clouds\n");
+    if (f_4d9aac && (!(alpha_source_caps & 16) || !(alpha_dest_caps & 2) || !f_4d9b18)) {
+        trace("Clouds disabled: Hardware doesn't support used alpha modes\n");
+        clouds_on = 0;
+        return;
+    }
+    init_cloud_fan();
+    for (int i = 0; i < 70; i++) {
+        for (int j = 0; j < 6; j++)
+            clouds[check_cloud(i)].vertices[check_cloud_vertex(j)] = cloud_fan[j];
+        clouds[check_cloud(i)].active = 0;
+    }
+    cloud_texture = get_texture("S_SFX.PCX");
+}

@@ -169,14 +169,15 @@ void Chunk::set_matrix(const D3DVECTOR &next)
 void Chunk::set_angles()
 {
     D3DVECTOR f = forward;
-    float length = sqrt(f.x * f.x + f.z * f.z);
-    f.x /= length;
+    float square = (f.x * f.x) + (f.z * f.z);
+    float length = sqrt(square);
+    f.x = (f.x / length);
     f.z /= length;
-    heading = (int)((atan2(f.z, f.x) - pi * 0.5f) * angle_units / two_pi);
-    float level = sqrt(forward.x * forward.x + forward.z * forward.z);
+    heading = (int)(((atan2(f.z, f.x) - pi * 0.5f) * angle_units) / two_pi);
+    float level = sqrt(forward.x * forward.x + (forward.z * forward.z));
     float pitch = atan2(forward.y, level);
     float yaw = atan2(f.x, f.z);
-    slope = (int)(pitch * angle_units / two_pi);
+    slope = (int)((pitch * angle_units) / two_pi);
     Matrix back, there, tilt;
     back = rotate_y(-yaw);
     there = rotate_y(yaw);
