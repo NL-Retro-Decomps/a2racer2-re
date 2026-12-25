@@ -473,3 +473,60 @@ void draw_objects_new(int start, int n)
         }
     }
 }
+
+struct TexturePage {
+    char pad00[0x44];
+    int paged;               // +0x44
+};
+class TexturePages {
+public:
+    TexturePage &operator[](int i) { return data[i]; }
+    TexturePage *data;
+};
+// GLOBAL: SPEL 0x4eaa28
+extern TexturePages d3d_texture_list;
+inline int object_texture(C3dObject &o)
+{
+    return frame3d_ptr[anims3d_ptr[o.anim].frames[o.f08]].material;
+}
+
+// The same in two rounds: first the objects with a texture of a page, then the others.
+// FUNCTION: SPEL 0x440b30
+void draw_objects_old(int start, int n)
+{
+    int from, to, from2, to2;
+    int count = 0;
+    int last = vehicles.last_used();
+    int wraps = calc_start_and_end_chunk(start, n, &from, &to, &from2, &to2);
+    int i;
+    for (i = 0; i <= last; i++) {
+        if (vehicles[i].on && vehicles.get_used(i)) {
+            if (vehicles[i].chunk >= from && vehicles[i].chunk <= to && vehicles[i].visible)
+                if (d3d_texture_list[object_texture(d3d_objects[vehicles[i].d3d])].paged)
+                    vehicles[i].draw();
+            if (wraps && vehicles[i].chunk >= from2 && vehicles[i].chunk <= to2 && vehicles[i].visible)
+                if (d3d_texture_list[object_texture(d3d_objects[vehicles[i].d3d])].paged)
+                    vehicles[i].draw();
+            count++;
+        }
+    }
+    // Leaves no code, but keeps the count, which the game never reads.
+    if (count == 0)
+        count = count;
+    for (i = 0; i <= last; i++) {
+        if (vehicles[i].on && vehicles.get_used(i)) {
+            if (vehicles[i].chunk >= from && vehicles[i].chunk <= to && vehicles[i].visible) {
+                if (vehicles[i].shadow != -1)
+                    call_vehicle_hook(i);
+                if (!d3d_texture_list[object_texture(d3d_objects[vehicles[i].d3d])].paged)
+                    vehicles[i].draw();
+            }
+            if (wraps && vehicles[i].chunk >= from2 && vehicles[i].chunk <= to2 && vehicles[i].visible) {
+                if (vehicles[i].shadow != -1)
+                    call_vehicle_hook(i);
+                if (!d3d_texture_list[object_texture(d3d_objects[vehicles[i].d3d])].paged)
+                    vehicles[i].draw();
+            }
+        }
+    }
+}

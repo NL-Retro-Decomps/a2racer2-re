@@ -407,3 +407,212 @@ int alloc_mem_image(int i)
     track_data[i].f1c = 1;
     return 0;
 }
+
+// FUNCTION: SPEL 0x464ca0
+void trace(const char *fmt, ...);
+// FUNCTION: SPEL 0x468530
+void put_color(unsigned long colour, int bits, void *to);
+// GLOBAL: SPEL 0x4eff9c
+extern int tracks_ready;
+// GLOBAL: SPEL 0x4eff94
+extern int image_memory;
+
+// Loads the pictures of a list, which ends with a negative number, from a picture file by its index file.
+// FUNCTION: SPEL 0x46c1c0
+int load_images(const char *name, const char *index_name, const int *list)
+{
+    int x, y, i, image;
+    long pitch, offset;
+    unsigned char *row;
+    short n;
+    if (tracks_ready) {
+        FILE *file = fopen(name, "rb");
+        if (!file)
+            return 1000;
+        FILE *index = fopen(index_name, "rb");
+        if (!index) {
+            fclose(file);
+            return 1000;
+        }
+        image_memory = 0;
+        for (i = 0; list[i] >= 0; i++) {
+            fseek(index, list[i] * 4 - 2, SEEK_SET);
+            if (ferror(index))
+                fatal_error("%s(%d) : index file seek error (probably wrong index %d)", SPRITE, 479, list[image]);
+            fread(&offset, 1, 4, index);
+            if (ferror(index)) {
+                fclose(file);
+                return 1001;
+            }
+            fseek(file, offset, SEEK_SET);
+            if (ferror(file)) {
+                fclose(file);
+                return 1001;
+            }
+            image = list[i];
+            fread(&track_data[image].pitch, 1, 2, file);
+            fread(&track_data[image].height, 1, 2, file);
+            fread(&n, 1, 2, file);
+            track_data[image].f10 = n;
+            fread(&n, 1, 2, file);
+            track_data[image].f14 = n;
+            image_memory += track_data[image].height * track_data[image].pitch;
+            alloc_mem_image(image);
+            lock_mem_image(image, &pitch);
+            row = (unsigned char *)track_data[image].data;
+            switch (f_4eacbc) {
+            case 4:
+                trace("converting from 24 to 16 bits\n");
+                for (y = 0; y < track_data[image].height; y++) {
+                    unsigned short *to = (unsigned short *)row;
+                    for (x = 0; x < track_data[image].pitch; x++) {
+                        unsigned char r, g, b;
+                        fread(&r, 1, 1, file);
+                        fread(&g, 1, 1, file);
+                        fread(&b, 1, 1, file);
+                        *to++ = palette_color((unsigned long)r | ((g | (unsigned long)b << 8) << 8), 24);
+                    }
+                    row += pitch;
+                }
+                break;
+            case 1:
+                trace("converting to 16 bits\n");
+                for (y = 0; y < track_data[image].height; y++) {
+                    unsigned short *to = (unsigned short *)row;
+                    for (x = 0; x < track_data[image].pitch; x++) {
+                        unsigned char c;
+                        fread(&c, 1, 1, file);
+                        *to++ = palette_color(c, 8);
+                    }
+                    row += pitch;
+                }
+                break;
+            case 2:
+                trace("converting to 24 bits\n");
+                for (y = 0; y < track_data[image].height; y++) {
+                    unsigned char *to = row;
+                    for (x = 0; x < track_data[image].pitch; x++) {
+                        unsigned char c;
+                        fread(&c, 1, 1, file);
+                        put_color(c, 8, to);
+                        to += 3;
+                    }
+                    row += pitch;
+                }
+                break;
+            case 0:
+                trace("pf none\n");
+                for (y = 0; y < track_data[image].height; y++) {
+                    fread(row, 1, track_data[image].pitch, file);
+                    row += pitch;
+                }
+                break;
+            }
+            unlock_mem_image(image);
+        }
+        fclose(index);
+        fclose(file);
+    }
+    return 0;
+}
+
+// Not matching yet.
+// Makes room for the pictures of a picture file; flag 1 loads them as well.
+// FUNCTION: SPEL 0x46c6b0
+int fn_46c6b0(const char *name, int flags)
+{
+    int x, y, i;
+    long pitch;
+    unsigned char *row;
+    short count, width, height, from_x, from_y;
+    FILE *file = fopen(name, "rb");
+    if (!file)
+        return 1000;
+    rewind(file);
+    fread(&count, 1, 2, file);
+    track_count = count + 1;
+    trace("%s maxmemimages = %d\n", name, track_count);
+    int load = (flags & 1) == 1;
+    int kind = flags - load;
+    if (alloc_mem_images(track_count, kind))
+        return 2000;
+    if (load) {
+        tracks_ready = 1;
+        trace("%s allocating images\n", name);
+        for (i = 0; i < track_count; i++) {
+            trace("%s allocating image %d\n", name, i);
+            fread(&width, 1, 2, file);
+            fread(&height, 1, 2, file);
+            fread(&from_x, 1, 2, file);
+            fread(&from_y, 1, 2, file);
+            track_data[i].pitch = width;
+            track_data[i].height = height;
+            track_data[i].f10 = from_x;
+            track_data[i].f14 = from_y;
+            alloc_mem_image(i);
+            lock_mem_image(i, &pitch);
+            row = (unsigned char *)track_data[i].data;
+            switch (f_4eacbc) {
+            case 4:
+                trace("converting from 24 to 16 bits\n");
+                for (y = 0; y < track_data[i].height; y++) {
+                    unsigned short *to = (unsigned short *)row;
+                    for (x = 0; x < track_data[i].pitch; x++) {
+                        unsigned char r, g, b;
+                        fread(&r, 1, 1, file);
+                        fread(&g, 1, 1, file);
+                        fread(&b, 1, 1, file);
+                        *to++ = palette_color((unsigned long)r | ((g | (unsigned long)b << 8) << 8), 24);
+                    }
+                    row += pitch;
+                }
+                break;
+            case 1:
+                for (y = 0; y < height; y++) {
+                    unsigned short *to = (unsigned short *)row;
+                    for (x = 0; x < width; x++) {
+                        unsigned char c;
+                        fread(&c, 1, 1, file);
+                        *to++ = palette_color(c, 8);
+                    }
+                    row += pitch;
+                }
+                break;
+            case 2:
+                for (y = 0; y < height; y++) {
+                    unsigned char *to = row;
+                    for (x = 0; x < width; x++) {
+                        unsigned char c;
+                        fread(&c, 1, 1, file);
+                        put_color(c, 8, to);
+                        to += 3;
+                    }
+                    row += pitch;
+                }
+                break;
+            case 0:
+                for (y = 0; y < height; y++) {
+                    fread(row, 1, width, file);
+                    row += pitch;
+                }
+                break;
+            }
+            unlock_mem_image(i);
+            if (ferror(file)) {
+                tracks_ready = 0;
+                fclose(file);
+                return 1001;
+            }
+        }
+        trace("%s allocating images done\n", name);
+    } else if (tracks_ready2) {
+        for (i = 0; i < track_count; i++) {
+            track_data[i].data = 0;
+            track_data[i].f1c = 0;
+            track_data[i].kind = kind;
+        }
+    }
+    fclose(file);
+    tracks_ready = 1;
+    return 0;
+}
