@@ -178,3 +178,14 @@ void fade_skid(int index)
         }
     }
 }
+
+// Puts the next piece at the end of a mark: two vertices for each side.
+// FUNCTION: SPEL 0x41db50
+void set_skid_piece(int index, LVertex *left, LVertex *right)
+{
+    int n = skid_marks[skid_index(index)].f00;
+    skid_marks[skid_index(index)].vertices[0][check_skid_vertex(n)] = left[0];
+    skid_marks[skid_index(index)].vertices[0][check_skid_vertex(n + 1)] = left[1];
+    skid_marks[skid_index(index)].vertices[1][check_skid_vertex(n)] = right[0];
+    skid_marks[skid_index(index)].vertices[1][check_skid_vertex(n + 1)] = right[1];
+}

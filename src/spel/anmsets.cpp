@@ -248,6 +248,12 @@ extern int set26_anims[];
 // GLOBAL: SPEL 0x491da8
 extern int set26_textures[];
 
+// FUNCTION: SPEL 0x42b360
+void load_set0()
+{
+    load_set(set0_anims, set0_textures, 1);
+}
+
 // FUNCTION: SPEL 0x42b550
 void release_set0()
 {

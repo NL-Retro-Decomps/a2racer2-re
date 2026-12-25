@@ -211,3 +211,142 @@ void save_racers()
         }
     }
 }
+
+// GLOBAL: SPEL 0x4d9e5c
+extern int race_time;
+// GLOBAL: SPEL 0x4d9e60
+extern int player_position;
+// The damage of the player's car: the meshes of its parts and a value for each.
+// GLOBAL: SPEL 0x4d9e94
+extern int player_parts[8];
+// GLOBAL: SPEL 0x4d9e74
+extern float player_part_values[8];
+// FUNCTION: SPEL 0x428140
+int get_score();
+// FUNCTION: SPEL 0x4281b0
+int get_damage();
+
+// FUNCTION: SPEL 0x422ec0
+void write_player_info()
+{
+    char key[32];
+    char value[1024];
+    trace("Entry write_player_info\n");
+    open_ini("GAME.INI");
+    write_ini_value_setting("PLAYER", "finished", f_4d9e54);
+    if (f_4d9e54) {
+        write_ini_value_setting("PLAYER", "money", get_score());
+        write_ini_value_setting("PLAYER", "damage", get_damage());
+        write_ini_value_setting("PLAYER", "tracktime", race_time);
+        write_ini_value_setting("PLAYER", "position", player_position);
+        sprintf(key, "DAMAGE_MESH");
+        sprintf(value, "%d,%d,%d,%d,%d,%d,%d,%d", player_parts[0], player_parts[1], player_parts[2], player_parts[3],
+            player_parts[4], player_parts[5], player_parts[6], player_parts[7]);
+        write_ini_string_setting("PLAYER", key, value);
+        sprintf(key, "DAMAGE_VALUE");
+        sprintf(value, "%f,%f,%f,%f,%f,%f,%f,%f", player_part_values[0], player_part_values[1], player_part_values[2], player_part_values[3],
+            player_part_values[4], player_part_values[5], player_part_values[6], player_part_values[7]);
+        write_ini_string_setting("PLAYER", key, value);
+    }
+}
+
+// FUNCTION: SPEL 0x46ab60
+int get_ini_arguments_online(const char *line, const char *separators);
+// FUNCTION: SPEL 0x46acc0
+int get_ini_argument_value(int index);
+
+// The other racers as the menu left them: car, position and time, and the damage.
+// FUNCTION: SPEL 0x422360
+void load_racer_info()
+{
+    char key[32];
+    char line[200];
+    open_ini("GAME.INI");
+    int count = read_ini_value_setting("RACERS", "COUNT");
+    if (count != 3)
+        fatal_error("(load_racer_info) %s(%d) : Invalid nmb of racers %d (3)", GM_INI, 337, count);
+    for (int i = 0; i < count; i++) {
+        sprintf(key, "%d", i);
+        read_ini_string_setting("RACERS", key, line, 199);
+        if (strlen(line) == 0)
+            fatal_error("(load_racer_info) %s(%d) : No valid ini settings for racer %d", GM_INI, 351, i);
+        if (get_ini_arguments_online(line, 0) != 3)
+            fatal_error("(load_racer_info) %s(%d) : Invalid number of arguments for racer %d", GM_INI, 360, i);
+        racer_slots[i].car = get_ini_argument_value(0);
+        racer_slots[i].position = get_ini_argument_value(1);
+        racer_slots[i].time = get_ini_argument_value(2);
+        sprintf(key, "DAM%d", i);
+        read_ini_string_setting("RACERS", key, line, 199);
+        if (strlen(line) == 0)
+            fatal_error("(load_racer_info) %s(%d) : No valid ini settings for racer %d", GM_INI, 372, i);
+        if (get_ini_arguments_online(line, 0) != 8)
+            fatal_error("(load_racer_info) %s(%d) : Invalid number of arguments for racer %d", GM_INI, 379, i);
+        for (int j = 0; j < 8; j++)
+            racer_slots[i].parts[j] = get_ini_argument_value(j);
+        sprintf(key, "VAL%d", i);
+        read_ini_string_setting("RACERS", key, line, 199);
+        if (strlen(line) == 0)
+            fatal_error("(load_racer_info) %s(%d) : No valid ini settings for racer %d", GM_INI, 394, i);
+        if (get_ini_arguments_online(line, 0) != 8)
+            fatal_error("(load_racer_info) %s(%d) : Invalid number of arguments for racer %d", GM_INI, 401, i);
+        for (j = 0; j < 8; j++)
+            racer_slots[i].values[j] = (float)get_ini_argument_value(j);
+    }
+}
+
+// A row of the track table, 137 bytes; spel.h has the same one with fewer names.
+#pragma pack(push, 1)
+struct TrackInfo {
+    int city;                // +0x00
+    char map[14];            // +0x04 LIKELY
+    char pictures[6][14];    // +0x12 the fifth and the sixth are the sky's
+    char name[30];           // +0x66 LIKELY
+    char f84;                // +0x84
+    int f85;                 // +0x85
+};
+#pragma pack(pop)
+// GLOBAL: SPEL 0x4d8e98
+extern int map_count;
+// GLOBAL: SPEL 0x4d8e9c
+extern TrackInfo tracks[20];
+// FUNCTION: SPEL 0x46ad10
+void get_ini_argument_string(int index, char *out, int size);
+
+// FUNCTION: SPEL 0x4225d0
+void load_track_info()
+{
+    char key[4];
+    char line[200];
+    trace("load_track_info\n");
+    open_ini("RASER.INI");
+    map_count = read_ini_value_setting("MAPS", "COUNT");
+    if (map_count <= 0 || map_count > 20)
+        fatal_error("(load_track_info) %s(%d) : Invalid nmb of tracks %d", GM_INI, 519, map_count);
+    for (int i = 0; i < map_count; i++) {
+        sprintf(key, "%d", i);
+        read_ini_string_setting("MAPS", key, line, 199);
+        if (strlen(line) == 0)
+            fatal_error("(load_track_info) %s(%d) : No valid ini settings for track %d", GM_INI, 533, i);
+        if (get_ini_arguments_online(line, 0) != 11)
+            fatal_error("(load_track_info) %s(%d) : Invalid number of arguments for track %d", GM_INI, 542, i);
+        tracks[i].city = get_ini_argument_value(0);
+        get_ini_argument_string(1, line, 13);
+        strcpy(tracks[i].map, _strupr(line));
+        get_ini_argument_string(2, line, 13);
+        sprintf(tracks[i].pictures[0], "%s.pcx", _strupr(line));
+        get_ini_argument_string(3, line, 13);
+        sprintf(tracks[i].pictures[1], "%s.pcx", _strupr(line));
+        get_ini_argument_string(4, line, 13);
+        sprintf(tracks[i].pictures[2], "%s.pcx", _strupr(line));
+        get_ini_argument_string(5, line, 13);
+        sprintf(tracks[i].pictures[3], "%s.pcx", _strupr(line));
+        get_ini_argument_string(6, line, 13);
+        sprintf(tracks[i].pictures[4], "%s.pcx", _strupr(line));
+        get_ini_argument_string(7, line, 13);
+        sprintf(tracks[i].pictures[5], "%s.pcx", _strupr(line));
+        get_ini_argument_string(8, line, 30);
+        strcpy(tracks[i].name, _strupr(line));
+        tracks[i].f84 = get_ini_argument_value(9);
+        tracks[i].f85 = get_ini_argument_value(10);
+    }
+}

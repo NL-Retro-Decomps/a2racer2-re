@@ -15,7 +15,7 @@ extern int radar_texture_1;
 // GLOBAL: SPEL 0x4acab0
 extern int radar_ready;
 // FUNCTION: SPEL 0x41c5a0
-void fn_41c5a0();
+void init_radar_square();
 // FUNCTION: SPEL 0x41cda0
 void create_radar();
 
@@ -33,7 +33,7 @@ void init_radar()
     default:
         fatal_error("%s (%d) Illegal value for display resolution! \nValue=%d", "C:\\work\\A2racII\\Game\\gfx_radr.cpp", 620, display_size);
     }
-    fn_41c5a0();
+    init_radar_square();
     create_radar();
     radar_ready = 1;
 }
@@ -92,6 +92,8 @@ int anim_frame_index(const char *file, int line, int anim, int frame);
 // FUNCTION: SPEL 0x4697c0
 int blit_surface(int from, int to, int sx, int sy, int sw, int sh, int x, int y, int x2, int y2, int mode);
 
+// update_radar calls these two; without this /Ob2 takes them in.
+#pragma auto_inline(off)
 // FUNCTION: SPEL 0x41c790
 void chunk_to_radar(int chunk, int *x, int *y)
 {
@@ -137,6 +139,7 @@ void blit_to_radar(int surface, int x, int y, int frame)
         blit_surface(from, surface, 0, 0, w, h, x, y, x2, y2, 8);
 }
 
+#pragma auto_inline(on)
 // FUNCTION: SPEL 0x41cc90
 void get_road_bounding_box(RadarRect *box)
 {
@@ -281,7 +284,7 @@ extern ScreenVertex radar_corners[4];
 // FUNCTION: SPEL 0x450550
 void vec_normalize(D3DVECTOR *v);
 // FUNCTION: SPEL 0x41d040
-void fn_41d040();
+void update_radar();
 
 // Turns the radar's square the way the camera looks. It takes the number of the active camera for its
 // index in cameras.
@@ -312,10 +315,97 @@ void draw_radar()
 {
     if (!radar_ready)
         fatal_error("%s (%d) Radar not initted!", "C:\\work\\A2racII\\Game\\gfx_radr.cpp", 838);
-    fn_41d040();
+    update_radar();
     rotate_radar();
     int texture = radar_texture;
     material_ptr[current_material]->set_texture_index(texture);
     d3_device.set_texture(texture);
     draw_radar_square();
+}
+
+// Both squares: the one that is drawn and the one that is not turned.
+// FUNCTION: SPEL 0x41c5a0
+void init_radar_square()
+{
+    float left = (float)radar_windows[display_size].left;
+    float top = (float)radar_windows[display_size].top;
+    float right = (float)radar_windows[display_size].right;
+    float bottom = (float)radar_windows[display_size].bottom;
+    float w = (right - left) * 0.7f;
+    float h = (bottom - top) * 0.7f;
+    radar_vertices[0].x = left;
+    radar_vertices[0].y = top;
+    radar_vertices[0].z = 0.0f;
+    radar_vertices[0].w = 1.0f;
+    radar_vertices[0].colour = 0xffffff;
+    radar_vertices[0].specular = 0xff000000;
+    radar_vertices[0].u = 0.0f;
+    radar_vertices[0].v = 0.0f;
+    radar_vertices[1].x = radar_vertices[0].x + w;
+    radar_vertices[1].y = top;
+    radar_vertices[1].z = 0.0f;
+    radar_vertices[1].w = 1.0f;
+    radar_vertices[1].colour = 0xffffff;
+    radar_vertices[1].specular = 0xff000000;
+    radar_vertices[1].u = 1.0f;
+    radar_vertices[1].v = 0.0f;
+    radar_vertices[2].x = radar_vertices[0].x + w;
+    radar_vertices[2].y = radar_vertices[0].y + h;
+    radar_vertices[2].z = 0.0f;
+    radar_vertices[2].w = 1.0f;
+    radar_vertices[2].colour = 0xffffff;
+    radar_vertices[2].specular = 0xff000000;
+    radar_vertices[2].u = 1.0f;
+    radar_vertices[2].v = 1.0f;
+    radar_vertices[3].x = radar_vertices[0].x;
+    radar_vertices[3].y = radar_vertices[0].y + h;
+    radar_vertices[3].z = 0.0f;
+    radar_vertices[3].w = 1.0f;
+    radar_vertices[3].colour = 0xffffff;
+    radar_vertices[3].specular = 0xff000000;
+    radar_vertices[3].u = 0.0f;
+    radar_vertices[3].v = 1.0f;
+    radar_middle.x = (radar_vertices[1].x - radar_vertices[0].x) * 0.5f + radar_vertices[0].x;
+    radar_middle.z = (radar_vertices[2].y - radar_vertices[0].y) * 0.5f + radar_vertices[0].y;
+    memcpy(radar_corners, radar_vertices, sizeof(radar_corners));
+}
+
+// GLOBAL: SPEL 0x4d9e44
+extern int player_chunk;
+// FUNCTION: SPEL 0x45bae0
+void reload_texture(int texture);
+
+// Draws the road round the player in the radar's texture, with the racers, the police cars that have
+// their siren on and the player.
+// FUNCTION: SPEL 0x41d040
+void update_radar()
+{
+    int cops = 0;
+    if (!radar_ready)
+        fatal_error("%s (%d) Radar not initted!", "C:\\work\\A2racII\\Game\\gfx_radr.cpp", 725);
+    int *info = (int *)&d3d_texture_list[radar_texture];
+    int width = info[9];
+    int height = info[10];
+    int surface = info[1];
+    int x, y, x0, y0, x1, y1, x2, y2;
+    int cop_x[20], cop_y[20];
+    RadarRect r;
+    chunk_to_radar(player_chunk, &x, &y);
+    chunk_to_radar(vehicles[racer_slots[0].object].chunk, &x0, &y0);
+    chunk_to_radar(vehicles[racer_slots[1].object].chunk, &x1, &y1);
+    chunk_to_radar(vehicles[racer_slots[2].object].chunk, &x2, &y2);
+    for (int i = 0; i < 20; i++)
+        if (siren_list[i] != -1) {
+            chunk_to_radar(vehicles[siren_list[i]].chunk, &cop_x[cops], &cop_y[cops]);
+            cops++;
+        }
+    place_radar_window(&r, x, y);
+    blit_surface((int)radar_surface, surface, r.left, r.top, r.right, r.bottom, 2, 2, width - 2, height - 2, 0);
+    blit_to_radar(surface, x0 - r.left, y0 - r.top, 0);
+    blit_to_radar(surface, x1 - r.left, y1 - r.top, 0);
+    blit_to_radar(surface, x2 - r.left, y2 - r.top, 0);
+    for (i = 0; i < cops; i++)
+        blit_to_radar(surface, cop_x[i] - r.left, cop_y[i] - r.top, 2);
+    blit_to_radar(surface, x - r.left, y - r.top, 1);
+    reload_texture(radar_texture);
 }

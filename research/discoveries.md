@@ -8811,3 +8811,29 @@ the pair 0x450e70 and 0x450ef0 (they ask for different counts, so a function bet
 - 0x408780 tells whether a point is behind a car; one file called it point_in_front.
 - The order of two locals decides their place on the stack: `D3DVECTOR move, pos` where `pos, move` differed.
 - An index check whose result is not used stays in the code (0x41eb60).
+
+## Session 38: the start of the program and of a race, the clouds, the radar's contents
+
+- CONFIRMED (0x420fe0): `skelet2d_init_2d_lib()` is the game's own name (its error text). It starts the
+  screen, the data files, the joysticks, the mouse and the sound, each with a line in the log; when the sound
+  library does not start the sound is switched off.
+- CONFIRMED (0x4236d0): `load_anim_config` (its error text) loads two model sets for all stages and four or
+  two of the stage, by the flag at 0x4d9aac. Stage 6 loads what stage 0 does.
+- CONFIRMED (0x4225d0): a row of the track table has 11 values in RASER.INI: a number, a name, six names of
+  pictures (".pcx" is added), a name of up to 30 characters and two numbers.
+- CONFIRMED (0x422360, 0x422ec0): GAME.INI gives each racer a car, a position and a time, and 8 + 8 values of
+  damage; the player's own go into the same file after the race.
+- CONFIRMED (0x4256a0): the grip of the steering keys is a curve of 31 steps, made with an exponential whose
+  power comes from the sensitivity setting. CARS.DAT is read there: 10 x 124 and 10 x 24 bytes.
+- CONFIRMED (0x411170): the racers get the free places at the start; the first and the third look for a free
+  car from the player's upwards first, the second downwards.
+- CONFIRMED (0x410bc0, 0x4136c0): `add_car` accepts type 16, one more than the table has. Four wheels
+  ("WIEL_ANIM") are put on the seven cars at places from 0x486198.
+- CONFIRMED (0x41f810, 0x41fd80): a cloud's record begins with its matrix, at 0x4d3a18, 0x40 before what was
+  taken for its start. It starts 7 x 7 and grows by 29 during its life of 4 seconds.
+- CONFIRMED (0x41d040): the radar shows the three racers, up to 20 police cars with their siren on and the
+  player.
+- `a += b` with a constant can be `a -= -b`: only the second gives the game's `fsub` of a negative number.
+- A float that goes through an inline getter, or into an inline function's reference, is moved with fld/fstp;
+  read directly it is moved with mov.
+- /Ob2 also takes in functions that stand later in the file.
