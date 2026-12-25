@@ -8610,3 +8610,28 @@ All names here are ours unless a string of the game gives them.
 - Not yet equal. Two instructions: 0x4451d0 (when `chunk` is loaded). The order of an fld and an fadd:
   0x444940, 0x4449c0, 0x444a30, 0x444aa0. What is taken in: 0x445550, 0x442cb0. Others: 0x442fe0, 0x43fc40,
   0x440270, 0x4403b0, 0x4404a0, 0x440ea0, 0x441490.
+
+## Boxes, rails, damages, and the 3D library's lists (session 29)
+
+- CONFIRMED (bytes): the sine and cosine helpers mask the angle first and look it up in a second statement
+  (0x44aff0 and others are equal only so).
+- CONFIRMED (bytes): whole-vector operators and assignments leave another order of loads than the same work
+  on x, y and z (0x44b070). A vector that is declared and then assigned from `a - b` gets one copy more than
+  one that is initialised with it.
+- CONFIRMED (code, 0x463270): the draw order is sorted by one of four methods: 1 and 3 by the mesh's depth
+  (+0x70) and then the order number, 2 and 4 the other way round. An entry is mesh, order, matrix (12 bytes).
+- CONFIRMED (code, 0x461c00): the texture formats are linked by index, newest last. 8-bit palettes (kind 2),
+  4-bit palettes (1), RGB (3) and RGB with alpha (4) are remembered; the RGB one nearest to the screen's
+  format is taken. An alpha format returns before it is linked, so the links pass it over.
+- CONFIRMED (code, 0x4629f0): the message for an illegal texture format type misses its two arguments.
+- CONFIRMED (code): T_ARRAY's second operator[] (lines 448 to 456) is also written through (0x461c00), so there
+  it cannot be a const one. LIKELY its index has another type (long).
+- CONFIRMED (code, 0x468230): a colour that would come out as the transparent one is moved: one less red, or
+  red 1 when it has none. 0x468380 adds one red instead.
+- CONFIRMED (code, 0x4636d0): load_tga reads the first two bytes of a TGA the right way, then only accepts
+  type 2 with 24 or 32 bits; at 8 bits per pixel it writes zeros only.
+- Camera::Camera (0x446fa0) is equal once four of its settings are made by an inline method; that there is such
+  a method is LIKELY, its name is ours.
+- Not yet equal. Two instructions: 0x442cb0 (where the plane is stored), 0x449f50. Up to six: 0x442390,
+  0x44cd90, 0x44cfb0, 0x449c10, 0x44ae10, 0x461c00, 0x468230, 0x468380. More: 0x44c440, 0x4489e0, 0x448d40,
+  0x44aa70, 0x44ab40, 0x44aef0, 0x44b860, 0x44b980, 0x44cec0, 0x446a10, 0x448e30, 0x4636d0.

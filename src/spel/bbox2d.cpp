@@ -1,6 +1,6 @@
 // bbox2d.cpp: helpers of the bounding boxes, seen from above (bbox.cpp in the game). The functions'
 // names are ours.
-#include "spel.h"
+#include "bbox.h"
 
 #pragma auto_inline(off)
 
@@ -10,8 +10,8 @@ extern int angle_mask;
 extern float *sin_table;
 // GLOBAL: SPEL 0x4ea4b4
 extern float *cos_table;
-inline float sine(int angle) { return sin_table[angle & angle_mask]; }
-inline float cosine(int angle) { return cos_table[angle & angle_mask]; }
+inline float sine(int angle) { angle &= angle_mask; return sin_table[angle]; }
+inline float cosine(int angle) { angle &= angle_mask; return cos_table[angle]; }
 // FUNCTION: SPEL 0x44b360
 int smallest_of_4(const float *v);
 // FUNCTION: SPEL 0x44b0c0
@@ -110,10 +110,6 @@ D3DVECTOR rotate_around_y(D3DVECTOR v, int angle)
     return r;
 }
 
-struct Contact {
-    int hit;
-    int type;
-};
 // GLOBAL: SPEL 0x4e6760
 extern Contact contact_record;
 // FUNCTION: SPEL 0x449570
@@ -131,5 +127,39 @@ void handle_contact()
             handle_car_contact(&contact_record);
         else
             fatal_error("%s[%d] : Unknown collision type [%d]\n", "obj_phys.cpp", 239, contact_record.type);
+    }
+}
+
+// FUNCTION: SPEL 0x44b860
+void side_normal(D3DVECTOR *to, int side, const Candidate *c, int angle);
+
+// Fills in the contact of two boxes from where they touch.
+// FUNCTION: SPEL 0x449840
+void set_contact(const Candidate *a, const Candidate *b, const Hit *hit)
+{
+    if (hit->hit != 1)
+        return;
+    contact_record.hit = 1;
+    if (!a->moving) {
+        if (!b->moving)
+            fatal_error("%s[%d] : Two rails cannot collide\n", "obj_phys.cpp", 255);
+        contact_record.type = 0;
+        contact_record.a = b->object;
+        contact_record.b = 0;
+        contact_record.point = hit->point;
+        side_normal(&contact_record.normal, hit->side, a, a->heading - b->heading);
+    } else if (!b->moving) {
+        contact_record.type = 0;
+        contact_record.a = a->object;
+        contact_record.b = 0;
+        contact_record.point = hit->point;
+        side_normal(&contact_record.normal, hit->side, a, 0);
+        contact_record.normal = -contact_record.normal;
+    } else {
+        contact_record.type = 1;
+        contact_record.a = b->object;
+        contact_record.b = a->object;
+        contact_record.point = hit->point;
+        side_normal(&contact_record.normal, hit->side, a, a->heading - b->heading);
     }
 }

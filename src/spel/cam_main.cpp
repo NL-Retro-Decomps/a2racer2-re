@@ -7,12 +7,25 @@
 
 struct D3DMATRIX {
     float m[16];
+    D3DMATRIX() {}
 };
 
 // 352 bytes each, at 0x4e66a0.
 #pragma pack(push, 1)
 class Camera {
 public:
+    Camera();
+    ~Camera();
+    void exit();
+    // LIKELY inline: with these four written out in the constructor the compiler also takes in
+    // T_ARRAY::exit, which the game calls.
+    void clear_modes()
+    {
+        m_dampening = 0;
+        m_position_lock = 0;
+        m_target_lock = 0;
+        m_follow = 0;
+    }
     void set_position(D3DVECTOR p);
     void set_orientation(D3DMATRIX m);
     void enable_dampening(float factor);
@@ -32,16 +45,18 @@ public:
     void set_follow_offset(D3DVECTOR offset);
     void unfollow();
 
-    char pad00[8];
+    int f00;
+    int f04;
     D3DVECTOR pos;                    // +0x08
     D3DMATRIX orientation;            // +0x14
     D3DVECTOR target;                 // +0x54
-    char pad60[0x0c];
+    D3DVECTOR up;                     // +0x60 LIKELY
     int m_dampening;                  // +0x6c
     int m_position_lock;              // +0x70
     int m_target_lock;                // +0x74
     int m_follow;                     // +0x78
-    char pad7c[8];
+    int f7c;
+    int f80;
     float m_dampening_factor;         // +0x84 the name's end is ours
     D3DVECTOR last_pos;               // +0x88
     D3DVECTOR last_target;            // +0x94
@@ -65,6 +80,52 @@ extern D3DVECTOR camera_origin;
 extern D3DVECTOR camera_log_target;
 // GLOBAL: SPEL 0x4e6714
 extern int camera_log;
+
+// GLOBAL: SPEL 0x4ea468
+extern D3DMATRIX identity;
+
+// FUNCTION: SPEL 0x446fa0
+Camera::Camera() : positions("Follow positions", "D3DVECTOR"), orientations("Follow orientations", "D3DMATRIX")
+{
+    f00 = -1;
+    f04 = -1;
+    pos = camera_origin;
+    orientation = identity;
+    target = camera_origin;
+    up = camera_origin;
+    clear_modes();
+    f7c = 1;
+    f80 = 1;
+    m_dampening_factor = 1.0f;
+    last_pos = camera_origin;
+    last_target = D3DVECTOR(0.0f, 0.0f, 1.0f);
+    position_object = -1;
+    position_offset = camera_origin;
+    target_object = -1;
+    target_offset = camera_origin;
+    follow_object = -1;
+    follow_offset = camera_origin;
+    history = 0;
+    positions.init(5);
+    orientations.init(5);
+    for (int i = 0; i < 5; i++) {
+        positions.get_new();
+        orientations.get_new();
+    }
+}
+
+// FUNCTION: SPEL 0x447310
+Camera::~Camera()
+{
+    exit();
+}
+
+// FUNCTION: SPEL 0x447430
+void Camera::exit()
+{
+    positions.exit();
+    orientations.exit();
+}
 
 // FUNCTION: SPEL 0x4474f0
 void Camera::set_position(D3DVECTOR p)

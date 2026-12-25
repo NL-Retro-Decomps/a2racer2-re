@@ -72,30 +72,3 @@ void D3Device::check(int a, int b)
     if (ready != 1)
         fatal_error(" %s(%d) : device was not initialised\n", "c:\\visual~1\\dplib\\d3dev.h", 175);
 }
-
-class TextureFormats {
-public:
-    // FUNCTION: SPEL 0x461a40
-    TextureFormats();
-    // FUNCTION: SPEL 0x4640e0
-    ~TextureFormats();
-    // FUNCTION: SPEL 0x461ba0
-    void find();
-    char pad00[4];
-};
-// SYNTHETIC: SPEL 0x4619b0
-// $E9
-// SYNTHETIC: SPEL 0x4619c0
-// $E6
-// SYNTHETIC: SPEL 0x4619d0
-// $E8
-// SYNTHETIC: SPEL 0x4619e0
-// $E7
-// GLOBAL: SPEL 0x4eaaf0
-TextureFormats texture_formats;
-
-// FUNCTION: SPEL 0x4628a0
-void find_texture_formats()
-{
-    texture_formats.find();
-}

@@ -665,3 +665,25 @@ void average_color(int *to, int color)
         b = 255;
     *to = ((r << 8 | g) << 8) | b;
 }
+
+inline int object_mesh(int object)
+{
+    return frame3d_ptr[anims3d_ptr[d3d_objects[vehicles[object].d3d].anim].frames[d3d_objects[vehicles[object].d3d].f08]].mesh;
+}
+
+// Can one vehicle reach another within half a second?
+// FUNCTION: SPEL 0x446a10
+int in_reach(int a, int b)
+{
+    D3DVECTOR p = d3d_objects[vehicles[a].d3d].pos;
+    D3DVECTOR way;
+    way.x = vehicles[b].lateral * 0.5f + d3d_objects[vehicles[b].d3d].pos.x;
+    way.z = vehicles[b].speed * 0.5f + d3d_objects[vehicles[b].d3d].pos.z;
+    float r = d3d_meshes[object_mesh(a)].radius * 1.25f + d3d_meshes[object_mesh(b)].radius * 1.25f
+            + (vehicles[b].f70 + vehicles[b].lateral) * 0.5f;
+    p.x -= way.x;
+    p.z -= way.z;
+    if (r * r > p.x * p.x + p.z * p.z)
+        return 1;
+    return 0;
+}

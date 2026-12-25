@@ -116,11 +116,17 @@ void Chunk::set_axes(const D3DVECTOR &next)
     right = Normalize(right);
     up = CrossProduct(forward, right);
     up = Normalize(up);
-    plane = up.x * pos.x + up.y * pos.y + up.z * pos.z;
     Matrix m = identity;
-    *(D3DVECTOR *)m.m[0] = right;
-    *(D3DVECTOR *)m.m[1] = up;
-    *(D3DVECTOR *)m.m[2] = forward;
+    m.m[0][0] = right[0];
+    m.m[0][1] = right[1];
+    m.m[0][2] = right[2];
+    m.m[1][0] = up[0];
+    m.m[1][1] = up[1];
+    m.m[1][2] = up[2];
+    m.m[2][0] = forward[0];
+    m.m[2][1] = forward[1];
+    m.m[2][2] = forward[2];
+    plane = up.x * pos.x + up.y * pos.y + up.z * pos.z;
     axes = m;
 }
 

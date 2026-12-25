@@ -204,6 +204,11 @@ inline D3DVECTOR operator-(const D3DVECTOR &v1, const D3DVECTOR &v2)
     return D3DVECTOR(v1.x - v2.x, v1.y - v2.y, v1.z - v2.z);
 }
 
+inline D3DVECTOR operator-(const D3DVECTOR &v)
+{
+    return D3DVECTOR(-v.x, -v.y, -v.z);
+}
+
 inline D3DVECTOR operator+(const D3DVECTOR &v1, const D3DVECTOR &v2)
 {
     return D3DVECTOR(v1.x + v2.x, v1.y + v2.y, v1.z + v2.z);

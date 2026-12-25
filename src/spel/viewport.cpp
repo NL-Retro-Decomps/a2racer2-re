@@ -204,12 +204,39 @@ int in_front(const Vec *p, const Vec *normal, const Vec *on)
 }
 
 struct Frustum {
-    char pad00[0x10];
+    char pad00[8];
+    int height_angle;               // +0x08 how far it opens, 0..4096
+    int width_angle;                // +0x0c
     Vec left, right, bottom, top;   // +0x10
     Vec front, back;                // +0x40
     Vec eye;                        // +0x58
     Vec front_point, back_point;    // +0x64
 };
+
+// GLOBAL: SPEL 0x49b018
+extern int angle_mask;
+// GLOBAL: SPEL 0x4ea418
+extern float *sin_table;
+// GLOBAL: SPEL 0x4ea4b4
+extern float *cos_table;
+inline float sine(int angle) { angle &= angle_mask; return sin_table[angle]; }
+inline float cosine(int angle) { angle &= angle_mask; return cos_table[angle]; }
+// FUNCTION: SPEL 0x4505e0
+void vec_set(Vec *v, float x, float y, float z);
+
+// FUNCTION: SPEL 0x44cd90
+void set_planes(Frustum *f)
+{
+    float s = sine(f->height_angle / 2);
+    float c = cosine(f->height_angle / 2);
+    vec_set(&f->right, c, 0.0f, -s);
+    vec_set(&f->left, -c, 0.0f, -s);
+    s = sine(f->width_angle / 2);
+    c = cosine(f->width_angle / 2);
+    vec_set(&f->top, 0.0f, s, -c);
+    vec_set(&f->bottom, 0.0f, -s, -c);
+    vec_set(&f->front, 0.0f, 0.0f, 1.0f);
+}
 
 // FUNCTION: SPEL 0x44cec0
 int in_frustum(const Frustum *f, const Vec *p)
@@ -229,4 +256,30 @@ void point_behind(Vec *to, const Vec *direction, const Vec *from, float distance
     vec_negated(&v, direction);
     vec_scale_by(&v, distance);
     vec_add(to, &v, from);
+}
+
+// Is a part of a ball in sight?
+// FUNCTION: SPEL 0x44cfb0
+int ball_in_frustum(const Frustum *f, const Vec *p, float radius)
+{
+    Vec q;
+    point_behind(&q, &f->left, p, radius);
+    if (!in_front(p, &f->left, &f->eye))
+        return 0;
+    point_behind(&q, &f->right, p, radius);
+    if (!in_front(p, &f->right, &f->eye))
+        return 0;
+    point_behind(&q, &f->top, p, radius);
+    if (!in_front(p, &f->top, &f->eye))
+        return 0;
+    point_behind(&q, &f->bottom, p, radius);
+    if (!in_front(p, &f->bottom, &f->eye))
+        return 0;
+    point_behind(&q, &f->front, p, radius);
+    if (!in_front(p, &f->front, &f->front_point))
+        return 0;
+    point_behind(&q, &f->back, p, radius);
+    if (!in_front(p, &f->back, &f->back_point))
+        return 0;
+    return 1;
 }

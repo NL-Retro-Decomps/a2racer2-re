@@ -32,8 +32,8 @@ extern int angle_mask;
 extern float *sin_table;
 // GLOBAL: SPEL 0x4ea4b4
 extern float *cos_table;
-inline float sine(int angle) { return sin_table[angle & angle_mask]; }
-inline float cosine(int angle) { return cos_table[angle & angle_mask]; }
+inline float sine(int angle) { angle &= angle_mask; return sin_table[angle]; }
+inline float cosine(int angle) { angle &= angle_mask; return cos_table[angle]; }
 // GLOBAL: SPEL 0x47fc6c
 extern const float pi;
 // GLOBAL: SPEL 0x47fc70
@@ -65,13 +65,20 @@ public:
 
     int type;                // +0x00 1 vertices, 2 lit vertices
     int allocated;           // +0x04 the type of the vertices it has, 0 for none
-    char pad08[0x70];
+    char pad08[8];
+    D3DVECTOR box[8];        // +0x10 the corners of its box
+    float depth;             // +0x70 what the draw order is sorted by
+    float radius;            // +0x74
     Vertex *vertices;        // +0x78
     int vertex_count;        // +0x7c
     LVertex *lvertices;      // +0x80
     int lvertex_count;       // +0x84
-    char pad88[0x34];
+    char pad88[0x10];
+    unsigned short *indices; // +0x98
+    int index_count;         // +0x9c
+    char padA0[0x1c];
 
+    float get_radius() { return radius; }
     void set_type(int t)
     {
         if (!allocated)
