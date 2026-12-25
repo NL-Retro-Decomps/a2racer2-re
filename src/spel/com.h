@@ -25,7 +25,7 @@ struct IDirectDrawSurface_ : IUnknown_ {
     virtual void __stdcall m20() = 0;
     virtual void __stdcall m24() = 0;
     virtual void __stdcall m28() = 0;
-    virtual void __stdcall m2c() = 0;
+    virtual long __stdcall Flip(IDirectDrawSurface_ *to, unsigned long flags) = 0; // +0x2c
     virtual void __stdcall m30() = 0;
     virtual void __stdcall m34() = 0;
     virtual void __stdcall m38() = 0;

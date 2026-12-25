@@ -10,5 +10,5 @@ tc=$top/.work/toolchains
 [ -f "$tc/vc50/bin/CL.EXE" ] || { echo "msvc5.sh: no $tc/vc50 (see reverse-engineering/msvc5.md)" >&2; exit 1; }
 tool=$(echo "$1" | tr a-z A-Z); shift
 export WINEPREFIX=$tc/wineprefix-vc50 WINEDEBUG=-all WINEDLLOVERRIDES="mscoree,mshtml="
-v=$(winepath -w "$tc/vc50")
+v=${MSVC5_WIN:-$(winepath -w "$tc/vc50")}   # check.sh looks it up once for all its files
 INCLUDE="$v\\include" LIB="$v\\lib" exec wine "$tc/vc50/bin/$tool.EXE" "$@"

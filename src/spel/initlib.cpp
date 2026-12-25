@@ -20,6 +20,39 @@ struct Rect {
     long left, top, right, bottom;
 };
 
+// GLOBAL: SPEL 0x4eabdc
+extern IDirectDrawSurface_ *front_buffer;
+// GLOBAL: SPEL 0x49e73c
+extern int full_screen;
+
+// FUNCTION: SPEL 0x464ef0
+void flip()
+{
+    Rect from, to;
+    long result;
+    to.left = 0;
+    to.top = 0;
+    to.right = display_width;
+    to.bottom = display_height;
+    from.left = 0;
+    from.top = 0;
+    from.right = display_width;
+    from.bottom = display_height;
+    if (full_screen) {
+        restore_surface(back_buffer);
+        restore_surface(front_buffer);
+        result = back_buffer->Flip(0, 1);
+        if (result)
+            fatal_error(" %s(%d) : error flipping surfaces\n", "C:\\work\\winlib\\Initlib.cpp", 403, dd_error(result));
+    } else {
+        restore_surface(back_buffer);
+        restore_surface(front_buffer);
+        result = back_buffer->Blt(&to, front_buffer, &from, 0x1000000, 0);
+        if (result)
+            fatal_error(" %s(%d) : blitting error (%s).", "C:\\work\\winlib\\Initlib.cpp", 414, dd_error(result));
+    }
+}
+
 // FUNCTION: SPEL 0x465970
 void copy_third_to_back()
 {

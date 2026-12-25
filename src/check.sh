@@ -28,19 +28,19 @@ mkdir -p $pfx/drive_n/libraries/a2racerii/win3ddp
 [ -L $pfx/dosdevices/n: ] || ln -sfn ../drive_n $pfx/dosdevices/n:
 [ -L $pfx/drive_n/libraries/a2racerii/win3ddp/versie_1 ] || ln -sfn "$top/$w3" $pfx/drive_n/libraries/a2racerii/win3ddp/versie_1
 cd $w
-# Three compilers at a time; the messages are printed in the files' order afterwards.
-n=0
-for f in *.cpp; do
-    m=${f%.cpp}
-    as=$(sed -n 's/^\/\/ COMPILED AS: *//p' "$f" | head -1 | tr -d '\r')
+# Three compilers at a time, a new one as soon as one is done; the messages are printed in the
+# files' order afterwards. Wine's name of the compiler's directory is looked up only once.
+export top CFLAGS
+export WINEPREFIX="$top/$pfx" WINEDEBUG=-all
+MSVC5_WIN=$(winepath -w "$top/.work/toolchains/vc50"); export MSVC5_WIN
+ls -S *.cpp | xargs -P 3 -n 1 sh -c '
+    f=$1; m=${f%.cpp}
+    as=$(sed -n "s/^\/\/ COMPILED AS: *//p" "$f" | head -1 | tr -d "\r")
     [ -n "$as" ] || as="C:\\work\\A2racII\\Game\\$f"
-    with=$(sed -n 's/^\/\/ COMPILED WITH: *//p' "$f" | head -1 | tr -d '\r')
+    with=$(sed -n "s/^\/\/ COMPILED WITH: *//p" "$f" | head -1 | tr -d "\r")
     [ -n "$with" ] || with="/O2 /Ob2"
-    ("$top/reverse-engineering/tools/msvc5.sh" cl $(printf '%s\n' "$CFLAGS" | sed "s#/O2 /Ob2#$with#") /Fo$m.obj "$as" > $m.out 2>&1 || true) &
-    n=$((n + 1))
-    [ $((n % 3)) -ne 0 ] || wait
-done
-wait
+    "$top/reverse-engineering/tools/msvc5.sh" cl $(printf "%s\n" "$CFLAGS" | sed "s#/O2 /Ob2#$with#") /Fo$m.obj "$as" > $m.out 2>&1 < /dev/null || true
+' sh
 for f in *.cpp; do
     m=${f%.cpp}
     grep -E 'error|warning' $m.out || true
