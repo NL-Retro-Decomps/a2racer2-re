@@ -15,8 +15,18 @@ struct DamageItem {
 };
 class MeshDamage {
 public:
-    MeshDamage();
-    virtual ~MeshDamage();
+    // FUNCTION: SPEL 0x448d70
+    MeshDamage()
+    {
+        count = 0;
+        items = 0;
+    }
+    // FUNCTION: SPEL 0x448d90
+    virtual ~MeshDamage()
+    {
+        if (items)
+            delete[] items;
+    }
     void read(FILE *f);
     int count;               // +0x04
     DamageItem *items;       // +0x08
@@ -34,19 +44,6 @@ void MeshDamage::read(FILE *f)
         fatal_error("%s(%d): Error reading mesh damage: item count does not match.", "obj_dmg.cpp", 121);
 }
 
-// FUNCTION: SPEL 0x448d70
-MeshDamage::MeshDamage()
-{
-    count = 0;
-    items = 0;
-}
-
-// FUNCTION: SPEL 0x448d90
-MeshDamage::~MeshDamage()
-{
-    if (items)
-        delete[] items;
-}
 // SYNTHETIC: SPEL 0x448db0
 // ??_EMeshDamage@@UAEPAXI@Z
 
@@ -58,7 +55,13 @@ public:
         m_levels = 0;
         changes = 0;
     }
-    virtual ~c_damage();
+    // SYNTHETIC: SPEL 0x448d40
+    // ??_Gc_damage@@UAEPAXI@Z
+    virtual ~c_damage()
+    {
+        if (changes)
+            delete changes;
+    }
     // FUNCTION: SPEL 0x448ba0
     bool load(char *name);
     int m_levels;            // +0x04
@@ -91,7 +94,8 @@ void new_damage(int i, char *name)
     trace("new returned = %08X.\n", g_damages[i]);
     if (!g_damages[i])
         fatal_error("%s(%d): Out of damage memory, entry %d, file '%s'.", "obj_dmg.cpp", 71, i, name);
-    if (!g_damages[i]->load(name)) {
+    bool ok = g_damages[i]->load(name);
+    if (!ok) {
         trace("Damage file does not exist.\n");
         delete g_damages[i];
         trace("Pointer deleted.\n");
@@ -126,10 +130,3 @@ bool c_damage::load(char *name)
     return true;
 }
 
-// SYNTHETIC: SPEL 0x448d40
-// ??_Gc_damage@@UAEPAXI@Z
-c_damage::~c_damage()
-{
-    if (changes)
-        delete changes;
-}
