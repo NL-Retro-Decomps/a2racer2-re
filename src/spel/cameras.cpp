@@ -2,6 +2,8 @@
 // The names of the functions are ours; the array's and its type's are in the strings of its
 // constructor. The file's name is not known; this one is ours.
 #define ARRAY_FILE "c:\\visual~1\\dplib\\array.hpp"
+// The game leaves out the checks of [].
+#define ARRAY_NO_CHECKS
 #include <array.hpp>
 
 // Built without /Ob2: the initialisers call their parts.
@@ -54,8 +56,8 @@ void exit_cameras()
 int new_camera()
 {
     int i = cameras.get_new();
-    cameras.data[i].start();
-    trace("Camera %d added. This-pointer = %08X.\n", i, &cameras.data[i]);
+    cameras[i].start();
+    trace("Camera %d added. This-pointer = %08X.\n", i, &cameras[i]);
     return i;
 }
 
@@ -70,7 +72,7 @@ void update_cameras()
 {
     for (int i = 0; i < cameras.count; i++)
         if (cameras.get_used(i) == 1)
-            cameras.data[i].update();
+            cameras[i].update();
 }
 
 // FUNCTION: SPEL 0x446f80

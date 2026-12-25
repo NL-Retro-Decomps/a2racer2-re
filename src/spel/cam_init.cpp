@@ -47,8 +47,8 @@ void init_temp_camera(int camera)
     if (camera < 0 || camera > 10)
         fatal_error("(init_temp_camera) illegal camera index(%d) max. (%d)\n", camera, 10);
     camera_ids[camera] = new_camera();
-    cameras.data[camera_ids[camera]].lock_position(vehicles.data[temp_camera_object].d3d, D3DVECTOR(0.0f, 30.0f, -90.0f));
-    cameras.data[camera_ids[camera]].lock_target(vehicles.data[temp_camera_object].d3d, D3DVECTOR(0.0f, 0.0f, 0.0f));
+    cameras[camera_ids[camera]].lock_position(vehicles[temp_camera_object].d3d, D3DVECTOR(0.0f, 30.0f, -90.0f));
+    cameras[camera_ids[camera]].lock_target(vehicles[temp_camera_object].d3d, D3DVECTOR(0.0f, 0.0f, 0.0f));
 }
 
 // FUNCTION: SPEL 0x414b60

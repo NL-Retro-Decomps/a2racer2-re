@@ -15,36 +15,36 @@ int handle_adac_ai(int object)
 {
     trace("Handling Adac AI.\n");
     if (race_running && flag_4d9a78) {
-        int ai = vehicles.data[object].ai;
+        int ai = vehicles[object].ai;
         fn_4084b0(object);
-        if (ai_instances.data[ai].f2c == 0) {
+        if (ai_instances[ai].f2c == 0) {
             trace("No collision\n");
             if (adac_state == 1) {
                 trace("Adac has arrived.\n");
                 // The compares and the copy go through doubles: the game's code is the code of
                 // these spellings (fld/fcomp st(1), fcompp, fld/fstp), not of plain float ones.
                 // What the original wrote is not known, only that it computed in double.
-                double lim = vehicles.data[player_object].speed * 0.9f;
-                if (ai_instances.data[ai].max_speed < lim) {
-                    ai_instances.data[ai].max_speed = (float)lim;
-                    if ((double)ai_instances.data[ai].max_speed
-                            > ai_behaviours.data[ai_instances.data[ai].behaviour].preferred_speed)
-                        ai_instances.data[ai].max_speed = (float)(1.0 *
-                            ai_behaviours.data[ai_instances.data[ai].behaviour].preferred_speed);
+                double lim = vehicles[player_object].speed * 0.9f;
+                if (ai_instances[ai].max_speed < lim) {
+                    ai_instances[ai].max_speed = (float)lim;
+                    if ((double)ai_instances[ai].max_speed
+                            > ai_behaviours[ai_instances[ai].behaviour].preferred_speed)
+                        ai_instances[ai].max_speed = (float)(1.0 *
+                            ai_behaviours[ai_instances[ai].behaviour].preferred_speed);
                 }
                 return handle_traffic_ai(object);
             }
-            int adac_chunk = vehicles.data[object].chunk;
-            int player_chunk = vehicles.data[player_object].chunk;
+            int adac_chunk = vehicles[object].chunk;
+            int player_chunk = vehicles[player_object].chunk;
             int diff = adac_chunk - player_chunk;
             if (diff < 0)
                 diff = -diff;
             trace("Adac chunk = %d. Player chunk = %d.\nDifference = %d. AI_ADAC_RANGE = %d\n",
                   adac_chunk, player_chunk, diff, 3);
             if (diff < 3) {
-                trace("In range, braking. Speed = %f.\n", vehicles.data[object].speed);
-                ai_instances.data[ai].max_speed = 0;
-                if (vehicles.data[object].speed == 0)
+                trace("In range, braking. Speed = %f.\n", vehicles[object].speed);
+                ai_instances[ai].max_speed = 0;
+                if (vehicles[object].speed == 0)
                     adac_state = 1;
             }
             trace("\tCalling handle_basic_ai.\n");
@@ -52,8 +52,8 @@ int handle_adac_ai(int object)
         }
         fn_40c4a0();
         trace("\tCalling sndfx_play_object_sample.\n");
-        sndfx_play_object_sample(object, ai_instances.data[ai].sample_loop);
-        C3dObject *o = &d3d_objects.data[vehicles.data[object].d3d];
+        sndfx_play_object_sample(object, ai_instances[ai].sample_loop);
+        C3dObject *o = &d3d_objects[vehicles[object].d3d];
         o->pos.y = fn_40ede0(object);
     }
     return 1;
@@ -100,7 +100,7 @@ void ai_speed_control(int idx, const float *point)
     if (angle > 1000)
         angle = 500;
     int target = 70 - angle / 15;
-    float *speed = &vehicles.data[ai_records[idx].object].speed;
+    float *speed = &vehicles[ai_records[idx].object].speed;
     if (target > *speed) {
         ai_records[idx].control.throttle -= game_timer.get_dt() * -75.0f;
         if (ai_records[idx].control.throttle > 100.0f)
@@ -122,10 +122,10 @@ void ai_speed_control(int idx, const float *point)
 void ai_drive(int idx, const float *point)
 {
     int object = ai_records[idx].object;
-    if (d3d_objects.data[vehicles.data[object].d3d].yaw < 0)
-        d3d_objects.data[vehicles.data[object].d3d].yaw -= -4096.0f;
-    if (d3d_objects.data[vehicles.data[object].d3d].yaw >= 4096.0f)
-        d3d_objects.data[vehicles.data[object].d3d].yaw -= 4096.0f;
+    if (d3d_objects[vehicles[object].d3d].yaw < 0)
+        d3d_objects[vehicles[object].d3d].yaw -= -4096.0f;
+    if (d3d_objects[vehicles[object].d3d].yaw >= 4096.0f)
+        d3d_objects[vehicles[object].d3d].yaw -= 4096.0f;
     fn_40ff90(idx);
     CalculateStearing(idx, point);
     fn_410280(idx);
@@ -149,7 +149,7 @@ float ai_rubber_band(int idx)
     };
     float f;
     if (idx < 3) {
-        float lead = (float)(ai_instances.data[vehicles.data[racer_slots[idx].object].ai].progress
+        float lead = (float)(ai_instances[vehicles[racer_slots[idx].object].ai].progress
                              - player_progress);
         if (lead > 0) {
             if (lead > 50)
@@ -182,9 +182,9 @@ float ai_rubber_band(int idx)
 // FUNCTION: SPEL 0x401690
 int bearing(int object, const float *point)
 {
-    float dx = point[0] - d3d_objects.data[vehicles.data[object].d3d].pos.x;
-    float dz = point[2] - d3d_objects.data[vehicles.data[object].d3d].pos.z;
-    C3dObject *o = &d3d_objects.data[vehicles.data[object].d3d];
+    float dx = point[0] - d3d_objects[vehicles[object].d3d].pos.x;
+    float dz = point[2] - d3d_objects[vehicles[object].d3d].pos.z;
+    C3dObject *o = &d3d_objects[vehicles[object].d3d];
     if (dx > 0 && dx < 0.1f)
         dx = 0.1f;
     if (dx < 0 && dx > -0.1f)
@@ -215,11 +215,11 @@ int ai_player_behind(int idx)
     }
     int object = ai_records[idx].object;
     float p[3];
-    p[0] = d3d_objects.data[vehicles.data[player_object].d3d].pos.x;
-    p[1] = d3d_objects.data[vehicles.data[player_object].d3d].pos.y;
-    p[2] = d3d_objects.data[vehicles.data[player_object].d3d].pos.z;
-    float dx = d3d_objects.data[vehicles.data[object].d3d].pos.x - p[0];
-    float dz = d3d_objects.data[vehicles.data[object].d3d].pos.z - p[2];
+    p[0] = d3d_objects[vehicles[player_object].d3d].pos.x;
+    p[1] = d3d_objects[vehicles[player_object].d3d].pos.y;
+    p[2] = d3d_objects[vehicles[player_object].d3d].pos.z;
+    float dx = d3d_objects[vehicles[object].d3d].pos.x - p[0];
+    float dz = d3d_objects[vehicles[object].d3d].pos.z - p[2];
     if (dx * dx + dz * dz < 10000) {
         int b = bearing(object, p);
         if (b > 1500 && b < 2500) {
@@ -236,7 +236,7 @@ int ai_player_behind(int idx)
 // FUNCTION: SPEL 0x4018b0
 int ai_lead_chance(int idx)
 {
-    if (racer_slots[idx].position == 0 && vehicles.data[ai_records[idx].object].speed >= 30) {
+    if (racer_slots[idx].position == 0 && vehicles[ai_records[idx].object].speed >= 30) {
         float chance = game_timer.get_dt() * 50;
         if (rand() % 100 < chance && ai_records[idx].timer < 1.0f)
             return 1;
@@ -250,8 +250,8 @@ int ai_lead_chance(int idx)
 int ai_target_behind(int idx)
 {
     float p[3];
-    p[0] = d3d_objects.data[vehicles.data[ai_records[idx].target].d3d].pos.x;
-    p[2] = d3d_objects.data[vehicles.data[ai_records[idx].target].d3d].pos.z;
+    p[0] = d3d_objects[vehicles[ai_records[idx].target].d3d].pos.x;
+    p[2] = d3d_objects[vehicles[ai_records[idx].target].d3d].pos.z;
     int b = bearing(ai_records[idx].object, p);
     if (b > 1700 && b < 2300)
         return 1;
@@ -267,13 +267,13 @@ int ai_target_behind(int idx)
 // FUNCTION: SPEL 0x40fba0
 void fn_40fba0(int object)
 {
-    float *p = &vehicles.data[object].lateral;
+    float *p = &vehicles[object].lateral;
     float t = *p * 10.0f;
     *p -= t * game_timer.get_dt();
-    p = &vehicles.data[object].speed;
+    p = &vehicles[object].speed;
     t = *p * 10.0f;
     *p -= t * game_timer.get_dt();
-    p = &vehicles.data[object].yaw_rate;
+    p = &vehicles[object].yaw_rate;
     t = *p;
     t *= 10.0f;
     *p -= t * game_timer.get_dt();
@@ -286,9 +286,9 @@ void fn_40fba0(int object)
 // FUNCTION: SPEL 0x40fe90
 int rel_angle(int object, const float *point)
 {
-    float dx = point[0] - d3d_objects.data[vehicles.data[object].d3d].pos.x;
-    float dz = point[2] - d3d_objects.data[vehicles.data[object].d3d].pos.z;
-    C3dObject *o = &d3d_objects.data[vehicles.data[object].d3d];
+    float dx = point[0] - d3d_objects[vehicles[object].d3d].pos.x;
+    float dz = point[2] - d3d_objects[vehicles[object].d3d].pos.z;
+    C3dObject *o = &d3d_objects[vehicles[object].d3d];
     if (dx == 0.0f)
         dx = 0.0f;
     if (dx > 0 && dx < 0.1f)
@@ -311,24 +311,24 @@ int rel_angle(int object, const float *point)
 
 // The rates and angles the two springs change. The names are ours; that the game has such inline
 // functions shows in its code, which writes through an address of its own and reads directly.
-inline float &roll_rate(int object) { return vehicles.data[object].roll_w; }
-inline float &pitch_rate(int object) { return vehicles.data[object].pitch_w; }
-inline float &body_roll(int object) { return d3d_objects.data[vehicles.data[object].d3d].roll; }
-inline float &body_pitch(int object) { return d3d_objects.data[vehicles.data[object].d3d].pitch; }
+inline float &roll_rate(int object) { return vehicles[object].roll_w; }
+inline float &pitch_rate(int object) { return vehicles[object].pitch_w; }
+inline float &body_roll(int object) { return d3d_objects[vehicles[object].d3d].roll; }
+inline float &body_pitch(int object) { return d3d_objects[vehicles[object].d3d].pitch; }
 
 // The body's roll: a damped spring that the road shakes, up or down at random, by 4 times the speed.
 // The name is ours.
 // FUNCTION: SPEL 0x40ebd0
 void roll_spring(int object)
 {
-    float force = -(suspension_tweaks[player_car].roll_damping * vehicles.data[object].roll_w)
-        - suspension_tweaks[player_car].roll_factor * d3d_objects.data[vehicles.data[object].d3d].roll;
+    float force = -(suspension_tweaks[player_car].roll_damping * vehicles[object].roll_w)
+        - suspension_tweaks[player_car].roll_factor * d3d_objects[vehicles[object].d3d].roll;
     roll_rate(object) += game_timer.get_dt() * force;
-    body_roll(object) += game_timer.get_dt() * vehicles.data[object].roll_w;
+    body_roll(object) += game_timer.get_dt() * vehicles[object].roll_w;
     if (rand() % 10 < 5)
-        roll_rate(object) -= game_timer.get_dt() * vehicles.data[object].speed * -4.0f;
+        roll_rate(object) -= game_timer.get_dt() * vehicles[object].speed * -4.0f;
     else
-        roll_rate(object) -= game_timer.get_dt() * vehicles.data[object].speed * 4.0f;
+        roll_rate(object) -= game_timer.get_dt() * vehicles[object].speed * 4.0f;
 }
 
 // The body's pitch: a damped spring that the road shakes, up or down at random, by 4 times the speed.
@@ -336,14 +336,14 @@ void roll_spring(int object)
 // FUNCTION: SPEL 0x40ece0
 void pitch_spring(int object)
 {
-    float force = -(suspension_tweaks[player_car].pitch_damping * vehicles.data[object].pitch_w)
-        - suspension_tweaks[player_car].roll_factor * d3d_objects.data[vehicles.data[object].d3d].pitch;
+    float force = -(suspension_tweaks[player_car].pitch_damping * vehicles[object].pitch_w)
+        - suspension_tweaks[player_car].roll_factor * d3d_objects[vehicles[object].d3d].pitch;
     pitch_rate(object) += game_timer.get_dt() * force;
-    body_pitch(object) += game_timer.get_dt() * vehicles.data[object].pitch_w;
+    body_pitch(object) += game_timer.get_dt() * vehicles[object].pitch_w;
     if (rand() % 10 < 5)
-        pitch_rate(object) -= game_timer.get_dt() * vehicles.data[object].speed * -4.0f;
+        pitch_rate(object) -= game_timer.get_dt() * vehicles[object].speed * -4.0f;
     else
-        pitch_rate(object) -= game_timer.get_dt() * vehicles.data[object].speed * 4.0f;
+        pitch_rate(object) -= game_timer.get_dt() * vehicles[object].speed * 4.0f;
 }
 
 struct Matrix4 {
@@ -357,18 +357,18 @@ int following_waypoint(int wp, int *lane_modifier);
 // FUNCTION: SPEL 0x410a10
 int faces_road(int object)
 {
-    int chunk = vehicles.data[object].chunk;
+    int chunk = vehicles[object].chunk;
     int from;
     if (!reversed)
         from = waypoint_at(chunk, 0, 1);
     else
         from = waypoint_at(chunk, 0, 0);
     int to = following_waypoint(from, 0);
-    D3DVECTOR a = waypoints.data[from].pos;
-    D3DVECTOR b = waypoints.data[to].pos;
+    D3DVECTOR a = waypoints[from].pos;
+    D3DVECTOR b = waypoints[to].pos;
     float dx = b.x - a.x;
     float dz = b.z - a.z;
-    Matrix4 m = *(Matrix4 *)d3d_objects.data[vehicles.data[object].d3d].matrix;
+    Matrix4 m = *(Matrix4 *)d3d_objects[vehicles[object].d3d].matrix;
     if (dx * m.m[8] + dz * m.m[10] < 0)
         return 0;
     return 1;

@@ -69,16 +69,16 @@ public:
     void update_lod();
 };
 
-inline c_camera &get_camera(int i) { return cameras.data[i]; }
+inline c_camera &get_camera(int i) { return cameras[i]; }
 
 // FUNCTION: SPEL 0x416b00
 void countdown_begin()
 {
     count_last = GetTickCount();
     count_index = 0;
-    int object = vehicles.data[player_object].d3d;
-    ((c_3dobject *)&d3d_objects.data[object])->update_lod();
-    Matrix4 m = *(Matrix4 *)d3d_objects.data[object].matrix;
+    int object = vehicles[player_object].d3d;
+    ((c_3dobject *)&d3d_objects[object])->update_lod();
+    Matrix4 m = *(Matrix4 *)d3d_objects[object].matrix;
     float x = m.m[2][0] * 400.0f;
     float y = m.m[2][1] * 400.0f;
     float z = m.m[2][2] * 400.0f;
@@ -129,12 +129,12 @@ extern int flight_step;
 void flight_begin()
 {
     int camera = camera_ids[1];
-    int object = vehicles.data[player_object].d3d;
-    cameras.data[camera].lock_target(object, D3DVECTOR(0.0f, 20.0f, 0.0f));
-    get_camera(camera).lock_target(object, cameras.data[camera_ids[0]].get_target_offset());
-    cameras.data[camera].lock_position(object, D3DVECTOR(-120.0f, 100.0f, 200.0f));
+    int object = vehicles[player_object].d3d;
+    cameras[camera].lock_target(object, D3DVECTOR(0.0f, 20.0f, 0.0f));
+    get_camera(camera).lock_target(object, cameras[camera_ids[0]].get_target_offset());
+    cameras[camera].lock_position(object, D3DVECTOR(-120.0f, 100.0f, 200.0f));
     flight_step = 0;
     flight_start = GetTickCount();
-    cameras.data[camera].update();
+    cameras[camera].update();
     change_active_camera(1);
 }

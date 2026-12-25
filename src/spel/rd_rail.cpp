@@ -2,6 +2,8 @@
 // The names of the functions are ours; the array's and its type's are in the strings of its
 // constructor.
 #define ARRAY_FILE "c:\\visual~1\\dplib\\array.hpp"
+// The game leaves out the checks of [].
+#define ARRAY_NO_CHECKS
 #include <array.hpp>
 
 #pragma auto_inline(off)
@@ -58,7 +60,7 @@ void exit_rails()
 int new_rail(Vector from, Vector to)
 {
     int i = g_rails.get_new();
-    g_rails.data[i].set(from, to);
+    g_rails[i].set(from, to);
     return i;
 }
 

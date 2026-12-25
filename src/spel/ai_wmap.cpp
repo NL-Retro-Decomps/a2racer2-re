@@ -53,7 +53,7 @@ int init_world_mapper(int object, int p1, int waypoint, int p2, int p3)
     int slot = find_free_mapper();
     if (slot >= 0) {
         mapper_slots[slot].object = object;
-        mapper_slots[slot].chunk = vehicles.data[object].chunk;
+        mapper_slots[slot].chunk = vehicles[object].chunk;
         mapper_slots[slot].f10 = 1;
         mapper_slots[slot].f14 = 1;
         mapper_slots[slot].waypoint = find_closest_waypoint(mapper_slots[slot].object, 1);
@@ -91,7 +91,7 @@ int mapper_waypoint(int mapper)
 // FUNCTION: SPEL 0x40c350
 int get_waypoint_pos(int waypoint, float *out)
 {
-    Waypoint *wp = &waypoints.data[waypoint];
+    Waypoint *wp = &waypoints[waypoint];
     D3DVECTOR pos = wp->pos;
     out[0] = pos.x;
     out[1] = pos.y;
@@ -105,10 +105,10 @@ int get_waypoint_pos(int waypoint, float *out)
 int waypoint_obstacles(int waypoint, int *out)
 {
     int i;
-    for (i = 0; i < waypoints.data[waypoint].obstacle_count; i++)
-        out[i] = waypoints.data[waypoint].obstacle(i);
+    for (i = 0; i < waypoints[waypoint].obstacle_count; i++)
+        out[i] = waypoints[waypoint].obstacle(i);
     out[i] = -1;
-    int n = waypoints.data[waypoint].obstacle_count;
+    int n = waypoints[waypoint].obstacle_count;
     return n;
 }
 
@@ -119,8 +119,8 @@ int waypoint_obstacles(int waypoint, int *out)
 // FUNCTION: SPEL 0x40c400
 int chunk_waypoint_counts(int chunk, int *side0, int *side1)
 {
-    *side1 = chunks.data[chunk].n_waypoints[1];
-    *side0 = chunks.data[chunk].n_waypoints[0];
+    *side1 = chunks[chunk].n_waypoints[1];
+    *side0 = chunks[chunk].n_waypoints[0];
     return 1;
 }
 
@@ -132,7 +132,7 @@ int chunk_waypoint_counts(int chunk, int *side0, int *side1)
 int chunk_waypoint_index(int chunk, int waypoint)
 {
     int i = 0;
-    Chunk *c = &chunks.data[chunk];
+    Chunk *c = &chunks[chunk];
     for (; i < c->n_waypoints[0]; i++)
         if (waypoint == c->waypoints[0][i])
             return i;
@@ -190,8 +190,8 @@ void init_adac_car()
 
     add_ai(adac_object, 15, waypoint_at(chunk, lane, side), lane);
 
-    vehicles.data[adac_object].visible = 0;
-    vehicles.data[adac_object].on = 0;
+    vehicles[adac_object].visible = 0;
+    vehicles[adac_object].on = 0;
 
     rceng_remove_object_in_waypoint_obstacle_list(adac_object);
 
@@ -209,6 +209,6 @@ void turn_off_adac()
 {
     trace("turn_off_adac() has been called.\n");
     rceng_remove_object_in_waypoint_obstacle_list(adac_object);
-    vehicles.data[adac_object].visible = 0;
-    vehicles.data[adac_object].on = 0;
+    vehicles[adac_object].visible = 0;
+    vehicles[adac_object].on = 0;
 }

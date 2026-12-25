@@ -20,20 +20,20 @@ void player_hit(int object);
 // FUNCTION: SPEL 0x4258f0
 void player_to_ai()
 {
-    int waypoint = vehicles.data[player_object].waypoint;
+    int waypoint = vehicles[player_object].waypoint;
     if (player_ai == -1) {
         init_ai(player_object, 0, waypoint, 0);
-        player_ai = vehicles.data[player_object].ai;
+        player_ai = vehicles[player_object].ai;
     }
-    ai_instances.data[vehicles.data[player_object].ai].waypoint = waypoint;
-    vehicles.data[player_object].f38 = 0;
+    ai_instances[vehicles[player_object].ai].waypoint = waypoint;
+    vehicles[player_object].f38 = 0;
     player_on_ai = 1;
 }
 
 // FUNCTION: SPEL 0x425980
 void player_from_ai()
 {
-    vehicles.data[player_object].f38 = 0;
+    vehicles[player_object].f38 = 0;
     player_on_ai = 0;
 }
 

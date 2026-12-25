@@ -97,7 +97,7 @@ void chunk_to_radar(int chunk, int *x, int *y)
 {
     if (chunk < 0 || chunk > chunk_count)
         fatal_error("%s (%d) Illegal chunk drawing radar!\nChunk was: %d", "C:\\work\\A2racII\\Game\\gfx_radr.cpp", 170, chunk);
-    D3DVECTOR pos = *(D3DVECTOR *)chunks.data[chunk].pos;
+    D3DVECTOR pos = chunks[chunk].pos;
     *x = ((int)pos.x - road_box.left) / 60;
     *y = (road_box.bottom - (int)pos.z) / 60;
     if (*x < 0)
@@ -147,7 +147,7 @@ void get_road_bounding_box(RadarRect *box)
     box->bottom = -32767;
     int count = chunk_count;
     for (int i = 0; i < count; i++) {
-        D3DVECTOR pos = *(D3DVECTOR *)chunks.data[i].pos;
+        D3DVECTOR pos = chunks[i].pos;
         if (box->left > pos.x)
             box->left = (int)pos.x;
         else if (box->right < pos.x)

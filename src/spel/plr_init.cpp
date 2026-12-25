@@ -26,7 +26,7 @@ void init_player()
     easy = difficulty == 0;
     if (start_chunk == -1)
         fatal_error("GEORGE: Init order bad!");
-    player_progress = vehicles.data[player_object].chunk - start_chunk;
+    player_progress = vehicles[player_object].chunk - start_chunk;
 }
 
 // FUNCTION: SPEL 0x4280c0

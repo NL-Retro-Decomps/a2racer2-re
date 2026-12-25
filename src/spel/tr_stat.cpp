@@ -104,14 +104,14 @@ inline void operator*=(D3DVECTOR &v, float f)
 // FUNCTION: SPEL 0x4296b0
 int update_arrow(int object)
 {
-    *(D3DVECTOR *)&vehicles.data[object].lateral *= 0.95f;
-    vehicles.data[object].yaw_rate *= 0.95f;
+    *(D3DVECTOR *)&vehicles[object].lateral *= 0.95f;
+    vehicles[object].yaw_rate *= 0.95f;
     switch (arrow_on) {
     case 0:
-        d3d_objects.data[vehicles.data[object].d3d].f08 = 1;
+        d3d_objects[vehicles[object].d3d].f08 = 1;
         break;
     case 1:
-        d3d_objects.data[vehicles.data[object].d3d].f08 = 0;
+        d3d_objects[vehicles[object].d3d].f08 = 0;
         break;
     }
     if (timer_done(7)) {

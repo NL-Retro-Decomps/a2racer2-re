@@ -77,7 +77,7 @@ void car_at_finish(int object)
 {
     if (game_mode == 0 || game_mode == 7 || game_mode == 8) {
         if (finish_valid) {
-            if (vehicles.data[object].chunk > vehicles.data[object].prev_chunk) {
+            if (vehicles[object].chunk > vehicles[object].prev_chunk) {
                 lap_finished();
                 if (laps_done >= nr_laps) {
                     trace("car is finished\n");
@@ -85,7 +85,7 @@ void car_at_finish(int object)
                     if (race_time < best_race)
                         best_race = race_time;
                     set_game_mode(3);
-                    vehicles.data[player_object].visible = 1;
+                    vehicles[player_object].visible = 1;
                     f_4d9e54 = 1;
                 }
             } else {

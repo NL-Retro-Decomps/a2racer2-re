@@ -30,12 +30,12 @@ void start_game()
     flag_4d9a78 = 1;
     for (i = 0; i < 8; i++)
         if (player_parts[i] != -1)
-            vehicles.data[object].set_part(i, player_parts[i]);
+            vehicles[object].set_part(i, player_parts[i]);
     for (i = 0; i < 3; i++) {
         object = racer_slots[i].object;
         for (j = 0; j < 8; j++)
             if (racer_slots[i].parts[j] != -1)
-                vehicles.data[object].set_part(j, racer_slots[i].parts[j]);
+                vehicles[object].set_part(j, racer_slots[i].parts[j]);
     }
 }
 

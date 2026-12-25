@@ -18,7 +18,7 @@ struct Spark {
 // GLOBAL: SPEL 0x4cc0c8
 Spark sparks[100];
 // SYNTHETIC: SPEL 0x41eb30
-// $E2
+// $E10
 // GLOBAL: SPEL 0x4d3918
 extern SparkVertex spark_shape[6];
 // GLOBAL: SPEL 0x4cc080

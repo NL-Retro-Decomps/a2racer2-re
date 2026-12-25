@@ -34,10 +34,7 @@ void change_active_camera(int camera);
 void set_view(int view);
 // FUNCTION: SPEL 0x4286a0
 int sndfx_play(int n);
-struct ChunkList {
-    int *data;
-    int count;
-};
+typedef T_ARRAY<int> ChunkList;
 // GLOBAL: SPEL 0x4e5d2c
 extern ChunkList chunk_list;
 // GLOBAL: SPEL 0x4a70e8
@@ -73,13 +70,13 @@ int set_sample_volume(int sample, int volume);
 void show_caught()
 {
     int camera = camera_ids[6];
-    cameras.data[camera].lock_target(vehicles.data[player_object].d3d, D3DVECTOR(0.0f, 20.0f, 0.0f));
-    D3DVECTOR p = *(D3DVECTOR *)chunks.data[chunk_list.data[vehicles.data[player_object].chunk + 1]].pos;
+    cameras[camera].lock_target(vehicles[player_object].d3d, D3DVECTOR(0.0f, 20.0f, 0.0f));
+    D3DVECTOR p = chunks[chunk_list[vehicles[player_object].chunk + 1]].pos;
     p.y += 20.0f;
-    if (cameras.data[camera].position_locked)
-        cameras.data[camera].unlock_position();
-    cameras.data[camera].set_position(p);
-    cameras.data[camera].update();
+    if (cameras[camera].position_locked)
+        cameras[camera].unlock_position();
+    cameras[camera].set_position(p);
+    cameras[camera].update();
     change_active_camera(6);
 }
 
@@ -90,7 +87,7 @@ void cops_begin()
     saved_view = current_view;
     saved_camera = active_camera;
     if (current_view == 3)
-        vehicles.data[player_object].visible = 1;
+        vehicles[player_object].visible = 1;
     show_caught();
     switch (times_caught) {
     case 1:

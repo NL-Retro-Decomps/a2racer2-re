@@ -39,7 +39,7 @@ void scan_lane(t_lane_info *p_lane_info, int p_wp, int p_range, int object, int 
             if (p_lane_info->m_dead_end == 1)
                 l_range = p_lane_info->m_dead_range;
             while (l_range) {
-                l_wp = waypoints.data[l_wp].next;
+                l_wp = waypoints[l_wp].next;
                 if (l_wp == -1)
                     break;
                 if (find_obstacle(&p_lane_info->m_front_obstacle, &p_lane_info->m_front_range,
@@ -53,7 +53,7 @@ void scan_lane(t_lane_info *p_lane_info, int p_wp, int p_range, int object, int 
         int n = 2;
         if (p_lane_info->m_rear_obstacle == -1) {
             while (n) {
-                l_wp = waypoints.data[l_wp].prev;
+                l_wp = waypoints[l_wp].prev;
                 if (l_wp == -1)
                     break;
                 if (find_obstacle(&p_lane_info->m_rear_obstacle, &p_lane_info->m_rear_range,
@@ -80,12 +80,12 @@ void find_dead_end(t_lane_info *p_lane_info, int p_wp, int p_range)
             p_lane_info->m_dead_range = p_range - l_range;
             return;
         }
-        if (waypoints.data[p_wp].next != -1)
-            p_wp = waypoints.data[p_wp].next;
-        else if (waypoints.data[p_wp].lane_down != -1)
-            p_wp = waypoints.data[p_wp].lane_down;
+        if (waypoints[p_wp].next != -1)
+            p_wp = waypoints[p_wp].next;
+        else if (waypoints[p_wp].lane_down != -1)
+            p_wp = waypoints[p_wp].lane_down;
         else
-            p_wp = waypoints.data[p_wp].lane_up;
+            p_wp = waypoints[p_wp].lane_up;
         if (p_wp != -1)
             l_range--;
     }
@@ -106,7 +106,7 @@ void find_obstacle_here(t_lane_info *p_lane_info, int p_wp, int object, int own)
     float l_range;
     l_rear = l_front = -1;
     l_rear_range = l_front_range = 3.4e38f;
-    Waypoint *w = &waypoints.data[p_wp];
+    Waypoint *w = &waypoints[p_wp];
     int n = w->obstacle_count;
     if (own == 1) {
         switch (n) {
@@ -120,20 +120,20 @@ void find_obstacle_here(t_lane_info *p_lane_info, int p_wp, int object, int own)
                 fatal_error("%s(%d): Obstacle found in my waypoint,\nbut it isn't me!\n", __FILE__, __LINE__);
             break;
         default: {
-            D3DVECTOR p = d3d_objects.data[vehicles.data[object].d3d].pos;
+            D3DVECTOR p = d3d_objects[vehicles[object].d3d].pos;
             for (int i = 0; i < n; i++) {
-                int o = waypoints.data[p_wp].obstacle(i);
+                int o = waypoints[p_wp].obstacle(i);
                 if (o != object) {
                     if (is_ahead(o, object) == 1) {
                         if (l_range < l_front_range) {
                             l_front = o;
-                            l_range = Magnitude(d3d_objects.data[vehicles.data[o].d3d].pos - p);
+                            l_range = Magnitude(d3d_objects[vehicles[o].d3d].pos - p);
                             l_front_range = l_range;
                         }
                     } else {
                         if (l_range < l_rear_range) {
                             l_rear = o;
-                            l_range = Magnitude(d3d_objects.data[vehicles.data[o].d3d].pos - p);
+                            l_range = Magnitude(d3d_objects[vehicles[o].d3d].pos - p);
                             l_rear_range = l_range;
                         }
                     }
@@ -142,22 +142,22 @@ void find_obstacle_here(t_lane_info *p_lane_info, int p_wp, int object, int own)
         }
         }
     } else {
-        D3DVECTOR p = d3d_objects.data[vehicles.data[object].d3d].pos;
+        D3DVECTOR p = d3d_objects[vehicles[object].d3d].pos;
         for (int i = 0; i < n; i++) {
-            int o = waypoints.data[p_wp].obstacle(i);
+            int o = waypoints[p_wp].obstacle(i);
             if (o == object)
 #line 651
                 fatal_error("%s(%d): Found myself (object %d) in other lane!\n", __FILE__, __LINE__, object);
             if (is_ahead(o, object) == 1) {
                 if (l_range < l_front_range) {
                     l_front = o;
-                    l_range = Magnitude(d3d_objects.data[vehicles.data[o].d3d].pos - p);
+                    l_range = Magnitude(d3d_objects[vehicles[o].d3d].pos - p);
                     l_front_range = l_range;
                 }
             } else {
                 if (l_range < l_rear_range) {
                     l_rear = o;
-                    l_range = Magnitude(d3d_objects.data[vehicles.data[o].d3d].pos - p);
+                    l_range = Magnitude(d3d_objects[vehicles[o].d3d].pos - p);
                     l_rear_range = l_range;
                 }
             }
@@ -175,10 +175,10 @@ void find_obstacle_here(t_lane_info *p_lane_info, int p_wp, int object, int own)
 // FUNCTION: SPEL 0x404510
 int is_ahead(int object, int other)
 {
-    D3DVECTOR pos = d3d_objects.data[vehicles.data[other].d3d].pos;
+    D3DVECTOR pos = d3d_objects[vehicles[other].d3d].pos;
     D3DVECTOR dir;
-    dir = matrix_row2(d3d_objects.data[vehicles.data[other].d3d].matrix);
-    D3DVECTOR p = d3d_objects.data[vehicles.data[object].d3d].pos;
+    dir = matrix_row2(d3d_objects[vehicles[other].d3d].matrix);
+    D3DVECTOR p = d3d_objects[vehicles[object].d3d].pos;
     D3DVECTOR d = p - pos;
     if (d.x * dir.x + d.z * dir.z >= 0)
         return 1;
@@ -192,11 +192,11 @@ int find_obstacle(int *obstacle, float *range, int wp, int object)
 {
     float best_range = 3.4e38f;
     int best = -1;
-    D3DVECTOR p = d3d_objects.data[vehicles.data[object].d3d].pos;
-    int n = waypoints.data[wp].obstacle_count;
+    D3DVECTOR p = d3d_objects[vehicles[object].d3d].pos;
+    int n = waypoints[wp].obstacle_count;
     for (int i = 0; i < n; i++) {
-        int o = waypoints.data[wp].obstacle(i);
-        float d = Magnitude(d3d_objects.data[vehicles.data[o].d3d].pos - p);
+        int o = waypoints[wp].obstacle(i);
+        float d = Magnitude(d3d_objects[vehicles[o].d3d].pos - p);
         if (d < best_range) {
             best_range = d;
             best = o;
@@ -218,12 +218,12 @@ void calc_lane_status(t_lane_info *p_lane_info, int object, int *oncoming)
     D3DVECTOR dir, other;
     *oncoming = 0;
     if (p_lane_info->m_front_obstacle != -1) {
-        dir = matrix_row2(d3d_objects.data[vehicles.data[object].d3d].matrix);
+        dir = matrix_row2(d3d_objects[vehicles[object].d3d].matrix);
         other = matrix_row2(
-            d3d_objects.data[vehicles.data[p_lane_info->m_front_obstacle].d3d].matrix);
+            d3d_objects[vehicles[p_lane_info->m_front_obstacle].d3d].matrix);
         if (other.x * dir.x + other.z * dir.z >= 0) {
-            if (vehicles.data[p_lane_info->m_front_obstacle].speed
-                > vehicles.data[object].speed)
+            if (vehicles[p_lane_info->m_front_obstacle].speed
+                > vehicles[object].speed)
                 p_lane_info->m_front_status = 1;
             else
                 p_lane_info->m_front_status = 2;
@@ -240,12 +240,12 @@ void calc_lane_status(t_lane_info *p_lane_info, int object, int *oncoming)
         p_lane_info->m_front_status = 0;
     }
     if (p_lane_info->m_rear_obstacle != -1) {
-        dir = matrix_row2(d3d_objects.data[vehicles.data[object].d3d].matrix);
+        dir = matrix_row2(d3d_objects[vehicles[object].d3d].matrix);
         other = matrix_row2(
-            d3d_objects.data[vehicles.data[p_lane_info->m_rear_obstacle].d3d].matrix);
+            d3d_objects[vehicles[p_lane_info->m_rear_obstacle].d3d].matrix);
         if (other.x * dir.x + other.z * dir.z >= 0) {
-            if (vehicles.data[p_lane_info->m_rear_obstacle].speed
-                > vehicles.data[object].speed)
+            if (vehicles[p_lane_info->m_rear_obstacle].speed
+                > vehicles[object].speed)
                 p_lane_info->m_rear_status = 2;
             else
                 p_lane_info->m_rear_status = 1;
@@ -260,13 +260,13 @@ void calc_lane_status(t_lane_info *p_lane_info, int object, int *oncoming)
 // The distance a car ahead in another lane must have before an AI moves there. The name is ours.
 inline float bh_f24(int p_behavior)
 {
-    return ai_behaviours.data[p_behavior].f24;
+    return ai_behaviours[p_behavior].f24;
 }
 
 // The same for a car behind.
 inline float bh_f1c(int p_behavior)
 {
-    return ai_behaviours.data[p_behavior].f1c;
+    return ai_behaviours[p_behavior].f1c;
 }
 
 // A traffic car's lane choice (lane 0 is the fastest, lanes - 1 the slowest). In an illegal
@@ -278,52 +278,52 @@ inline float bh_f1c(int p_behavior)
 int pick_lane(int object, int lanes, T_ARRAY<t_lane_info> *p_lane_info, int lane, int illegal)
 {
     trace("PICK_LANE() -->START\n");
-    int ai = vehicles.data[object].ai;
-    int behaviour = ai_instances.data[ai].behaviour;
+    int ai = vehicles[object].ai;
+    int behaviour = ai_instances[ai].behaviour;
     trace("Object %d, AI %d, behavior %d.\n", object, ai, behaviour);
     if (illegal == 1) {
         trace("In illegal lane...\n");
-        switch (p_lane_info->data[lane - 1].m_front_status) {
+        switch ((*p_lane_info)[lane - 1].m_front_status) {
         case 1:
             trace("Lane is faster.\n");
-            if (p_lane_info->data[lane - 1].m_front_range < bh_f24(behaviour))
+            if ((*p_lane_info)[lane - 1].m_front_range < bh_f24(behaviour))
                 return lane;
         case 0:
             trace("Lane is free.\n");
-            if (p_lane_info->data[lane - 1].m_rear_status == 0)
+            if ((*p_lane_info)[lane - 1].m_rear_status == 0)
                 return lane - 1;
-            if (ai_behaviours.data[behaviour].f1c < p_lane_info->data[lane - 1].m_rear_range)
+            if (ai_behaviours[behaviour].f1c < (*p_lane_info)[lane - 1].m_rear_range)
                 return lane - 1;
             return lane;
         case 2:
             trace("Lane is slower.\n");
-            if (p_lane_info->data[lane - 1].m_front_range < bh_f24(behaviour))
+            if ((*p_lane_info)[lane - 1].m_front_range < bh_f24(behaviour))
                 return lane;
-            if (p_lane_info->data[lane - 1].m_rear_status == 0)
+            if ((*p_lane_info)[lane - 1].m_rear_status == 0)
                 return lane - 1;
-            if (p_lane_info->data[lane - 1].m_rear_range > bh_f1c(behaviour))
+            if ((*p_lane_info)[lane - 1].m_rear_range > bh_f1c(behaviour))
                 return lane - 1;
             return lane;
         case 3:
             trace("Lane is brake.\n");
-            if (p_lane_info->data[lane].m_front_status < 3)
+            if ((*p_lane_info)[lane].m_front_status < 3)
                 return lane - 1;
             return lane;
         case 4:
             trace("Lane is stop.\n");
-            if (p_lane_info->data[lane].m_front_status < 4)
+            if ((*p_lane_info)[lane].m_front_status < 4)
                 return lane - 1;
             return lane;
         case 5:
             trace("Lane is ghost.\n");
-            if (p_lane_info->data[lane].m_front_status == 5)
+            if ((*p_lane_info)[lane].m_front_status == 5)
                 return lane - 2;
             return lane;
         }
     }
     if (lane == lanes - 1) {
         trace("Not in illegal lane -> in slowest lane.\n");
-        switch (p_lane_info->data[lane].m_front_status) {
+        switch ((*p_lane_info)[lane].m_front_status) {
         case 0:
             trace("Lane is free, staying.\n");
         case 1:
@@ -333,25 +333,25 @@ int pick_lane(int object, int lanes, T_ARRAY<t_lane_info> *p_lane_info, int lane
             trace("Lane is slower, checking.\n");
             if (lane == 0)
                 return 0;
-            float speed = vehicles.data[p_lane_info->data[lane].m_front_obstacle].speed;
-            switch (p_lane_info->data[lane - 1].m_front_status) {
+            float speed = vehicles[(*p_lane_info)[lane].m_front_obstacle].speed;
+            switch ((*p_lane_info)[lane - 1].m_front_status) {
             case 1:
-                if (ai_behaviours.data[behaviour].f24 > p_lane_info->data[lane - 1].m_front_range)
+                if (ai_behaviours[behaviour].f24 > (*p_lane_info)[lane - 1].m_front_range)
                     return lane;
             case 0:
-                if (p_lane_info->data[lane - 1].m_rear_status == 0)
+                if ((*p_lane_info)[lane - 1].m_rear_status == 0)
                     return lane - 1;
-                if (ai_behaviours.data[behaviour].f1c < p_lane_info->data[lane - 1].m_rear_range)
+                if (ai_behaviours[behaviour].f1c < (*p_lane_info)[lane - 1].m_rear_range)
                     return lane - 1;
                 return lane;
             case 2:
-                if (vehicles.data[p_lane_info->data[lane - 1].m_front_obstacle].speed <= speed)
+                if (vehicles[(*p_lane_info)[lane - 1].m_front_obstacle].speed <= speed)
                     return lane;
-                if (ai_behaviours.data[behaviour].f24 > p_lane_info->data[lane - 1].m_front_range)
+                if (ai_behaviours[behaviour].f24 > (*p_lane_info)[lane - 1].m_front_range)
                     return lane;
-                if (p_lane_info->data[lane - 1].m_rear_status == 0)
+                if ((*p_lane_info)[lane - 1].m_rear_status == 0)
                     return lane - 1;
-                if (p_lane_info->data[lane - 1].m_rear_range > bh_f1c(behaviour))
+                if ((*p_lane_info)[lane - 1].m_rear_range > bh_f1c(behaviour))
                     return lane - 1;
                 return lane;
             case 3:
@@ -367,22 +367,22 @@ int pick_lane(int object, int lanes, T_ARRAY<t_lane_info> *p_lane_info, int lane
             trace("Lane is brake, stop or ghost, switching left.\n");
             if (lane == 0)
                 return 0;
-            switch (p_lane_info->data[lane - 1].m_front_status) {
+            switch ((*p_lane_info)[lane - 1].m_front_status) {
             case 1:
-                if (ai_behaviours.data[behaviour].f24 > p_lane_info->data[lane - 1].m_front_range)
+                if (ai_behaviours[behaviour].f24 > (*p_lane_info)[lane - 1].m_front_range)
                     return lane;
             case 0:
-                if (p_lane_info->data[lane - 1].m_rear_status == 0)
+                if ((*p_lane_info)[lane - 1].m_rear_status == 0)
                     return lane - 1;
-                if (ai_behaviours.data[behaviour].f1c < p_lane_info->data[lane - 1].m_rear_range)
+                if (ai_behaviours[behaviour].f1c < (*p_lane_info)[lane - 1].m_rear_range)
                     return lane - 1;
                 return lane;
             case 2:
-                if (ai_behaviours.data[behaviour].f24 > p_lane_info->data[lane - 1].m_front_range)
+                if (ai_behaviours[behaviour].f24 > (*p_lane_info)[lane - 1].m_front_range)
                     return lane;
-                if (p_lane_info->data[lane - 1].m_rear_status == 0)
+                if ((*p_lane_info)[lane - 1].m_rear_status == 0)
                     return lane - 1;
-                if (p_lane_info->data[lane - 1].m_rear_range > bh_f1c(behaviour))
+                if ((*p_lane_info)[lane - 1].m_rear_range > bh_f1c(behaviour))
                     return lane - 1;
                 return lane;
             case 3:
@@ -394,23 +394,23 @@ int pick_lane(int object, int lanes, T_ARRAY<t_lane_info> *p_lane_info, int lane
         }
     } else {
         int l_lane;
-        switch (p_lane_info->data[lane].m_front_status) {
+        switch ((*p_lane_info)[lane].m_front_status) {
         case 2:
         case 3:
         case 4:
         case 5:
             l_lane = lane - 1;
             if (l_lane >= 0) {
-                switch (p_lane_info->data[lane - 1].m_front_status) {
+                switch ((*p_lane_info)[lane - 1].m_front_status) {
                 case 1:
-                    if (ai_behaviours.data[behaviour].f24
-                        > p_lane_info->data[lane - 1].m_front_range)
+                    if (ai_behaviours[behaviour].f24
+                        > (*p_lane_info)[lane - 1].m_front_range)
                         break;
                 case 0:
-                    if (p_lane_info->data[lane - 1].m_rear_status == 0)
+                    if ((*p_lane_info)[lane - 1].m_rear_status == 0)
                         return l_lane;
-                    if (ai_behaviours.data[behaviour].f1c
-                        < p_lane_info->data[lane - 1].m_rear_range)
+                    if (ai_behaviours[behaviour].f1c
+                        < (*p_lane_info)[lane - 1].m_rear_range)
                         return l_lane;
                     break;
                 }
@@ -421,14 +421,14 @@ int pick_lane(int object, int lanes, T_ARRAY<t_lane_info> *p_lane_info, int lane
             if (l_lane >= lanes)
 #line 1267
                 fatal_error("SANITY_CHECK:\n%s(%d): Lanes fucked up!\n", __FILE__, __LINE__);
-            switch (p_lane_info->data[lane + 1].m_front_status) {
+            switch ((*p_lane_info)[lane + 1].m_front_status) {
             case 1:
-                if (ai_behaviours.data[behaviour].f24 > p_lane_info->data[lane + 1].m_front_range)
+                if (ai_behaviours[behaviour].f24 > (*p_lane_info)[lane + 1].m_front_range)
                     return lane;
             case 0:
-                if (p_lane_info->data[lane + 1].m_rear_status == 0)
+                if ((*p_lane_info)[lane + 1].m_rear_status == 0)
                     return l_lane;
-                if (ai_behaviours.data[behaviour].f1c < p_lane_info->data[lane + 1].m_rear_range)
+                if (ai_behaviours[behaviour].f1c < (*p_lane_info)[lane + 1].m_rear_range)
                     return l_lane;
                 return lane;
             case 2:
@@ -452,7 +452,7 @@ int pick_lane(int object, int lanes, T_ARRAY<t_lane_info> *p_lane_info, int lane
 int race_lane(int object, int lanes, T_ARRAY<t_lane_info> *p_lane_info, int lane)
 {
     trace("ENTERING race_lane().\n");
-    int behaviour = ai_instances.data[vehicles.data[object].ai].behaviour;
+    int behaviour = ai_instances[vehicles[object].ai].behaviour;
     if (lanes < 1)
         fatal_error("No LANES!!!");
     float *value = new float[lanes];
@@ -463,20 +463,20 @@ int race_lane(int object, int lanes, T_ARRAY<t_lane_info> *p_lane_info, int lane
     trace("%d lanes.\n", lanes);
     int i;
     for (i = 0; i < lanes; i++) {
-        value[i] = (float)p_lane_info->data[i].m_front_status;
-        range[i] = p_lane_info->data[i].m_front_range;
+        value[i] = (float)(*p_lane_info)[i].m_front_status;
+        range[i] = (*p_lane_info)[i].m_front_range;
         trace("Lane %d, value = %d.\n", i, value[i]);
     }
     for (i = 0; i < lanes; i++) {
-        rear_value[i] = (float)p_lane_info->data[i].m_rear_status;
-        rear_range[i] = p_lane_info->data[i].m_rear_range;
+        rear_value[i] = (float)(*p_lane_info)[i].m_rear_status;
+        rear_range[i] = (*p_lane_info)[i].m_rear_range;
         trace("Lane %d, value = %d.\n", i, rear_value[i]);
     }
     int n = 0;
     for (i = 0; i < lanes; i++) {
         if (rear_value[i] == 0)
             candidates[n++] = i;
-        if (rear_value[i] > 0 && ai_behaviours.data[behaviour].f1c < rear_range[i])
+        if (rear_value[i] > 0 && ai_behaviours[behaviour].f1c < rear_range[i])
             candidates[n++] = i;
     }
     int m = 0;
@@ -484,7 +484,7 @@ int race_lane(int object, int lanes, T_ARRAY<t_lane_info> *p_lane_info, int lane
         int c = candidates[i];
         if (value[c] == 0)
             candidates[m++] = c;
-        if (value[c] > 0 && value[c] < 3 && ai_behaviours.data[behaviour].f24 < range[c])
+        if (value[c] > 0 && value[c] < 3 && ai_behaviours[behaviour].f24 < range[c])
             candidates[m++] = c;
     }
     int l_lane;
@@ -517,7 +517,7 @@ int race_lane(int object, int lanes, T_ARRAY<t_lane_info> *p_lane_info, int lane
 // FUNCTION: SPEL 0x4051f0
 int cop_lane(int object, int lanes, T_ARRAY<t_lane_info> *p_lane_info)
 {
-    int suspect = cop_states.data[ai_instances.data[vehicles.data[object].ai].cop].suspect;
+    int suspect = cop_states[ai_instances[vehicles[object].ai].cop].suspect;
     trace("ENTERING cop_lane().\n");
     if (lanes < 1)
         fatal_error("No LANES!!!");
@@ -526,15 +526,15 @@ int cop_lane(int object, int lanes, T_ARRAY<t_lane_info> *p_lane_info)
     trace("%d lanes.\n", lanes);
     int i;
     for (i = 0; i < lanes; i++) {
-        value[i] = (float)p_lane_info->data[i].m_front_status;
-        range[i] = p_lane_info->data[i].m_front_range;
+        value[i] = (float)(*p_lane_info)[i].m_front_status;
+        range[i] = (*p_lane_info)[i].m_front_range;
         trace("Lane %d, value = %d.\n", i, value[i]);
     }
     int side, lane;
-    waypoint_side(vehicles.data[suspect].chunk, vehicles.data[suspect].waypoint, &side, &lane);
+    waypoint_side(vehicles[suspect].chunk, vehicles[suspect].waypoint, &side, &lane);
     int l_lane;
-    if (side == vehicles.data[object].side)
-        l_lane = rceng_get_valid_lane(vehicles.data[object].chunk, vehicles.data[object].side,
+    if (side == vehicles[object].side)
+        l_lane = rceng_get_valid_lane(vehicles[object].chunk, vehicles[object].side,
                                       lane);
     else
         l_lane = lanes - 1;
@@ -564,16 +564,16 @@ int adac_lane(int object, int lanes, T_ARRAY<t_lane_info> *p_lane_info)
     trace("%d lanes.\n", lanes);
     int i;
     for (i = 0; i < lanes; i++) {
-        value[i] = (float)p_lane_info->data[i].m_front_status;
-        range[i] = p_lane_info->data[i].m_front_range;
+        value[i] = (float)(*p_lane_info)[i].m_front_status;
+        range[i] = (*p_lane_info)[i].m_front_range;
         trace("Lane %d, value = %d.\n", i, value[i]);
     }
     int side, lane;
-    waypoint_side(vehicles.data[player_object].chunk, vehicles.data[player_object].waypoint,
+    waypoint_side(vehicles[player_object].chunk, vehicles[player_object].waypoint,
                   &side, &lane);
     int l_lane;
-    if (side == vehicles.data[object].side)
-        l_lane = rceng_get_valid_lane(vehicles.data[object].chunk, vehicles.data[object].side,
+    if (side == vehicles[object].side)
+        l_lane = rceng_get_valid_lane(vehicles[object].chunk, vehicles[object].side,
                                       lane);
     else
         l_lane = lanes - 1;
@@ -598,16 +598,16 @@ int adac_lane(int object, int lanes, T_ARRAY<t_lane_info> *p_lane_info)
 float adjust_speed(int object, t_lane_info *p_lane_status, float speed)
 {
     trace("ADJUST_SPEED -> START.\n");
-    int ai = vehicles.data[object].ai;
-    int behaviour = ai_instances.data[ai].behaviour;
+    int ai = vehicles[object].ai;
+    int behaviour = ai_instances[ai].behaviour;
     trace("Object: %d, AI-INDEX: %d, Behavior: %d.\n", object, ai, behaviour);
     switch (p_lane_status->m_front_status) {
     case 0:
         trace("Lane is free.\n");
-        return ai_behaviours.data[behaviour].preferred_speed;
+        return ai_behaviours[behaviour].preferred_speed;
     case 1:
         trace("Lane is faster.\n");
-        if (ai_behaviours.data[behaviour].f20 > p_lane_status->m_front_range) {
+        if (ai_behaviours[behaviour].f20 > p_lane_status->m_front_range) {
             trace("Too close, braking a little.\n");
             trace("Object %d, current speed: %f.\n", object, speed);
             trace("p_lane_status.m_dead_end       = %d\np_lane_status.m_dead_range     = %d\n\n"
@@ -618,27 +618,27 @@ float adjust_speed(int object, t_lane_info *p_lane_status, float speed)
                   p_lane_status->m_front_obstacle, p_lane_status->m_front_range,
                   p_lane_status->m_front_status, p_lane_status->m_rear_obstacle,
                   p_lane_status->m_rear_range, p_lane_status->m_rear_status);
-            return vehicles.data[p_lane_status->m_front_obstacle].speed * 0.75f;
+            return vehicles[p_lane_status->m_front_obstacle].speed * 0.75f;
         }
-        if (ai_behaviours.data[behaviour].f24 > (double)p_lane_status->m_front_range) {
+        if (ai_behaviours[behaviour].f24 > (double)p_lane_status->m_front_range) {
             trace("Close, matching speed.\n");
-            return vehicles.data[p_lane_status->m_front_obstacle].speed;
+            return vehicles[p_lane_status->m_front_obstacle].speed;
         }
-        return ai_behaviours.data[behaviour].preferred_speed;
+        return ai_behaviours[behaviour].preferred_speed;
     case 2:
         trace("Lane is slower.\n");
-        if (ai_behaviours.data[behaviour].f20 > p_lane_status->m_front_range) {
+        if (ai_behaviours[behaviour].f20 > p_lane_status->m_front_range) {
             trace("Too close...returning %f\n",
-                  vehicles.data[p_lane_status->m_front_obstacle].speed * 0.75f);
-            return vehicles.data[p_lane_status->m_front_obstacle].speed * 0.75f;
+                  vehicles[p_lane_status->m_front_obstacle].speed * 0.75f);
+            return vehicles[p_lane_status->m_front_obstacle].speed * 0.75f;
         }
-        if (ai_behaviours.data[behaviour].f24 > (double)p_lane_status->m_front_range) {
+        if (ai_behaviours[behaviour].f24 > (double)p_lane_status->m_front_range) {
             trace("Getting close...returning %f\n",
-                  vehicles.data[p_lane_status->m_front_obstacle].speed);
-            return vehicles.data[p_lane_status->m_front_obstacle].speed;
+                  vehicles[p_lane_status->m_front_obstacle].speed);
+            return vehicles[p_lane_status->m_front_obstacle].speed;
         }
-        trace("Far away...returning %f.\n", ai_behaviours.data[behaviour].preferred_speed);
-        return ai_behaviours.data[behaviour].preferred_speed;
+        trace("Far away...returning %f.\n", ai_behaviours[behaviour].preferred_speed);
+        return ai_behaviours[behaviour].preferred_speed;
     case 3:
         speed *= 0.75f;
         if (speed < 2.0f)
@@ -649,6 +649,6 @@ float adjust_speed(int object, t_lane_info *p_lane_status, float speed)
         trace("Lane is stop, halting returning 0.\n");
         return 2.0f;
     }
-    trace("ERROR! Returning %f.\n", ai_behaviours.data[behaviour].preferred_speed);
-    return ai_behaviours.data[behaviour].preferred_speed;
+    trace("ERROR! Returning %f.\n", ai_behaviours[behaviour].preferred_speed);
+    return ai_behaviours[behaviour].preferred_speed;
 }

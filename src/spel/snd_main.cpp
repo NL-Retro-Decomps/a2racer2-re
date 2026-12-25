@@ -90,7 +90,7 @@ void sndfx_set_object_sample(int object, int sample)
         object_samples[i].sample = -1;
         object_samples[i].object = -1;
     }
-    vehicles.data[object].sample = sample;
+    vehicles[object].sample = sample;
 }
 
 

@@ -51,7 +51,7 @@ struct Matrix4 {
 // FUNCTION: SPEL 0x41d9b0
 void skid_wheels(int object, LVertex *left, LVertex *right)
 {
-    Matrix4 m = *(Matrix4 *)d3d_objects.data[vehicles.data[object].d3d].matrix;
+    Matrix4 m = *(Matrix4 *)d3d_objects[vehicles[object].d3d].matrix;
     skid_wheel(object, left, m.m, -7.0f, 2.0f);
     skid_wheel(object, left + 1, m.m, -7.0f, -2.0f);
     skid_wheel(object, right, m.m, 7.0f, 2.0f);

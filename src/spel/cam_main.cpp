@@ -192,8 +192,8 @@ void Camera::follow(int object, D3DVECTOR offset)
     follow_offset = offset;
     history = 0;
     for (int i = 0; i < 5; i++) {
-        positions.data[i] = d3d_objects.data[follow_object].pos;
-        orientations.data[i] = *(D3DMATRIX *)d3d_objects.data[follow_object].matrix;
+        positions[i] = d3d_objects[follow_object].pos;
+        orientations[i] = *(D3DMATRIX *)d3d_objects[follow_object].matrix;
     }
     m_follow = 1;
 }

@@ -6,155 +6,155 @@
 #pragma auto_inline(off)
 
 // SYNTHETIC: SPEL 0x45ecc0
-// $E2
+// $E10
 // SYNTHETIC: SPEL 0x45ecd0
-// $E1
+// $E9
 // GLOBAL: SPEL 0x4eab68
 D3DVECTOR colour_black(0, 0, 0);
 
 // SYNTHETIC: SPEL 0x45ecf0
-// $E5
+// $E13
 // SYNTHETIC: SPEL 0x45ed00
-// $E4
+// $E12
 // GLOBAL: SPEL 0x4ea888
 D3DVECTOR colour_white(1, 1, 1);
 
 // SYNTHETIC: SPEL 0x45ed20
-// $E8
+// $E16
 // SYNTHETIC: SPEL 0x45ed30
-// $E7
+// $E15
 // GLOBAL: SPEL 0x4eab58
 D3DVECTOR colour_none(0, 0, 0);
 
 // SYNTHETIC: SPEL 0x45ed50
-// $E11
+// $E19
 // SYNTHETIC: SPEL 0x45ed60
-// $E10
+// $E18
 // GLOBAL: SPEL 0x4ea4a8
 D3DVECTOR colour_dark_grey(0.3f, 0.3f, 0.3f);
 
 // SYNTHETIC: SPEL 0x45ed80
-// $E14
+// $E22
 // SYNTHETIC: SPEL 0x45ed90
-// $E13
+// $E21
 // GLOBAL: SPEL 0x4eaae0
 D3DVECTOR colour_grey(0.6f, 0.6f, 0.6f);
 
 // SYNTHETIC: SPEL 0x45edb0
-// $E17
+// $E25
 // SYNTHETIC: SPEL 0x45edc0
-// $E16
+// $E24
 // GLOBAL: SPEL 0x4ea580
 D3DVECTOR colour_light_grey(0.8f, 0.8f, 0.8f);
 
 // SYNTHETIC: SPEL 0x45ede0
-// $E20
+// $E28
 // SYNTHETIC: SPEL 0x45edf0
-// $E19
+// $E27
 // GLOBAL: SPEL 0x4ea868
 D3DVECTOR colour_full_white(1, 1, 1);
 
 // SYNTHETIC: SPEL 0x45ee10
-// $E23
+// $E31
 // SYNTHETIC: SPEL 0x45ee20
-// $E22
+// $E30
 // GLOBAL: SPEL 0x4ea590
 D3DVECTOR colour_light_red(1, 0.3f, 0.3f);
 
 // SYNTHETIC: SPEL 0x45ee40
-// $E26
+// $E34
 // SYNTHETIC: SPEL 0x45ee50
-// $E25
+// $E33
 // GLOBAL: SPEL 0x4ea878
 D3DVECTOR colour_red(1, 0.1f, 0.1f);
 
 // SYNTHETIC: SPEL 0x45ee70
-// $E29
+// $E37
 // SYNTHETIC: SPEL 0x45ee80
-// $E28
+// $E36
 // GLOBAL: SPEL 0x4eaac0
 D3DVECTOR colour_dark_red(0.8f, 0, 0);
 
 // SYNTHETIC: SPEL 0x45eea0
-// $E32
+// $E40
 // SYNTHETIC: SPEL 0x45eeb0
-// $E31
+// $E39
 // GLOBAL: SPEL 0x4eaaa0
 D3DVECTOR colour_light_green(0.3f, 1, 0.3f);
 
 // SYNTHETIC: SPEL 0x45eed0
-// $E35
+// $E43
 // SYNTHETIC: SPEL 0x45eee0
-// $E34
+// $E42
 // GLOBAL: SPEL 0x4ea9d0
 D3DVECTOR colour_green(0.1f, 1, 0.1f);
 
 // SYNTHETIC: SPEL 0x45ef00
-// $E38
+// $E46
 // SYNTHETIC: SPEL 0x45ef10
-// $E37
+// $E45
 // GLOBAL: SPEL 0x4ea550
 D3DVECTOR colour_dark_green(0, 0.8f, 0);
 
 // SYNTHETIC: SPEL 0x45ef30
-// $E41
+// $E49
 // SYNTHETIC: SPEL 0x45ef40
-// $E40
+// $E48
 // GLOBAL: SPEL 0x4eaa80
 D3DVECTOR colour_light_blue(0.3f, 0.3f, 1);
 
 // SYNTHETIC: SPEL 0x45ef60
-// $E44
+// $E52
 // SYNTHETIC: SPEL 0x45ef70
-// $E43
+// $E51
 // GLOBAL: SPEL 0x4ea970
 D3DVECTOR colour_blue(0.1f, 0.1f, 1);
 
 // SYNTHETIC: SPEL 0x45ef90
-// $E47
+// $E55
 // SYNTHETIC: SPEL 0x45efa0
-// $E46
+// $E54
 // GLOBAL: SPEL 0x4ea560
 D3DVECTOR colour_dark_blue(0, 0, 0.8f);
 
 // SYNTHETIC: SPEL 0x45efc0
-// $E50
+// $E58
 // SYNTHETIC: SPEL 0x45efd0
-// $E49
+// $E57
 // GLOBAL: SPEL 0x4eaa90
 D3DVECTOR colour_yellow(1, 1, 0);
 
 // SYNTHETIC: SPEL 0x45eff0
-// $E53
+// $E61
 // SYNTHETIC: SPEL 0x45f000
-// $E52
+// $E60
 // GLOBAL: SPEL 0x4eaa70
 D3DVECTOR colour_brown(0.8f, 0.5f, 0.2f);
 
 // SYNTHETIC: SPEL 0x45f020
-// $E56
+// $E64
 // SYNTHETIC: SPEL 0x45f030
-// $E55
+// $E63
 // GLOBAL: SPEL 0x4eaad0
 D3DVECTOR colour_purple(0.7f, 0, 1);
 
 // SYNTHETIC: SPEL 0x45f050
-// $E59
+// $E67
 // SYNTHETIC: SPEL 0x45f060
-// $E58
+// $E66
 // GLOBAL: SPEL 0x4eaab0
 D3DVECTOR colour_pure_red(1, 0, 0);
 
 // SYNTHETIC: SPEL 0x45f080
-// $E62
+// $E70
 // SYNTHETIC: SPEL 0x45f090
-// $E61
+// $E69
 // GLOBAL: SPEL 0x4ea570
 D3DVECTOR colour_pure_green(0, 1, 0);
 
 // SYNTHETIC: SPEL 0x45f0b0
-// $E65
+// $E73
 // SYNTHETIC: SPEL 0x45f0c0
-// $E64
+// $E72
 // GLOBAL: SPEL 0x4ea540
 D3DVECTOR colour_pure_blue(0, 0, 1);

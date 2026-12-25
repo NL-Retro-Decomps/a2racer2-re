@@ -12,26 +12,26 @@ extern "C" __declspec(dllimport) unsigned long __stdcall timeGetTime();
 Timer game_timer;
 
 // SYNTHETIC: SPEL 0x4418d0
-// $E4
+// $E12
 // SYNTHETIC: SPEL 0x4418e0
-// $E1
+// $E9
 // SYNTHETIC: SPEL 0x4418f0
-// $E3
+// $E11
 // SYNTHETIC: SPEL 0x441900
-// $E2
+// $E10
 
 // The last four frames' times. The name is the game's own (the constructor's string).
 // GLOBAL: SPEL 0x4e4928
 T_ARRAY<float> g_elapsed_buffer("g_elapsed_buffer", "float", 4);
 
 // SYNTHETIC: SPEL 0x441910
-// $E9
+// $E17
 // SYNTHETIC: SPEL 0x441920
-// $E6
+// $E14
 // SYNTHETIC: SPEL 0x441a20
-// $E8
+// $E16
 // SYNTHETIC: SPEL 0x441a30
-// $E7
+// $E15
 
 // FUNCTION: SPEL 0x441a90
 Timer::Timer()
@@ -56,7 +56,7 @@ void Timer::init()
         frequency = 1000.0f;
     g_elapsed_buffer.init_used(4);
     for (int i = 0; i < 4; i++)
-        g_elapsed_buffer.data[i] = 0.1f;
+        g_elapsed_buffer[i] = 0.1f;
     update();
 }
 
@@ -93,6 +93,45 @@ void Timer::reset()
         time = now;
     }
     for (int i = 0; i < 4; i++)
-        g_elapsed_buffer.data[i] = 0.1f;
+        g_elapsed_buffer[i] = 0.1f;
     frame_time = 0;
+}
+
+// Where the next frame's time goes. The name is ours.
+// GLOBAL: SPEL 0x4e4980
+extern int elapsed_index;
+
+// The frame time is a weighted mean: half the last one, a quarter the one before, ...
+// FUNCTION: SPEL 0x441bd0
+void Timer::update()
+{
+    __int64 count;
+    if (hires) {
+        if (QueryPerformanceCounter(&count)) {
+            float now = (float)count / frequency;
+            frame_time = now - time;
+            time = now;
+        } else
+            fatal_error("%s(%d) - %s() -\nHiRes timer failure.\n", "tmg_main.cpp", 102, "UpdateTimes");
+    } else {
+        float now = (float)timeGetTime() / frequency;
+        frame_time = now - time;
+        time = now;
+    }
+    g_elapsed_buffer[elapsed_index] = frame_time;
+    float weight = 0.5f;
+    frame_time *= 0.5f;
+    int i = elapsed_index;
+    for (int n = 0; n < 2; n++) {
+        if (--i < 0)
+            i = 3;
+        weight *= 0.5f;
+        frame_time += g_elapsed_buffer[i] * weight;
+    }
+    if (--i < 0)
+        i = 3;
+    frame_time += g_elapsed_buffer[i] * weight;
+    elapsed_index++;
+    if (elapsed_index >= 4)
+        elapsed_index = 0;
 }

@@ -14,7 +14,7 @@ float ai_rubber_band(int ai);
 // FUNCTION: SPEL 0x40d6e0
 void roll_resistance(int object, D3DVECTOR *a, D3DVECTOR *b, D3DVECTOR *front, D3DVECTOR *rear)
 {
-    D3DVECTOR v = *(D3DVECTOR *)&vehicles.data[object].lateral;
+    D3DVECTOR v = *(D3DVECTOR *)&vehicles[object].lateral;
     float constant = car_table[player_car].field[20];
     float factor = car_table[player_car].field[13];
     if (v.z >= 0.1f) {
@@ -40,18 +40,18 @@ void add_wheel_forces(D3DVECTOR *a, D3DVECTOR *b, D3DVECTOR *c, D3DVECTOR *d, D3
     rear->z = b->z + h->z + f->z + d->z;
 }
 
-inline float &pitch_rate(int object) { return vehicles.data[object].pitch_w; }
+inline float &pitch_rate(int object) { return vehicles[object].pitch_w; }
 
 // FUNCTION: SPEL 0x40e9f0
 float player_acceleration(int object, int gear, float *part)
 {
     float bonus = motor_upgrade ? 4.0f : 0.0f;
-    float v = vehicles.data[object].speed / (car_tweaks[player_car].field[12 + gearbox_upgrade * 6 + gear] + bonus);
+    float v = vehicles[object].speed / (car_tweaks[player_car].field[12 + gearbox_upgrade * 6 + gear] + bonus);
     *part = v;
     float a = (1.0f - v) * car_tweaks[player_car].field[gearbox_upgrade * 6 + gear];
     engine_volume = 800.0f + (float)fabs(v) * 8200.0f;
     if (skidding) {
-        if (vehicles.data[object].speed > 0.0f)
+        if (vehicles[object].speed > 0.0f)
             pitch_rate(object) += game_timer.get_dt() * 500.0f;
         return a + 0.05f;
     }
@@ -67,7 +67,7 @@ float ai_acceleration(int ai, float *part)
     float band = ai_rubber_band(ai);
     if (f_4d9b20 && band < 1.0f)
         band = 1.0f;
-    float speed = vehicles.data[object].speed;
+    float speed = vehicles[object].speed;
     float v = speed / (car_tweaks[player_car].field[12 + gearbox_upgrade * 6 + gear] * band);
     *part = v;
     float a = (1.0f - v) * car_tweaks[player_car].field[gearbox_upgrade * 6 + gear] * band;

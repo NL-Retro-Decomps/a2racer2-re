@@ -39,7 +39,7 @@ struct CloudUV {
 // GLOBAL: SPEL 0x4d3a58
 Cloud clouds[70];
 // SYNTHETIC: SPEL 0x41f670
-// $E2
+// $E10
 // GLOBAL: SPEL 0x489480
 extern CloudUV cloud_uv[3][6];
 // GLOBAL: SPEL 0x4d9ae0

@@ -248,7 +248,7 @@ int start_plane(int path)
     PathObject p;
     int anim = get_anim_name_index("A_VLIEGT_ANIM");
     int object = add_object(D3DVECTOR(0, 0, 0), D3DVECTOR(0, 0, 0), anim, 0, 0, 0, 0, 0);
-    vehicles.data[object].sample = 44;
+    vehicles[object].sample = 44;
     p.running = 1;
     p.t = 0.5f;
     p.f14 = -1;
@@ -283,7 +283,7 @@ int start_train(int path)
     PathObject p;
     int anim = get_anim_name_index("C_TREIN_ANIM");
     int object = add_object(D3DVECTOR(0, 0, 0), D3DVECTOR(0, 0, 0), anim, 0, 0, 0, 0, 0);
-    vehicles.data[object].sample = 45;
+    vehicles[object].sample = 45;
     p.running = 1;
     p.t = 0.5f;
     p.f14 = -1;
@@ -301,7 +301,7 @@ int start_bus(int path)
     PathObject p;
     int anim = get_anim_name_index(bus_anims[rand() % 5]);
     int object = add_object(D3DVECTOR(0, 0, 0), D3DVECTOR(0, 0, 0), anim, 0, 0, 0, 0, 0);
-    vehicles.data[object].sample = 32;
+    vehicles[object].sample = 32;
     p.running = 1;
     p.t = 0.5f;
     p.f14 = -1;

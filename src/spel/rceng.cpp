@@ -9,13 +9,13 @@
 RoadEngine road_engine;
 
 // SYNTHETIC: SPEL 0x441da0
-// $E4
+// $E16
 // SYNTHETIC: SPEL 0x441db0
-// $E1
+// $E13
 // SYNTHETIC: SPEL 0x441dc0
-// $E3
+// $E15
 // SYNTHETIC: SPEL 0x441dd0
-// $E2
+// $E14
 
 // FUNCTION: SPEL 0x441de0
 void rceng_init(int p1, int p2, int p3, int p4, int p5)
@@ -29,10 +29,10 @@ void rceng_init(int p1, int p2, int p3, int p4, int p5)
     fn_43f6e0(p1);
     clear_physics_list();
     trace(" settings textures: %d, %d, %d\n", p2, p4, p3);
-    road_engine.f4a = p2;
-    road_engine.f4e = p3;
-    road_engine.f52 = p4;
-    road_engine.f56 = p5;
+    road_engine.texture_b = p2;
+    road_engine.texture_c = p3;
+    road_engine.texture_a = p4;
+    road_engine.texture_d = p5;
     rceng_ready = 1;
 }
 
@@ -51,7 +51,7 @@ void rceng_set_4e65d0(int v)
 // FUNCTION: SPEL 0x441e90
 void rceng_set_f9a(int v)
 {
-    road_engine.f9a = v;
+    road_engine.whole_textures = v;
 }
 
 // FUNCTION: SPEL 0x441ea0
@@ -127,9 +127,9 @@ trigger_handler rceng_get_trigger_handler(int index)
 // FUNCTION: SPEL 0x442020
 void rceng_update_object_chunk(int object)
 {
-    vehicles.data[object].prev_chunk = vehicles.data[object].chunk;
-    Vehicle *v = &vehicles.data[object];
-    v->chunk = road_engine.find_chunk(v->prev_chunk, d3d_objects.data[v->d3d].pos);
+    vehicles[object].prev_chunk = vehicles[object].chunk;
+    Vehicle *v = &vehicles[object];
+    v->chunk = road_engine.find_chunk(v->prev_chunk, d3d_objects[v->d3d].pos);
 }
 
 // FUNCTION: SPEL 0x442090
@@ -137,7 +137,7 @@ D3DVECTOR rceng_get_chunk_position(int chunk)
 {
     if (chunk < 0 || chunk > chunks.count)
         fatal_error("(rceng_get_chunk_position) illegal chunk: %d", chunk);
-    return *(D3DVECTOR *)chunks.data[road_engine.m_chunks.data[chunk]].pos;
+    return chunks[road_engine.m_chunks[chunk]].pos;
 }
 
 // FUNCTION: SPEL 0x4420f0
@@ -161,43 +161,44 @@ int rceng_get_waypoint_index(int chunk, int lane, int side)
         fatal_error("(rceng_get_waypoint_position) illegal lane: %d", lane);
     switch (side) {
         case 0:
-            if (lane >= chunks.data[road_engine.m_chunks.data[chunk]].n_waypoints[0])
-                lane = chunks.data[road_engine.m_chunks.data[chunk]].n_waypoints[0] - 1;
-            index = chunks.data[road_engine.m_chunks.data[chunk]].waypoints[0][lane];
+            if (lane >= chunks[road_engine.m_chunks[chunk]].n_waypoints[0])
+                lane = chunks[road_engine.m_chunks[chunk]].n_waypoints[0] - 1;
+            index = chunks[road_engine.m_chunks[chunk]].waypoints[0][lane];
             break;
         case 1:
-            if (lane >= chunks.data[road_engine.m_chunks.data[chunk]].n_waypoints[1])
-                lane = chunks.data[road_engine.m_chunks.data[chunk]].n_waypoints[1] - 1;
-            index = chunks.data[road_engine.m_chunks.data[chunk]].waypoints[1][lane];
+            if (lane >= chunks[road_engine.m_chunks[chunk]].n_waypoints[1])
+                lane = chunks[road_engine.m_chunks[chunk]].n_waypoints[1] - 1;
+            index = chunks[road_engine.m_chunks[chunk]].waypoints[1][lane];
             break;
     }
     return index;
 }
 
+// The last parameter is not used.
 // FUNCTION: SPEL 0x4424b0
-void rceng_add_object_in_waypoint_obstacle_list(int object)
+void rceng_add_object_in_waypoint_obstacle_list(int object, int is_player)
 {
     int waypoint;
-    if (vehicles.data[object].chunk == -1 || vehicles.data[object].prev_chunk == -1)
+    if (vehicles[object].chunk == -1 || vehicles[object].prev_chunk == -1)
         fatal_error("(rceng_add_object_in_waypoint_obstacle_list) object not placed in a chunk\n");
-    if (vehicles.data[object].f04)
+    if (vehicles[object].f04)
         waypoint = closest_waypoint(object, -1);
     else
-        waypoint = closest_waypoint(object, vehicles.data[object].side);
+        waypoint = closest_waypoint(object, vehicles[object].side);
     if (waypoint != -1) {
-        vehicles.data[object].waypoint = waypoint;
-        waypoints.data[waypoint].add_obstacle(object);
+        vehicles[object].waypoint = waypoint;
+        waypoints[waypoint].add_obstacle(object);
     }
 }
 
 // FUNCTION: SPEL 0x442520
 void rceng_remove_object_in_waypoint_obstacle_list(int object)
 {
-    if (vehicles.data[object].waypoint < 0 || vehicles.data[object].waypoint > waypoints.count) {
-        trace("Object chunk = %d, type = %d \n", vehicles.data[object].chunk, vehicles.data[object].type);
-        fatal_error("(rceng_remove_object_in_waypoint_obstacle_list) illegal waypoint (%d) for object(%d)\n", vehicles.data[object].waypoint, object);
+    if (vehicles[object].waypoint < 0 || vehicles[object].waypoint > waypoints.count) {
+        trace("Object chunk = %d, type = %d \n", vehicles[object].chunk, vehicles[object].type);
+        fatal_error("(rceng_remove_object_in_waypoint_obstacle_list) illegal waypoint (%d) for object(%d)\n", vehicles[object].waypoint, object);
     }
-    waypoints.data[vehicles.data[object].waypoint].remove_obstacle(object);
+    waypoints[vehicles[object].waypoint].remove_obstacle(object);
 }
 
 // Runs the two triggers of the chunk the object just entered, driving either way. The race's
@@ -205,33 +206,33 @@ void rceng_remove_object_in_waypoint_obstacle_list(int object)
 // FUNCTION: SPEL 0x442590
 void rceng_check_chunk_triggers(int object)
 {
-    int to = vehicles.data[object].chunk;
-    int from = vehicles.data[object].prev_chunk;
+    int to = vehicles[object].chunk;
+    int from = vehicles[object].prev_chunk;
     if (to == -1)
         fatal_error("(rceng_check_chunk_triggers) object has illegal chunk index\n");
-    if (vehicles.data[object].prev_chunk < vehicles.data[object].chunk) {
-        if (vehicles.data[object].prev_chunk == 0 && vehicles.data[object].chunk == chunks.count - 1) {
+    if (vehicles[object].prev_chunk < vehicles[object].chunk) {
+        if (vehicles[object].prev_chunk == 0 && vehicles[object].chunk == chunks.count - 1) {
             to = 0;
-            from = vehicles.data[object].chunk;
+            from = vehicles[object].chunk;
         } else {
-            to = vehicles.data[object].chunk;
-            from = vehicles.data[object].prev_chunk;
+            to = vehicles[object].chunk;
+            from = vehicles[object].prev_chunk;
         }
     }
-    if (vehicles.data[object].prev_chunk > vehicles.data[object].chunk) {
-        if (vehicles.data[object].prev_chunk == chunks.count - 1 && vehicles.data[object].chunk == 0) {
+    if (vehicles[object].prev_chunk > vehicles[object].chunk) {
+        if (vehicles[object].prev_chunk == chunks.count - 1 && vehicles[object].chunk == 0) {
             to = 0;
-            from = vehicles.data[object].prev_chunk;
+            from = vehicles[object].prev_chunk;
         } else {
-            to = vehicles.data[object].prev_chunk;
-            from = vehicles.data[object].chunk;
+            to = vehicles[object].prev_chunk;
+            from = vehicles[object].chunk;
         }
     }
     if (to != from) {
-        int first = chunks.data[road_engine.m_chunks.data[to]].trigger[0];
+        int first = chunks[road_engine.m_chunks[to]].trigger[0];
         if (trigger_handlers[first])
             trigger_handlers[first](object);
-        int second = chunks.data[road_engine.m_chunks.data[to]].trigger[1];
+        int second = chunks[road_engine.m_chunks[to]].trigger[1];
         if (trigger_handlers[second])
             trigger_handlers[second](object);
     }
@@ -292,40 +293,13 @@ int rceng_get_valid_lane(int chunk, int side, int lane)
         lane = 0;
     switch (side) {
         case 0:
-            if (lane >= chunks.data[road_engine.m_chunks.data[chunk]].n_waypoints[0])
-                lane = chunks.data[road_engine.m_chunks.data[chunk]].n_waypoints[0] - 1;
+            if (lane >= chunks[road_engine.m_chunks[chunk]].n_waypoints[0])
+                lane = chunks[road_engine.m_chunks[chunk]].n_waypoints[0] - 1;
             break;
         case 1:
-            if (lane >= chunks.data[road_engine.m_chunks.data[chunk]].n_waypoints[1])
-                lane = chunks.data[road_engine.m_chunks.data[chunk]].n_waypoints[1] - 1;
+            if (lane >= chunks[road_engine.m_chunks[chunk]].n_waypoints[1])
+                lane = chunks[road_engine.m_chunks[chunk]].n_waypoints[1] - 1;
             break;
     }
     return lane;
-}
-
-// FUNCTION: SPEL 0x442940
-void init_chunks(int n)
-{
-    chunks.init(n);
-    fn_44bc20(152);
-}
-
-// FUNCTION: SPEL 0x442ac0
-void free_chunk(int chunk)
-{
-    chunks.used[chunk] = 0;
-}
-
-// FUNCTION: SPEL 0x442ad0
-Chunk::Chunk()
-{
-    f20 = 0;
-    n_waypoints[0] = 0;
-    n_waypoints[1] = 0;
-    fe0 = 0;
-}
-
-// FUNCTION: SPEL 0x442af0
-Chunk::~Chunk()
-{
 }

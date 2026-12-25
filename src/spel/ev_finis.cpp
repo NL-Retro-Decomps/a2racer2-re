@@ -35,10 +35,7 @@ void change_active_camera(int camera);
 void set_view(int view);
 // FUNCTION: SPEL 0x4286a0
 int sndfx_play(int n);
-struct ChunkList {
-    int *data;
-    int count;
-};
+typedef T_ARRAY<int> ChunkList;
 // GLOBAL: SPEL 0x4e5d2c
 extern ChunkList chunk_list;
 // GLOBAL: SPEL 0x48676c
@@ -123,11 +120,11 @@ void play_cop_voice(int object)
 void finish_begin()
 {
     int camera = camera_ids[5];
-    cameras.data[camera].lock_target(vehicles.data[player_object].d3d, D3DVECTOR(0.0f, 20.0f, 0.0f));
-    D3DVECTOR p = *(D3DVECTOR *)chunks.data[chunk_list.data[vehicles.data[player_object].chunk + 3]].pos;
+    cameras[camera].lock_target(vehicles[player_object].d3d, D3DVECTOR(0.0f, 20.0f, 0.0f));
+    D3DVECTOR p = chunks[chunk_list[vehicles[player_object].chunk + 3]].pos;
     p.y += 40.0f;
-    cameras.data[camera].set_position(p);
-    cameras.data[camera].update();
+    cameras[camera].set_position(p);
+    cameras[camera].update();
     change_active_camera(5);
     sndfx_play(21);
 }

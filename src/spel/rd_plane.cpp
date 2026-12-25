@@ -1,43 +1,22 @@
 // rd_plane.cpp: the list of collision planes.
 // The names of the functions are ours; the array's and its type's are in the strings of its
 // constructor. The file's name is not known; this one is ours.
-#define ARRAY_FILE "c:\\visual~1\\dplib\\array.hpp"
-#include <array.hpp>
+#include "rceng.h"
 
 // Built without /Ob2: the initialisers call their parts.
 #pragma auto_inline(off)
-
-#include <stdio.h>
-
-// D3DLVERTEX
-struct LVertex {
-    float x, y, z;           // +0x00
-    int reserved;            // +0x0c
-    unsigned color;          // +0x10
-    unsigned specular;       // +0x14
-    float tu, tv;            // +0x18
-};
-class c_plane {
-public:
-    LVertex v[4];            // +0x00
-    unsigned short index[2][3]; // +0x80
-    c_plane();
-    ~c_plane();
-    void read(FILE *file);
-    void load(FILE *file);
-};
 
 // GLOBAL: SPEL 0x4ea2f8
 T_ARRAY<c_plane> g_planes("g_planes", "c_plane");
 
 // SYNTHETIC: SPEL 0x44baa0
-// $E6
+// $E16
 // SYNTHETIC: SPEL 0x44bab0
-// $E1
+// $E13
 // SYNTHETIC: SPEL 0x44bb90
-// $E5
+// $E15
 // SYNTHETIC: SPEL 0x44bba0
-// $E4
+// $E14
 
 // SYNTHETIC: SPEL 0x44be80
 // ?init@?$T_ARRAY@Vc_plane@@@@QAEXH@Z
@@ -58,7 +37,7 @@ void exit_planes()
 int new_plane(FILE *file)
 {
     int i = g_planes.get_new();
-    g_planes.data[i].load(file);
+    g_planes[i].load(file);
     return i;
 }
 
@@ -73,7 +52,7 @@ c_plane::c_plane()
 {
     for (int i = 0; i < 4; i++) {
         v[i].specular = 0;
-        v[i].color = 0xffffff;
+        v[i].colour = 0xffffff;
     }
 }
 
@@ -90,8 +69,8 @@ void c_plane::read(FILE *file)
         fread(&v[i].x, 4, 1, file);
         fread(&v[i].y, 4, 1, file);
         fread(&v[i].z, 4, 1, file);
-        fread(&v[i].tu, 4, 1, file);
-        fread(&v[i].tv, 4, 1, file);
+        fread(&v[i].u, 4, 1, file);
+        fread(&v[i].v, 4, 1, file);
     }
     for (i = 0; i < 2; i++)
         for (int j = 0; j < 3; j++) {

@@ -44,7 +44,7 @@ int fn_458fc0();
 // FUNCTION: SPEL 0x457d40
 int new_object3d(int a, int b, int (*tick)());
 
-inline C3dObject &light_object(int i) { return d3d_objects.data[object_light_rows[i].object]; }
+inline C3dObject &light_object(int i) { return d3d_objects[object_light_rows[i].object]; }
 
 // FUNCTION: SPEL 0x41b330
 void init_object_lights()
