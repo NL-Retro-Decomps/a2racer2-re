@@ -185,3 +185,98 @@ int skelet_set_resolutie()
     }
     return hicolour;
 }
+
+// GLOBAL: SPEL 0x4d9b14
+extern int gamma_on;
+// GLOBAL: SPEL 0x4d8d4c
+extern int program_instance;
+// GLOBAL: SPEL 0x4895f5
+extern int config_4895f5;
+// GLOBAL: SPEL 0x4895fd
+extern int config_4895fd;
+// GLOBAL: SPEL 0x489621
+extern int config_489621;
+// GLOBAL: SPEL 0x489625
+extern int program_ready;
+// GLOBAL: SPEL 0x4895d5
+extern char index_file[];
+// GLOBAL: SPEL 0x4895e5
+extern char image_file[];
+// GLOBAL: SPEL 0x4895b4
+extern char program_title[];
+// GLOBAL: SPEL 0x4dcc5c
+extern char game_texts[][256];
+// FUNCTION: SPEL 0x431d30
+int check_text(int index);
+// FUNCTION: SPEL 0x468220
+void set_4eacc0(int n);
+// FUNCTION: SPEL 0x468210
+void set_4eacbc(int n);
+// FUNCTION: SPEL 0x466110
+int init_xvga_lib(int instance, int show, const char *name, const char *title);
+// FUNCTION: SPEL 0x46db40
+void set_install_error(const char *text);
+// FUNCTION: SPEL 0x46db80
+void check_cdrom(const char *folder, const char *name);
+// FUNCTION: SPEL 0x46dc50
+char *add_path(char *path, const char *file);
+// FUNCTION: SPEL 0x46d490
+void init_fileio(const char *index, const char *image);
+// FUNCTION: SPEL 0x46e690
+void find_joysticks();
+// FUNCTION: SPEL 0x46dd50
+void set_mouse_type(int type);
+// FUNCTION: SPEL 0x46dda0
+int init_mouse();
+// FUNCTION: SPEL 0x46df20
+void mouse_off();
+// FUNCTION: SPEL 0x46f000
+int handle_messages();
+// FUNCTION: SPEL 0x4674d0
+int choose_format(int a);
+
+// Starts the libraries. The name is the game's own.
+// FUNCTION: SPEL 0x420fe0
+void skelet2d_init_2d_lib(int instance, int show)
+{
+    char image[260];
+    char index[260];
+    int hicolour = skelet_set_resolutie();
+    if (gamma_on)
+        set_4eacc0(1);
+    trace("init xvga lib\n");
+    if (!init_xvga_lib(instance, show, "Davilex Entertainment", program_title)) {
+        trace("error : couldn't initialize program\n");
+        fatal_error("%s(%d) : Function: %s - 'init_xvga_lib' failed.\n", "C:\\work\\A2racII\\Game\\gm_body.cpp", 459, "skelet2d_init_2d_lib()");
+    }
+    program_instance = instance;
+    if (hicolour)
+        set_4eacbc(1);
+    set_install_error(game_texts[check_text(32)]);
+    check_cdrom("\\DATA", "intro.smk");
+    trace("init fileio\n");
+    init_fileio(add_path(index, index_file), add_path(image, image_file));
+    trace("Calibrating joysticks\n");
+    find_joysticks();
+    trace("set mouse type\n");
+    set_mouse_type(config_4895f5);
+    trace("init mouse\n");
+    init_mouse();
+    trace("mouse off\n");
+    mouse_off();
+    trace("handle win msg\n");
+    handle_messages();
+    trace("Sound init\n");
+    if (sound_on) {
+        trace("Initing soundlib\n");
+        if (!choose_format(config_4895fd)) {
+            trace("Soundlib init FAILED...turning off all sound\n");
+            sound_on = 0;
+        }
+    }
+    if (config_489621 == 1) {
+        trace("Flipping pages\n");
+        flip();
+    }
+    program_ready = 1;
+}

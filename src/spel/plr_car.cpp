@@ -1,5 +1,7 @@
 // plr_car.cpp: small functions of the player's car. The file is named by its __FILE__; the names
 // are ours.
+#include <math.h>
+#include <stdio.h>
 #include <stdlib.h>
 #include "spel.h"
 
@@ -341,4 +343,79 @@ void init_player_lights()
     left_light = new_object_light(player_object, anim, 0, D3DVECTOR(pos.x, pos.y, pos.z), D3DVECTOR(angles[player_car], 0.0f, 0.0f), colours[player_car]);
     pos = car_lights[player_car].right;
     right_light = new_object_light(player_object, anim, 0, D3DVECTOR(pos.x, pos.y, pos.z), D3DVECTOR(angles[player_car], 0.0f, 0.0f), colours[player_car]);
+}
+
+// GLOBAL: SPEL 0x4d9e0c
+extern int f_4d9e0c;
+// The chunk of the last racer at the start, LIKELY.
+// GLOBAL: SPEL 0x4d9a88
+extern int grid_chunk;
+// GLOBAL: SPEL 0x4d9cd8
+extern float steering;
+// GLOBAL: SPEL 0x4d9cdc
+extern float throttle;
+// GLOBAL: SPEL 0x4d9e6c
+extern int f_4d9e6c;
+// GLOBAL: SPEL 0x4d8e88
+extern int input_sensitivity;
+// GLOBAL: SPEL 0x4d9cf8
+extern int steering_curve[31];
+// FUNCTION: SPEL 0x425e20
+int player_tick(int object);
+// FUNCTION: SPEL 0x4136c0
+void add_wheels(int car, int object);
+// FUNCTION: SPEL 0x441e70
+void rceng_set_4e65d8(int object);
+// FUNCTION: SPEL 0x428400
+void apply_upgrades();
+// FUNCTION: SPEL 0x40ce10
+float fn_40ce10(int object);
+// FUNCTION: SPEL 0x428700
+int sndfx_loop(int n);
+
+// FUNCTION: SPEL 0x4256a0
+void init_player_car()
+{
+    if (f_4d9e0c) {
+        player_car = 6;
+        car_table[6].anim = 133;
+    }
+    if (!reversed)
+        player_object = add_car(player_car, grid_chunk - player_position, 4, 1, 1, player_tick, (int (*)(int))handle_player_contact, 1);
+    else
+        player_object = add_car(player_car, grid_chunk - player_position, 4, 0, 1, player_tick, (int (*)(int))handle_player_contact, 1);
+    if (f_4d9e0c)
+        add_wheels(0, player_object);
+    else
+        add_wheels(player_car, player_object);
+    trace("cur: %d, next: %d\n", vehicles[player_object].waypoint, waypoints[vehicles[player_object].waypoint].next);
+    rceng_set_4e65d8(player_object);
+    steering = 30.0f;
+    throttle = 20.0f;
+    f_4d9e6c = 0;
+    apply_upgrades();
+    FILE *f = fopen("CARS.DAT", "rb");
+    if (f) {
+        fread(car_tweaks, 124, 10, f);
+        fread(suspension_tweaks, 24, 10, f);
+        fclose(f);
+    } else
+        fatal_error("(init_player_car) %s(%d) : Could not open file CARS.DAT", PLR_CAR, 179);
+    player_top_speed = fn_40ce10(player_object);
+    engine_sample = -1;
+    engine_sample_2 = -1;
+    if (get_config_489631()) {
+        engine_sample = sndfx_loop(23);
+        if (motor_upgrade)
+            engine_sample_2 = sndfx_loop(85);
+        else
+            engine_sample_2 = sndfx_loop(24);
+    }
+    int i = 0;
+    float power = (float)((100 - input_sensitivity) * 3 / 100 + 1);
+    for (; i <= 30; i++) {
+        float v = (float)pow(2.71828183f, i * (1.0f / 30.0f));
+        steering_curve[i] = (int)((float)pow((v - 1.0f) * 0.58197671f, power) * 30.0f);
+    }
+    init_player_lights();
 }

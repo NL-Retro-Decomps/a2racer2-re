@@ -156,3 +156,24 @@ void move_spark(int index)
     m.pos.y += cos_table[(angle + 300) & angle_mask] * spark(index).height;
     spark(index).matrix = m;
 }
+
+// The game was compiled with its own copy of the library's headers.
+#define D3DEV_INL "n:\\libraries\\a2racerii\\win3ddp\\versie_1\\include\\d3dev.inl"
+#include "d3dev.h"
+
+// FUNCTION: SPEL 0x41f420
+void draw_sparks()
+{
+    material_ptr[current_material]->set_texture_index(spark_texture);
+    d3_device.set_texture(spark_texture);
+    for (int i = 0; i < 100; i++) {
+        if (spark(i).active) {
+            move_spark(i);
+            d3_device.set_world(*(Matrix *)&spark(i).matrix);
+            if (d3_device.device->DrawPrimitive(4, 2, spark(i).vertices, 6, 1))
+                fatal_error("%s (%d) DramPrimitive error\n", "C:\\work\\A2racII\\Game\\gfx_sprk.cpp", 412);
+            if (++spark(i).age >= spark(i).steps)
+                spark(i).active = 0;
+        }
+    }
+}
