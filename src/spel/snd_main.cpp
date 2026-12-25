@@ -92,3 +92,40 @@ void sndfx_set_object_sample(int object, int sample)
     }
     vehicles.data[object].sample = sample;
 }
+
+
+// FUNCTION: SPEL 0x428780
+void sndfx_start_object_sample(int slot, int sample, int object, int angle, int distance, int loop);
+// FUNCTION: SPEL 0x467050
+int is_sample_playing(int sample);
+
+// 1 when the object's sample is over.
+// FUNCTION: SPEL 0x428ac0
+int sndfx_update_object_sample(int object, int sample, int angle, int distance, int loop)
+{
+    if (get_config_489631()) {
+        if (sample < 0 || sample >= 86)
+            fatal_error("%s (%d) Illegal value given for object sample: %d \nSample does not exist, sndfx_index", "C:\\work\\A2racII\\Game\\snd_main.cpp", 627, sample);
+        int i = find_object_sample(object);
+        if (distance >= 0 && distance < 2500) {
+            if (i == -1) {
+                i = find_object_sample(-1);
+                if (i == -1)
+                    return 1;
+                sndfx_start_object_sample(i, sample, object, angle, distance, loop);
+            } else
+                sndfx_place_object_sample(i, angle, distance);
+            if (is_sample_playing(object_samples[i].sample))
+                return 0;
+            object_samples[i].sample = -1;
+            object_samples[i].object = -1;
+        } else {
+            if (i == -1)
+                return 1;
+            stop_sample(object_samples[i].sample);
+            object_samples[i].sample = -1;
+            object_samples[i].object = -1;
+        }
+    }
+    return 1;
+}
