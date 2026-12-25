@@ -9011,3 +9011,16 @@ the pair 0x450e70 and 0x450ef0 (they ask for different counts, so a function bet
   before it decides the others.
 - `fndiff.py` took two relocations 4 bytes apart (`mov [name + reg], offset name`) for a jump table and misread
   what followed; it now asks for three.
+
+## Session 47: the camera, and two cars that touch
+
+- CONFIRMED (0x447ab0): the camera's update applies its modes in the order follow, position lock, target lock,
+  dampening. Follow uses the place and direction the object had five updates ago. Dampening works out a speed for the
+  target too and never uses it.
+- CONFIRMED (0x448eb0): two cars that touch get one impulse along the normal, from the average of their
+  restitutions and the sum of their inverse masses. The change of each yaw rate is limited to 6 either way. The
+  upward speed of the first car is worked out with the inverse mass of the second.
+- Both are written and do not match yet: the camera differs in 120 instructions, most of them only in the place on
+  the stack; the contact in 187.
+- A product with a member that is 0 (`across.y * n.y`) gives the game's `+ 0` from the stack; a written `+ 0.0f` is
+  dropped by the compiler.

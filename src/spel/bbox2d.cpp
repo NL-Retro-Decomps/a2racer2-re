@@ -189,6 +189,88 @@ extern Contact contact_record;
 // GLOBAL: SPEL 0x4e6788
 extern float impact;
 
+inline D3DVECTOR &operator-=(D3DVECTOR &v1, const D3DVECTOR &v2)
+{
+    v1.x -= v2.x;
+    v1.y -= v2.y;
+    v1.z -= v2.z;
+    return v1;
+}
+// A vehicle's velocity in its own frame, and its heading.
+#define velocity_of(object) (*(D3DVECTOR *)&vehicles[object].lateral)
+#define body_of(object) d3d_objects[vehicles[object].d3d]
+
+inline D3DVECTOR &operator*=(D3DVECTOR &v, float s)
+{
+    v.x *= s;
+    v.y *= s;
+    v.z *= s;
+    return v;
+}
+
+// Throws two vehicles apart: an impulse along the normal, at the point where they hit.
+// Not matching yet.
+// FUNCTION: SPEL 0x448eb0
+void handle_car_contact(Contact *c)
+{
+    int a = c->a;
+    int b = c->b;
+    int heading_a = (int)body_of(a).yaw;
+    int heading_b = (int)body_of(b).yaw;
+    c->point *= 0.1f;
+    D3DVECTOR n, ra, va, vb, rb, ua;
+    n = rotate_around_y(c->normal, heading_a);
+    ra = rotate_around_y(c->point, heading_a);
+    va = rotate_around_y(velocity_of(a), heading_a);
+    vb = rotate_around_y(velocity_of(b), heading_b);
+    rb = ra + (body_of(a).pos - body_of(b).pos) * 0.1f;
+    D3DVECTOR across_a, across_b;
+    across_a.x = -ra.z;
+    across_a.y = 0.0f;
+    across_a.z = ra.x;
+    across_b.x = -rb.z;
+    across_b.y = 0.0f;
+    across_b.z = rb.x;
+    ua = va + across_a * vehicles[a].yaw_rate;
+    vb = vb + across_b * vehicles[b].yaw_rate;
+    float arm_a = across_a.x * n.x + across_a.y * n.y + across_a.z * n.z;
+    float arm_b = across_b.x * n.x + across_b.y * n.y + across_b.z * n.z;
+    rb = vb - ua;
+    float into = DotProduct(rb, n);
+    float bounce = (vehicles[a].restitution + vehicles[b].restitution) * 0.5f;
+    float mass = vehicles[a].inverse_mass + vehicles[b].inverse_mass;
+    float j = -(into * (bounce - -1.0));
+    if (mass != 0.0f)
+        j /= mass;
+    impact = j;
+    float spin_a = vehicles[a].inverse_inertia * j * arm_a * 0.34f;
+    float spin_b = vehicles[b].inverse_inertia * j * arm_b * 0.34f;
+    D3DVECTOR push_a, push_b;
+    push_a = n * (vehicles[a].inverse_mass * j);
+    push_b = n * (vehicles[b].inverse_mass * j);
+    if (spin_a > 6.0f)
+        spin_a = 6.0f;
+    if (spin_a < -6.0f)
+        spin_a = -6.0f;
+    if (spin_b > 6.0f)
+        spin_b = 6.0f;
+    if (spin_b < -6.0f)
+        spin_b = -6.0f;
+    push_a = rotate_around_y(push_a, -heading_a);
+    push_b = rotate_around_y(push_b, -heading_b);
+    velocity_of(a) += push_a;
+    velocity_of(b) -= push_b;
+    vehicles[a].yaw_rate += spin_a;
+    vehicles[b].yaw_rate -= spin_b;
+    vehicles[a].pitch_w -= vehicles[a].inverse_mass * c->normal.z * j * -16.0f;
+    vehicles[a].roll_w -= vehicles[a].inverse_mass * j * c->normal.x * 16.0f;
+    D3DVECTOR nb = rotate_around_y(n, -heading_b);
+    vehicles[b].pitch_w -= vehicles[b].inverse_mass * nb.z * j * 16.0f;
+    vehicles[b].roll_w -= vehicles[b].inverse_mass * nb.x * j * -16.0f;
+    vehicles[a].f70 = vehicles[b].inverse_mass * j * 1.5f;
+    vehicles[b].f70 = vehicles[b].inverse_mass * j * 1.5f;
+}
+
 // Throws a vehicle back from a barrier: an impulse along the normal, at the point where it hit.
 // Not matching yet.
 // FUNCTION: SPEL 0x449570
@@ -222,9 +304,6 @@ void handle_wall_contact(Contact *c)
         vehicles[object].f70 = vehicles[object].inverse_mass * j * 1.5f;
     }
 }
-// FUNCTION: SPEL 0x448eb0
-void handle_car_contact(Contact *c);
-
 // FUNCTION: SPEL 0x4497f0
 void handle_contact()
 {
