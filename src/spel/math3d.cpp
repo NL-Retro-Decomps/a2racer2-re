@@ -324,6 +324,28 @@ void mat_rotate_y(float *to, int angle, const float *m)
     to[15] = m[15];
 }
 
+// Not matching yet.
+// FUNCTION: SPEL 0x450a70
+void mat_multiply(float *to, const float *a, const float *b)
+{
+    to[0] = b[0] * a[0] + b[4] * a[1] + b[8] * a[2] + b[12] * a[3];
+    to[1] = b[1] * a[0] + b[5] * a[1] + b[9] * a[2] + b[13] * a[3];
+    to[2] = b[2] * a[0] + b[6] * a[1] + b[10] * a[2] + b[14] * a[3];
+    to[3] = b[3] * a[0] + b[7] * a[1] + b[11] * a[2] + b[15] * a[3];
+    to[4] = b[0] * a[4] + b[4] * a[5] + b[8] * a[6] + b[12] * a[7];
+    to[5] = b[1] * a[4] + b[5] * a[5] + b[9] * a[6] + b[13] * a[7];
+    to[6] = b[2] * a[4] + b[6] * a[5] + b[10] * a[6] + b[14] * a[7];
+    to[7] = b[3] * a[4] + b[7] * a[5] + b[11] * a[6] + b[15] * a[7];
+    to[8] = b[0] * a[8] + b[4] * a[9] + b[8] * a[10] + b[12] * a[11];
+    to[9] = b[1] * a[8] + b[5] * a[9] + b[9] * a[10] + b[13] * a[11];
+    to[10] = b[2] * a[8] + b[6] * a[9] + b[10] * a[10] + b[14] * a[11];
+    to[11] = b[3] * a[8] + b[7] * a[9] + b[11] * a[10] + b[15] * a[11];
+    to[12] = b[0] * a[12] + b[4] * a[13] + b[8] * a[14] + b[12] * a[15];
+    to[13] = b[1] * a[12] + b[5] * a[13] + b[9] * a[14] + b[13] * a[15];
+    to[14] = b[2] * a[12] + b[6] * a[13] + b[10] * a[14] + b[14] * a[15];
+    to[15] = b[3] * a[12] + b[7] * a[13] + b[11] * a[14] + b[15] * a[15];
+}
+
 // The rows' first three numbers only.
 // FUNCTION: SPEL 0x450d40
 void mat_multiply3(float *to, const float *a, const float *b)
@@ -362,6 +384,10 @@ void mat_position(Vec *to, int unused, const float *m)
     to->y = m[13];
     to->z = m[14];
 }
+
+// Not used by the code we have; its names are needed for vec_dot and vec_add (the compiler orders
+// operands by how many names came before). That the game had a helper here is not known.
+inline float square_of(float a) { return a * a; }
 
 // FUNCTION: SPEL 0x450f80
 void vec_cross(Vec *to, const Vec *a, const Vec *b)

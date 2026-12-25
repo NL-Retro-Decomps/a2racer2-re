@@ -1,5 +1,6 @@
 // ai_traf.cpp: the traffic's step. The file's name is not known; this one is ours. The function's
 // name is by its log, HANDLE_TRAFFIC_AI.
+#include <stdlib.h>
 #include "spel.h"
 
 // FUNCTION: SPEL 0x40ebd0
@@ -50,4 +51,79 @@ int handle_traffic_ai(int object)
     trace("FINISH -> HANDLE_TRAFFIC_AI(object %d)\n", object);
     d3d_objects[vehicles[object].d3d].pos.y = keep_above_road(object);
     return 1;
+}
+
+struct TrafficType {
+    int type;                // +0x00 into the table of cars
+    int behaviour;           // +0x04
+};
+// GLOBAL: SPEL 0x484a48
+extern TrafficType traffic_types[12];
+// How many cars drive along with the player and against it.
+// GLOBAL: SPEL 0x484aa8
+extern int cars_along;
+// GLOBAL: SPEL 0x484aac
+extern int cars_against;
+// GLOBAL: SPEL 0x4d9ac4
+extern int reversed;
+// GLOBAL: SPEL 0x4d9a88
+extern int grid_chunk;
+// GLOBAL: SPEL 0x4d9a8c
+extern int chunks_visible;
+// FUNCTION: SPEL 0x427ad0
+int mesh_damage_collision_func(int object);
+
+// Puts the traffic on the road, every third chunk behind and before the part that is drawn at the start.
+// The name is ours.
+// Not matching yet.
+// FUNCTION: SPEL 0x40ca70
+void init_traffic()
+{
+    int side, direction, behaviour, i;
+    if (!reversed) {
+        side = 1;
+        direction = 1;
+    } else {
+        side = 0;
+        direction = 0;
+    }
+    for (i = 0; i < cars_along / 2; i++) {
+        int chunk = wrap_chunk(grid_chunk - chunks_visible - i * 3 - 5);
+        int type = traffic_types[rand() % 12].type;
+        behaviour = traffic_types[rand() % 12].behaviour;
+        int object = add_car(type, chunk, 0, side, direction, handle_traffic_ai, mesh_damage_collision_func, 2);
+        add_ai(object, behaviour, waypoint_at(chunk, 0, side), 0);
+        vehicles[object].on = 0;
+    }
+    for (i = 0; i < cars_along / 2; i++) {
+        int type = traffic_types[rand() % 12].type;
+        behaviour = traffic_types[rand() % 12].behaviour;
+        int chunk = wrap_chunk(grid_chunk + chunks_visible + i * 3 + 5);
+        int object = add_car(type, chunk, 0, side, direction, handle_traffic_ai, mesh_damage_collision_func, 2);
+        add_ai(object, behaviour, waypoint_at(chunk, 0, side), 0);
+        vehicles[object].on = 0;
+    }
+    if (!reversed) {
+        side = 0;
+        direction = 0;
+    } else {
+        side = 1;
+        direction = 1;
+    }
+    for (i = 0; i < cars_against / 2; i++) {
+        int type = traffic_types[rand() % 12].type;
+        behaviour = traffic_types[rand() % 12].behaviour;
+        int chunk = wrap_chunk(grid_chunk - chunks_visible - i * 3 - 5);
+        int object = add_car(type, chunk, 0, side, direction, handle_traffic_ai, mesh_damage_collision_func, 2);
+        add_ai(object, behaviour, waypoint_at(chunk, 0, side), 0);
+        vehicles[object].on = 0;
+    }
+    for (i = 0; i < cars_against / 2; i++) {
+        int type = traffic_types[rand() % 12].type;
+        behaviour = traffic_types[rand() % 12].behaviour;
+        int chunk = wrap_chunk(grid_chunk + chunks_visible + i * 3 + 5);
+        int object = add_car(type, chunk, 0, side, direction, handle_traffic_ai, mesh_damage_collision_func, 2);
+        add_ai(object, behaviour, waypoint_at(chunk, 0, side), 0);
+        vehicles[object].on = 0;
+    }
 }

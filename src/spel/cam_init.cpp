@@ -12,6 +12,8 @@ public:
     void set_position(D3DVECTOR p);
     // FUNCTION: SPEL 0x4476f0
     void lock_position(int object, D3DVECTOR offset);
+    // FUNCTION: SPEL 0x447770
+    void set_position_offset(D3DVECTOR offset);
     // FUNCTION: SPEL 0x4477c0
     void unlock_position();
     // FUNCTION: SPEL 0x4477f0
@@ -26,6 +28,8 @@ public:
     void unlock_target();
     // FUNCTION: SPEL 0x4475a0
     void enable_dampening(float factor);
+    // FUNCTION: SPEL 0x4476d0
+    void disable_dampening();
     void set_f7c(int n) { f7c = n; }
     char pad00[8];
     D3DVECTOR position;      // +0x08
@@ -164,7 +168,7 @@ void change_active_camera(int camera)
         game_cameras.active = 5;
         game_cameras.view_chunk = vehicles[followed_object].chunk;
         game_cameras.chunks[5] = vehicles[followed_object].chunk;
-        cameras[game_cameras.ids[5]].f7c = 0;
+        cameras[game_cameras.ids[5]].set_f7c(0);
         break;
     case 8:
         game_cameras.active = 8;
@@ -217,6 +221,128 @@ void follow_object(int object)
     game_cameras.view_chunk = vehicles[followed_object].chunk;
     game_cameras.chunks[0] = vehicles[followed_object].chunk;
     set_view(current_view);
+}
+
+// One of the views of the first camera around the car it follows: 0 far, 1 behind, 3 inside, 5 backwards,
+// 6 to 9 from its corners. The name is ours.
+// FUNCTION: SPEL 0x414b70
+void set_view(int view)
+{
+    D3DVECTOR place(0.0f, 0.0f, 0.0f);
+    D3DVECTOR target(0.0f, 10.0f, 0.0f);
+    current_view = view;
+    switch (view) {
+    case 0:
+        place.y = 25.0f;
+        place.z = -100.0f;
+        cameras[game_cameras.ids[0]].set_position_offset(place);
+        change_active_camera(0);
+        cameras[game_cameras.ids[0]].set_f7c(0);
+        cameras[game_cameras.ids[0]].lock_target(vehicles[followed_object].d3d, target);
+        vehicles[followed_object].visible = 1;
+        cameras[game_cameras.ids[0]].enable_dampening(0.7f * 0.35f);
+        break;
+    case 1:
+        place.y = 25.0f;
+        place.z = -60.0f;
+        cameras[game_cameras.ids[0]].set_position_offset(place);
+        change_active_camera(0);
+        cameras[game_cameras.ids[0]].set_f7c(0);
+        cameras[game_cameras.ids[0]].lock_target(vehicles[followed_object].d3d, target);
+        vehicles[followed_object].visible = 1;
+        cameras[game_cameras.ids[0]].enable_dampening(0.7f * 0.35f);
+        break;
+    case 2:
+        place.y = 38.0f;
+        place.z = -55.0f;
+        cameras[game_cameras.ids[0]].set_position_offset(place);
+        change_active_camera(0);
+        cameras[game_cameras.ids[0]].set_f7c(0);
+        cameras[game_cameras.ids[0]].lock_target(vehicles[followed_object].d3d, target);
+        vehicles[followed_object].visible = 1;
+        cameras[game_cameras.ids[0]].enable_dampening(0.7f * 0.35f);
+        break;
+    case 10:
+        place.y = 45.0f;
+        place.z = -55.0f;
+        cameras[game_cameras.ids[0]].set_position_offset(place);
+        change_active_camera(0);
+        cameras[game_cameras.ids[0]].set_f7c(0);
+        cameras[game_cameras.ids[0]].lock_target(vehicles[followed_object].d3d, target);
+        vehicles[followed_object].visible = 1;
+        cameras[game_cameras.ids[0]].enable_dampening(0.7f * 0.35f);
+        break;
+    case 3:
+        place.y = 15.5f;
+        place.z = -1.0f;
+        cameras[game_cameras.ids[0]].set_position_offset(place);
+        change_active_camera(0);
+        cameras[game_cameras.ids[0]].set_f7c(1);
+        cameras[game_cameras.ids[0]].unlock_target();
+        vehicles[followed_object].visible = 0;
+        cameras[game_cameras.ids[0]].disable_dampening();
+        break;
+    case 4:
+        place.x = 25.0f;
+        place.y = 15.0f;
+        place.z = -50.0f;
+        cameras[game_cameras.ids[0]].set_position_offset(place);
+        change_active_camera(0);
+        cameras[game_cameras.ids[0]].set_f7c(0);
+        cameras[game_cameras.ids[0]].unlock_target();
+        vehicles[followed_object].visible = 1;
+        cameras[game_cameras.ids[0]].disable_dampening();
+        break;
+    case 5:
+        place.y = 23.0f;
+        place.z = 40.0f;
+        cameras[game_cameras.ids[0]].set_position_offset(place);
+        change_active_camera(0);
+        cameras[game_cameras.ids[0]].set_f7c(0);
+        cameras[game_cameras.ids[0]].lock_target(vehicles[followed_object].d3d, target);
+        vehicles[followed_object].visible = 1;
+        break;
+    case 6:
+        place.x = -30.0f;
+        place.y = 15.0f;
+        place.z = 60.0f;
+        cameras[game_cameras.ids[0]].set_position_offset(place);
+        change_active_camera(0);
+        cameras[game_cameras.ids[0]].set_f7c(0);
+        cameras[game_cameras.ids[0]].lock_target(vehicles[followed_object].d3d, target);
+        vehicles[followed_object].visible = 1;
+        break;
+    case 7:
+        place.x = 25.0f;
+        place.y = 15.0f;
+        place.z = -50.0f;
+        cameras[game_cameras.ids[0]].set_position_offset(place);
+        change_active_camera(0);
+        cameras[game_cameras.ids[0]].set_f7c(0);
+        cameras[game_cameras.ids[0]].lock_target(vehicles[followed_object].d3d, target);
+        vehicles[followed_object].visible = 1;
+        break;
+    case 8:
+        place.x = -20.0f;
+        place.y = 9.0f;
+        place.z = -30.0f;
+        cameras[game_cameras.ids[0]].set_position_offset(place);
+        change_active_camera(0);
+        cameras[game_cameras.ids[0]].set_f7c(0);
+        cameras[game_cameras.ids[0]].lock_target(vehicles[followed_object].d3d, target);
+        vehicles[followed_object].visible = 1;
+        break;
+    case 9:
+        place.x = -25.0f;
+        place.y = 55.0f;
+        place.z = -30.0f;
+        cameras[game_cameras.ids[0]].set_position_offset(place);
+        change_active_camera(0);
+        cameras[game_cameras.ids[0]].set_f7c(0);
+        cameras[game_cameras.ids[0]].lock_target(vehicles[followed_object].d3d, target);
+        vehicles[followed_object].visible = 1;
+        break;
+    }
 }
 
 // FUNCTION: SPEL 0x414b60

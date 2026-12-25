@@ -14,13 +14,11 @@ struct Contact {
     int type;                // +0x04 0 the world, 1 another object
     int a;                   // +0x08 the two objects
     int b;                   // +0x0c
-    float x, y, z;           // +0x10 the place on the car
+    D3DVECTOR at;            // +0x10 the place on the car
     D3DVECTOR normal;        // +0x1c
 };
 // GLOBAL: SPEL 0x4e6760
 extern Contact contact_record;
-// FUNCTION: SPEL 0x406800
-void init_ai(int object, int a, int waypoint, int b);
 // FUNCTION: SPEL 0x427de0
 int player_hit(int object);
 
@@ -29,7 +27,7 @@ void player_to_ai()
 {
     int waypoint = vehicles[player_object].waypoint;
     if (player_ai == -1) {
-        init_ai(player_object, 0, waypoint, 0);
+        add_ai(player_object, 0, waypoint, 0);
         player_ai = vehicles[player_object].ai;
     }
     ai_instances[vehicles[player_object].ai].waypoint = waypoint;
@@ -57,8 +55,35 @@ int handle_player_contact()
 #define PLR_CAR "C:\\work\\A2racII\\Game\\plr_car.cpp"
 // FUNCTION: SPEL 0x427190
 void damage_object(int object, Contact *c);
+// FUNCTION: SPEL 0x448e30
+D3DVECTOR rotate_around_y(D3DVECTOR v, int angle);
+
+// The hit with its cars exchanged: the place as the second car sees it. The name is ours.
+// Not matching yet.
 // FUNCTION: SPEL 0x427730
-Contact swap_contact(Contact *c);
+void swap_contact(Contact *swapped, Contact *c)
+{
+    trace("-> Inverting collision structure.\n");
+    *swapped = *c;
+    trace("Source: object1 = %d, object 2 = %d.\n", c->a, c->b);
+    swapped->a = c->b;
+    swapped->b = c->a;
+    D3DVECTOR r, v;
+    v = c->at * 10.0f;
+    trace("Source: point = (%f, %f, %f).\n", v.x, v.y, v.z);
+    trace("Object1 y-angle = %f.\n", d3d_objects[vehicles[c->a].d3d].yaw);
+    v = rotate_around_y(v, (int)d3d_objects[vehicles[c->a].d3d].yaw);
+    trace("Rotating: vector = (%f, %f, %f).\n", v.x, v.y, v.z);
+    v += d3d_objects[vehicles[c->a].d3d].pos;
+    trace("Translating: position = (%f, %f, %f), vector = (%f, %f, %f).\n", d3d_objects[vehicles[c->a].d3d].pos.x, d3d_objects[vehicles[c->a].d3d].pos.y, d3d_objects[vehicles[c->a].d3d].pos.z, v.x, v.y, v.z);
+    v.x -= d3d_objects[vehicles[c->b].d3d].pos.x;
+    v.y -= d3d_objects[vehicles[c->b].d3d].pos.y;
+    v.z -= d3d_objects[vehicles[c->b].d3d].pos.z;
+    trace("Translating: position2 = (%f, %f, %f), vector = (%f, %f, %f).\n", d3d_objects[vehicles[c->b].d3d].pos.x, d3d_objects[vehicles[c->b].d3d].pos.y, d3d_objects[vehicles[c->b].d3d].pos.z, v.x, v.y, v.z);
+    r = rotate_around_y(v, (int)-d3d_objects[vehicles[c->b].d3d].yaw);
+    trace("Rotating: angle = %f, vector = (%f, %f, %f).\n", -d3d_objects[vehicles[c->b].d3d].yaw, v.x, v.y, v.z);
+    swapped->at = r * 0.1f;
+}
 
 // The name is the game's own.
 // FUNCTION: SPEL 0x427ad0
@@ -77,7 +102,8 @@ int mesh_damage_collision_func(int object)
         }
         if (vehicles[contact_record.b].collision == (void (*)(int))mesh_damage_collision_func) {
             trace("Object2 has collision function...\n");
-            Contact swapped = swap_contact(&contact_record);
+            Contact swapped;
+            swap_contact(&swapped, &contact_record);
             trace("Handling damage for object2 [%d].\n", contact_record.b);
             damage_object(contact_record.b, &swapped);
         }
@@ -744,15 +770,15 @@ void handle_mesh_damage(int object, Contact *contact)
     }
     trace("Edges: l_x_max = %f, l_x_min = %f, l_z_max = %f, l_z_min = %f.\n", l_x_max, l_x_min, l_z_max, l_z_min);
     trace("Other stuff.\n");
-    trace("Collision point: x = %f, z = %f.\n", contact->x, contact->z);
+    trace("Collision point: x = %f, z = %f.\n", contact->at.x, contact->at.z);
     int l_width_zone = 0;
-    float x = contact->x * 10.0f;
+    float x = contact->at.x * 10.0f;
     if (x > l_x_max * 0.6f)
         l_width_zone = 1;
     if (x < l_x_min * 0.6f)
         l_width_zone = -1;
     int l_height_zone = 0;
-    float z = contact->z * 10.0f;
+    float z = contact->at.z * 10.0f;
     if (z > l_z_max * 0.6f)
         l_height_zone = 1;
     if (z < l_z_min * 0.6f)

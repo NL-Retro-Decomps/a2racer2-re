@@ -1,7 +1,76 @@
 // ai_wmap.cpp: the world mapper's slot table and its accessors (discoveries, "the world
 // mapper protocol": init_world_mapper 0x40be70, release_mapper 0x40bf20, mapper_waypoint
 // 0x40bf70). The file is named by the string evidence of 0x40b970 (spel_modules.tsv).
+#include <math.h>
 #include "spel.h"
+
+// FUNCTION: SPEL 0x4426e0
+int wrap_chunk(int chunk);
+// FUNCTION: SPEL 0x466420
+void draw_font_text(int font, int x, int y, const char *text, ...);
+
+// The waypoint closest to another one, on one side of the road or (-1) on both. It should search the
+// chunks up to range away, but the game looks at the same chunk each time. The name is ours.
+// FUNCTION: SPEL 0x40b970
+int closest_waypoint_near(int from, int side, int chunk, int range)
+{
+    D3DVECTOR p;
+    float distance;
+    int best = -1;
+    float closest = 3.4e38f;
+    if (side != 1 && side != 0 && side != -1)
+        fatal_error("%s(%d): Illegal side %d.\n", "C:\\work\\A2racII\\Game\\ai_wmap.cpp", 126, side);
+    D3DVECTOR pos = waypoints[from].pos;
+    trace("Chunk = %d, Position = (%f,%f,%f).\n", chunk, pos.x, pos.y, pos.z);
+    if (side == 1 || side == -1) {
+        trace("%d waypoints on the RIGHT.\n", chunks[chunk].n_waypoints[1]);
+        for (int j = -range; j < range; j++) {
+            wrap_chunk(chunk + j);
+            for (int i = 0; i < chunks[chunk].n_waypoints[1]; i++) {
+                trace("Checking index %d.\n", i);
+                int waypoint = chunks[chunk].waypoints[1][i];
+                trace("Waypoint %d found.\n", waypoint);
+                p = waypoints[waypoint].pos;
+                trace("WP Position = (%f,%f,%f).\n", p.x, p.y, p.z);
+                D3DVECTOR d = p - pos;
+                trace("Difference = (%f,%f,%f).\n", d.x, d.y, d.z);
+                distance = sqrt(d.x * d.x + d.y * d.y + d.z * d.z);
+                trace("Distance = %f.\n", distance);
+                trace("Closest = %f.\n", closest);
+                if (distance < closest) {
+                    best = waypoint;
+                    closest = distance;
+                    trace("Setting closest wp index to %d, and distance to %f.\n", waypoint, distance);
+                }
+            }
+        }
+    }
+    if (side == 0 || side == -1) {
+        trace("%d waypoints on the LEFT.\n", chunks[chunk].n_waypoints[0]);
+        for (int j = -range; j < range; j++) {
+            wrap_chunk(chunk + j);
+            for (int i = 0; i < chunks[chunk].n_waypoints[0]; i++) {
+                trace("Checking index %d.\n", i);
+                int waypoint = chunks[chunk].waypoints[0][i];
+                trace("Waypoint %d found.\n", waypoint);
+                p = waypoints[waypoint].pos;
+                trace("WP Position = (%f,%f,%f).\n", p.x, p.y, p.z);
+                D3DVECTOR d = p - pos;
+                trace("Difference = (%f,%f,%f).\n", d.x, d.y, d.z);
+                distance = sqrt(d.x * d.x + d.y * d.y + d.z * d.z);
+                trace("Distance = %f.\n", distance);
+                trace("Closest = %f.\n", closest);
+                if (distance < closest) {
+                    best = waypoint;
+                    closest = distance;
+                    trace("Setting closest wp index to %d, and distance to %f.\n", waypoint, distance);
+                }
+            }
+        }
+    }
+    trace("Return WP index %d.\n", best);
+    return best;
+}
 
 // Clears all eight mapper slots: object, chunk and waypoint to -1, f10 and f14 to 0. Does not
 // touch f0c. No caller found in the binary. The name is ours.
@@ -84,6 +153,107 @@ int mapper_waypoint(int mapper)
     if (mapper >= 8 && mapper < 0)
         return -1;
     return mapper_slots[mapper].waypoint;
+}
+
+inline int next_of(int waypoint) { return waypoints[waypoint].next; }
+inline int prev_of(int waypoint) { return waypoints[waypoint].prev; }
+inline int lane_up_of(int waypoint) { return waypoints[waypoint].lane_up; }
+inline int lane_down_of(int waypoint) { return waypoints[waypoint].lane_down; }
+
+// The waypoint next to one in a direction, as the car sees it: 0 left, 1 ahead, 2 right, 3 behind. It
+// depends on the car's side of the road and on which way it drives; -1 when there is none. The name is ours.
+// FUNCTION: SPEL 0x40bf90
+int mapper_link(int mapper, int waypoint, int direction)
+{
+    int i;
+    if (mapper_slots[mapper].f14 == 1 && mapper_slots[mapper].f10 == 1) {
+        switch (direction) {
+        case 0:
+            return lane_up_of(waypoint);
+        case 1:
+            return next_of(waypoint);
+        case 2:
+            return lane_down_of(waypoint);
+        case 3:
+            return prev_of(waypoint);
+        default:
+            return -1;
+        }
+    } else if (mapper_slots[mapper].f14 == -1 && mapper_slots[mapper].f10 == -1) {
+        int chunk = wrap_chunk(mapper_slots[mapper].chunk + 1);
+        switch (direction) {
+        case 0:
+            for (i = 0; i < chunks[chunk].n_waypoints[0]; i++) {
+                int link = waypoints[chunks[chunk].waypoints[0][i]].lane_up;
+                if (link == waypoint)
+                    return link;
+            }
+            return -1;
+        case 1:
+            return prev_of(waypoint);
+        case 2:
+            if (waypoints[waypoint].chunk & 8) {
+                draw_font_text(0, 10, 50, "%d: SIDESWITCH FROM LEFT SIDE BACKWARD TO RIGHT SIDE FORWARD", 0);
+                return next_of(closest_waypoint_near(waypoint, 1, mapper_slots[mapper].chunk, 10));
+            }
+            for (i = 0; i < chunks[chunk].n_waypoints[0]; i++) {
+                int link = waypoints[chunks[chunk].waypoints[0][i]].lane_down;
+                if (link == waypoint)
+                    return link;
+            }
+            return -1;
+        case 3:
+            return next_of(waypoint);
+        default:
+            return -1;
+        }
+    } else if (mapper_slots[mapper].f14 == 1 && mapper_slots[mapper].f10 == -1) {
+        int chunk = wrap_chunk(mapper_slots[mapper].chunk - 1);
+        switch (direction) {
+        case 0:
+            for (i = 0; i < chunks[chunk].n_waypoints[1]; i++) {
+                int link = waypoints[chunks[chunk].waypoints[1][i]].lane_up;
+                if (link == waypoint)
+                    return link;
+            }
+            return -1;
+        case 1:
+            return prev_of(waypoint);
+        case 2:
+            if (waypoints[waypoint].chunk & 8) {
+                draw_font_text(0, 10, 50, "%d: SIDESWITCH FROM RIGHT SIDE BACKWARD TO LEFT SIDE FORWARD", 0);
+                return next_of(closest_waypoint_near(waypoint, 0, mapper_slots[mapper].chunk, 10));
+            }
+            for (i = 0; i < chunks[chunk].n_waypoints[1]; i++) {
+                int link = waypoints[chunks[chunk].waypoints[1][i]].lane_down;
+                if (link == waypoint)
+                    return link;
+            }
+            return -1;
+        case 3:
+            return next_of(waypoint);
+        default:
+            return -1;
+        }
+    } else if (mapper_slots[mapper].f14 == -1 && mapper_slots[mapper].f10 == 1) {
+        switch (direction) {
+        case 0:
+            if (waypoints[waypoint].chunk & 8) {
+                draw_font_text(0, 10, 50, "%d: SIDESWITCH FROM RIGHT SIDE FORWARD TO LEFT SIDE BACKWARD", 0);
+                return prev_of(closest_waypoint_near(waypoint, 1, mapper_slots[mapper].chunk, 10));
+            }
+            return lane_up_of(waypoint);
+        case 1:
+            return next_of(waypoint);
+        case 2:
+            return lane_down_of(waypoint);
+        case 3:
+            return prev_of(waypoint);
+        default:
+            return -1;
+        }
+    }
+    return -1;
 }
 
 // Copies the three numbers at +0x08..+0x0f of a runtime waypoint to out and returns 1;

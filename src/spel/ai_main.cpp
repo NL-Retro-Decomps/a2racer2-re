@@ -1,5 +1,6 @@
 // ai_main.cpp: the traffic's AI (discoveries "handle_basic_ai", "The AI instance records"). The
 // file is named by its asserts' __FILE__.
+#include <stdlib.h>
 #include "spel.h"
 
 // GLOBAL: SPEL 0x4a5b88
@@ -50,6 +51,81 @@ inline float bh_brake_speed(int p_behavior)
 inline float bh_range(int p_behavior)
 {
     return ai_behaviours[p_behavior].range;
+}
+
+inline float top_speed(int behavior)
+{
+    return ai_behaviours[behavior].preferred_speed;
+}
+
+// GLOBAL: SPEL 0x483850
+int start_chunk = -1;
+// FUNCTION: SPEL 0x429a20
+int find_finish_chunk();
+// FUNCTION: SPEL 0x4026c0
+int new_cop(int object);
+// FUNCTION: SPEL 0x402200
+void RESET_COP(int object, int cop);
+
+// FUNCTION: SPEL 0x406800
+void add_ai(int object, int behavior, int waypoint, int lane)
+{
+    if (start_chunk == -1)
+        start_chunk = find_finish_chunk();
+    int ai = ai_instances.get_new();
+    ai_instances[ai].skill = 1.0f;
+    int speed_trigger = 8;
+    int lane_trigger;
+    if (vehicles[object].side != 1 && vehicles[object].side != 0)
+        fatal_error("%s(%d): obj_side(%d) = %d is illegal!.\n", "C:\\work\\A2racII\\Game\\ai_main.CPP", 630, object, vehicles[object].side);
+    if (vehicles[object].side == 1)
+        lane_trigger = 18;
+    if (vehicles[object].side == 0)
+        lane_trigger = 40;
+    trace("Adding ai to object %d, at waypoint %d. AI-INDEX = %d, behavior = %d\n", object, waypoint, ai, behavior);
+    ai_instances[ai].behaviour = behavior;
+    ai_instances[ai].waypoint = waypoint;
+    ai_instances[ai].next_waypoint = waypoint;
+    if (behavior == 0)
+        ai_instances[ai].max_speed = 0;
+    else
+        ai_instances[ai].max_speed = 500.0f;
+    ai_instances[ai].f20 = 15;
+    trace("bh_top_speed(p_behavior) = %f.\n", top_speed(behavior));
+    ai_instances[ai].chosen_speed = top_speed(behavior);
+    trace("ai_chosen_speed(l_ai) = %f.\n", ai_instances[ai].chosen_speed);
+    ai_instances[ai].lane = lane;
+    ai_instances[ai].f10 = 10;
+    ai_instances[ai].state = 0;
+    ai_instances[ai].f0c = 0;
+    ai_instances[ai].f2c = 0;
+    ai_instances[ai].f30 = 0;
+    ai_instances[ai].racer_state = 0;
+    ai_instances[ai].wish = 1;
+    ai_instances[ai].finish_armed = 0;
+    ai_instances[ai].lanes = 2;
+    vehicles[object].ai = ai;
+    vehicles[object].f38 = 1;
+    if (behavior >= 2 && behavior <= 5) {
+        backtrack_speed_trigger(object, &speed_trigger, &lane_trigger);
+        ai_trigger(ai, vehicles[object].side, speed_trigger);
+        ai_trigger(ai, vehicles[object].side, lane_trigger);
+        ai_instances[ai].skill = (rand() * (1.0f / 32767.0f)) * 0.2f - -0.9f;
+    }
+    if (behavior == 14) {
+        ai_instances[ai].cop = new_cop(object);
+        ai_instances[ai].max_speed = 0;
+        RESET_COP(object, ai_instances[ai].cop);
+    } else
+        ai_instances[ai].cop = -1;
+    ai_instances[ai].old_sample = vehicles[object].sample;
+    ai_instances[ai].sample_loop = 1;
+    ai_instances[ai].stuck_time = 0;
+    ai_instances[ai].f54 = 0;
+    ai_instances[ai].collisions = 0;
+    ai_instances[ai].progress = vehicles[object].chunk - start_chunk;
+    ai_instances[ai].chunk = vehicles[object].chunk;
+    ai_instances[ai].laps = 0;
 }
 
 // Puts an AI in a lane and reads the last speed and lane signs behind it again. The name is
