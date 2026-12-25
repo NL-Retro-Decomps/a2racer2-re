@@ -9024,3 +9024,22 @@ the pair 0x450e70 and 0x450ef0 (they ask for different counts, so a function bet
   the stack; the contact in 187.
 - A product with a member that is 0 (`across.y * n.y`) gives the game's `+ 0` from the stack; a written `+ 0.0f` is
   dropped by the compiler.
+
+## Session 48: is a mesh on the screen, and what a mesh reflects
+
+- CONFIRMED (0x456310, byte-identical): before an object goes into the drawing order the eight corners of its box
+  are put on the screen and the rectangle around them is compared with the screen. Each corner of the screen is
+  tested against the rectangle and each corner of the rectangle against the screen, always with two right-angled
+  triangles (0x456c80, 0x456da0, byte-identical). An object with no corner more than 1 in front of the camera is
+  left out. Two rectangles that cross without a corner of one in the other are missed.
+- CONFIRMED (0x45e9c0, byte-identical): the texture coordinates of a mesh that reflects its surroundings. The ray
+  from the eye is reflected in the normal; v comes from the arc sine of its height, u from the arc cosine of its
+  direction seen from above. The file's name is not known; the function's name is ours.
+- CONFIRMED: 0x456c80 and 0x456da0 belong to mesh.cpp, not to the triangles' file: on_screen has the first five of
+  its twelve tests inline and calls them for the others.
+- CONFIRMED: 0x43e1c0, the one address the tables still call "not written", is an import's jump
+  (DirectInputCreateA) with DINPUT.LIB's data after it. All of the game's own functions in spel.dat are now
+  written; the ones that differ are the near misses.
+- LIKELY: `sign` was a macro. As an inline function it uses up the compiler's room for inline code after two calls.
+- A vector times a matrix is an inline `operator*` with `operator[]`, and the three matrices are separate locals.
+  In 0x454ab0 the same forms take the difference from 128 instructions to 97.
