@@ -1,5 +1,6 @@
 // d3dlib.cpp: the Direct3D object and the display's surface. The file is named by its __FILE__;
 // the names are ours.
+// COMPILED WITH: /Ox /Ob2 /Gy
 #include "com.h"
 
 #pragma auto_inline(off)

@@ -1,5 +1,6 @@
 // viewport.cpp: the viewports, and what D3DLIB.CPP does with them. The files are named by their
 // __FILE__; the names are ours.
+// COMPILED WITH: /Ox /Ob2 /Gy
 #define ARRAY_FILE "c:\\visual~1\\dplib\\array.hpp"
 #include <array.hpp>
 #include "com.h"

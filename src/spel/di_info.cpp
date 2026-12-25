@@ -1,5 +1,6 @@
 // di_info.cpp: the list of the DirectInput devices found. The file is named by its __FILE__.
 // COMPILED AS: di_info.cpp
+// COMPILED WITH: /Ox /Ob2 /Gy
 #include "di_list.h"
 
 // Built without /Ob2, like di_dev.cpp.

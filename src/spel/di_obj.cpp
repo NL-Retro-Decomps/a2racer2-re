@@ -1,5 +1,6 @@
 // di_obj.cpp: the list of a device's objects. The file is named by its __FILE__; the names are
 // ours but those that a string gives.
+// COMPILED WITH: /Ox /Ob2 /Gy
 #include "di_dev.h"
 
 // Built without /Ob2.

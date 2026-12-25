@@ -20,6 +20,12 @@ from pe import ROOT   # noqa: E402
 FLAGS = re.search(r'CFLAGS="([^"]*)"', open(os.path.join(ROOT, 'src', 'check.sh')).read()).group(1).split()
 
 
+def flags(text):
+    """check.sh's options, with those of the file's own "COMPILED WITH:" line."""
+    m = re.search(r'^// COMPILED WITH: *(.*)', text, re.M)
+    return ' '.join(FLAGS).replace('/O2 /Ob2', m.group(1).strip() if m else '/O2 /Ob2').split()
+
+
 def main():
     if len(sys.argv) < 5:
         print(__doc__)
@@ -43,7 +49,7 @@ def main():
         obj = os.path.join(w, base + '.obj')
         if os.path.exists(obj):
             os.remove(obj)
-        subprocess.run([os.path.join(ROOT, 'reverse-engineering', 'tools', 'msvc5.sh'), 'cl'] + FLAGS
+        subprocess.run([os.path.join(ROOT, 'reverse-engineering', 'tools', 'msvc5.sh'), 'cl'] + flags(text)
                        + ['/Fo' + base + '.obj', base + '.cpp'], cwd=w, capture_output=True)
         if not os.path.exists(obj):
             res = 'does not compile'

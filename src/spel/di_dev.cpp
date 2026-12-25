@@ -1,6 +1,7 @@
 // di_dev.cpp: the input library's DirectInput devices: keyboard, mouse and joystick. The file is
 // named by its __FILE__.
 // COMPILED AS: di_dev.cpp
+// COMPILED WITH: /Ox /Ob2 /Gy
 #include "di_list.h"
 
 // The library calls its own small functions (0x43c190, 0x43bb70) where /Ob2 would take them in:

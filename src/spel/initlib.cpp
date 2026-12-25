@@ -40,3 +40,49 @@ void copy_third_to_back()
             fatal_error(" %s(%d) : blitting error (%s).", "C:\\work\\winlib\\Initlib.cpp", 641, dd_error(result));
     }
 }
+
+struct DisplayMode {
+    int width;
+    int height;
+    int bpp;
+    int lores;
+    int available;
+};
+// GLOBAL: SPEL 0x49e748
+extern DisplayMode display_modes[18];
+// GLOBAL: SPEL 0x49e728
+extern int display_mode;
+// GLOBAL: SPEL 0x49e734
+extern int display_bits;
+// GLOBAL: SPEL 0x49e738
+extern int init_flags;
+// GLOBAL: SPEL 0x49e740
+extern int init_f_49e740;
+
+// FUNCTION: SPEL 0x464ff0
+int set_init_variable(int variable, int value, int add)
+{
+    switch (variable) {
+    case 0:
+        if (value < 0 || value > 18)
+            fatal_error(" %s(%d) : error predefined screen mode variable is out of bounds", "C:\\work\\winlib\\Initlib.cpp", 469);
+        display_mode = value;
+        display_width = display_modes[value].width;
+        display_height = display_modes[value].height;
+        display_bits = display_modes[value].bpp;
+        no_draw = display_modes[value].lores;
+        break;
+    case 1:
+        if (add == 1)
+            init_flags |= value;
+        else
+            init_flags = value;
+        break;
+    case 2:
+        init_f_49e740 = value;
+        break;
+    default:
+        fatal_error(" %s(%d) : unknown variable (%d) requested", "C:\\work\\winlib\\Initlib.cpp", 488, variable);
+    }
+    return 0;
+}

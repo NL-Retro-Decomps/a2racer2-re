@@ -1,5 +1,6 @@
 // obj_phys.cpp: the vehicles' physics and drawing (obj_main.cpp in the game, by its __FILE__). The
 // names are ours but those that a string gives.
+// COMPILED WITH: /Ox /Ob2 /Gy
 #include "lib3d.h"
 
 // Built without /Ob2: the functions call each other.

@@ -1,5 +1,6 @@
 // lights3d.cpp: the light objects of LIGHT.CPP, by the __FILE__ in the first constructor. The class's
 // name c_light is in its message; the others are ours.
+// COMPILED WITH: /Ox /Ob2 /Gy
 #include <math.h>
 #include <float.h>
 #include <string.h>

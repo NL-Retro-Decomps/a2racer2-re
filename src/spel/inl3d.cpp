@@ -2,6 +2,7 @@
 // material.inl, d3dev.inl, d3dev.h) that it also holds out of line, with the checks the library is
 // built with. The file's name and the methods' are ours; here they are defined out of the class only
 // to make the compiler write them.
+// COMPILED WITH: /Ox /Ob2 /Gy
 #define ARRAY_FILE "c:\\visual~1\\dplib\\array.hpp"
 #include <array.hpp>
 #include "com.h"

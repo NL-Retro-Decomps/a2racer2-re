@@ -1,6 +1,7 @@
 // di_input.cpp: the input library's DirectInput object: its devices and what they give. The file is
 // named by its __FILE__; the names of the methods are ours.
 // COMPILED AS: di_input.cpp
+// COMPILED WITH: /Ox /Ob2 /Gy
 #include "di_list.h"
 
 // Built without /Ob2, like di_dev.cpp.

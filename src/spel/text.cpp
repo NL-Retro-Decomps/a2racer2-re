@@ -1,6 +1,7 @@
 // text.cpp: the textures. The file is named by its __FILE__ (TEXT.CPP, 0x459db0).
 // The names of the functions are ours; the array's and its type's are in the strings of its
 // constructor.
+// COMPILED WITH: /Ox /Ob2 /Gy
 #define ARRAY_FILE "c:\\visual~1\\dplib\\array.hpp"
 #include <array.hpp>
 

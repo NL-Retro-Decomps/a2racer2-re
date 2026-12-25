@@ -1,5 +1,7 @@
 // Fileio.cpp: closes files, and Mouse.cpp: draws the mouse. The files are named by their __FILE__; the
 // functions' names are ours.
+#include <stdio.h>
+
 // FUNCTION: SPEL 0x464e50
 void fatal_error(const char *fmt, ...);
 // FUNCTION: SPEL 0x464ca0
@@ -11,7 +13,7 @@ int file_number(void *file);
 // GLOBAL: SPEL 0x4f004c
 extern int resource_open;
 // GLOBAL: SPEL 0x4f003c
-extern void *resource_file;
+extern FILE *resource_file;
 // GLOBAL: SPEL 0x4f0044
 extern void *resource_list;
 // GLOBAL: SPEL 0x4fd330
@@ -85,9 +87,7 @@ extern int mouse_y;
 extern int (__stdcall *get_cursor_pos)(Point *p);
 // FUNCTION: SPEL 0x466910
 int is_key_down(int key);
-// FUNCTION: SPEL 0x46e260
 void draw_mouse(int focus);
-// FUNCTION: SPEL 0x46dfe0
 void save_under_mouse(int focus);
 // FUNCTION: SPEL 0x468db0
 void clip_blit(int focus, int image, int x, int y, int mode);
@@ -133,4 +133,192 @@ void show_mouse(int focus)
     int image = anims[mouse_anim].frames[mouse_frame].index;
     save_under_mouse(focus);
     clip_blit(focus, image, mouse_x, mouse_y, 3);
+}
+
+struct Sprite {
+    int f00, f04;
+    int width;               // +0x08
+    int height;              // +0x0c
+    int f10, f14, f18, f1c;
+};
+// GLOBAL: SPEL 0x4eff90
+extern Sprite *track_data;
+// GLOBAL: SPEL 0x49e72c
+extern int display_width;
+// GLOBAL: SPEL 0x49e730
+extern int display_height;
+struct MouseRect {
+    long left, top, right, bottom;
+};
+struct BlitSurface;
+struct BlitSurfaceMethods {
+    void *slots[5];
+    long (__stdcall *Blt)(BlitSurface *self, MouseRect *to, BlitSurface *from, MouseRect *part, unsigned long flags, void *effects); // +0x14
+};
+struct BlitSurface {
+    BlitSurfaceMethods *lpVtbl;
+};
+// GLOBAL: SPEL 0x4eabd8
+extern BlitSurface *back_buffer;
+// GLOBAL: SPEL 0x4eabdc
+extern BlitSurface *front_buffer;
+// GLOBAL: SPEL 0x4eabc0
+extern BlitSurface *third_surface;
+// GLOBAL: SPEL 0x4f0084
+extern BlitSurface *mouse_background;
+// FUNCTION: SPEL 0x465670
+void restore_surface(BlitSurface *surface);
+// FUNCTION: SPEL 0x4650c0
+const char *dd_error(long result);
+
+// Puts back what was under the pointer ("restore_mouse_button" in its message).
+// FUNCTION: SPEL 0x46e260
+void draw_mouse(int focus)
+{
+    MouseRect from, to;
+    long result;
+    int image = anims[mouse_anim].frames[mouse_frame].index;
+    int left = mouse_f_4a17ec;
+    int top = mouse_f_4a17f0;
+    int right = track_data[image].width + mouse_f_4a17ec;
+    int bottom = track_data[image].height + mouse_f_4a17f0;
+    if (right >= 0 && mouse_f_4a17ec <= display_width && bottom >= 0 && mouse_f_4a17f0 <= display_height) {
+        if (mouse_f_4a17ec < 0)
+            left = 0;
+        if (mouse_f_4a17f0 < 0)
+            top = 0;
+        if (bottom > display_height)
+            bottom = display_height;
+        if (right > display_width)
+            right = display_width;
+        if (left < right && top < bottom) {
+            from.left = 0;
+            from.top = 0;
+            from.right = right - left;
+            from.bottom = bottom - top;
+            to.left = left;
+            to.top = top;
+            to.right = right;
+            to.bottom = bottom;
+            switch (focus) {
+            case 0:
+                restore_surface(back_buffer);
+                result = back_buffer->lpVtbl->Blt(back_buffer, &to, mouse_background, &from, 0x1000000, 0);
+                if (result)
+                    fatal_error(" %s(%d) : (restore_mouse_button) blitting error %s (source -> x: %d, y: %d, bx: %d, by: %d : dest -> x: %d, y: %d, bx: %d, by: %d)", "C:\\work\\winlib\\Mouse.cpp", 654, dd_error(result), from.left, from.top, from.right, from.bottom, to.left, to.top, to.right, to.bottom);
+                break;
+            case 1:
+                restore_surface(front_buffer);
+                result = front_buffer->lpVtbl->Blt(front_buffer, &to, mouse_background, &from, 0x1000000, 0);
+                if (result)
+                    fatal_error(" %s(%d) : (restore_mouse_button) blitting error %s (source -> x: %d, y: %d, bx: %d, by: %d : dest -> x: %d, y: %d, bx: %d, by: %d)", "C:\\work\\winlib\\Mouse.cpp", 664, dd_error(result), from.left, from.top, from.right, from.bottom, to.left, to.top, to.right, to.bottom);
+                break;
+            case 2:
+                restore_surface(third_surface);
+                result = third_surface->lpVtbl->Blt(third_surface, &to, mouse_background, &from, 0x1000000, 0);
+                if (result)
+                    fatal_error(" %s(%d) : (restore_mouse_button) blitting error %s (source -> x: %d, y: %d, bx: %d, by: %d : dest -> x: %d, y: %d, bx: %d, by: %d)", "C:\\work\\winlib\\Mouse.cpp", 674, dd_error(result), from.left, from.top, from.right, from.bottom, to.left, to.top, to.right, to.bottom);
+                break;
+            }
+        }
+    }
+}
+
+// GLOBAL: SPEL 0x4a17f4
+extern int mouse_f_4a17f4;
+// GLOBAL: SPEL 0x4a17f8
+extern int mouse_f_4a17f8;
+
+// Keeps what is under the pointer ("store_mouse_button" in its message).
+// FUNCTION: SPEL 0x46dfe0
+void save_under_mouse(int focus)
+{
+    MouseRect from, to;
+    long result;
+    int image = anims[mouse_anim].frames[mouse_frame].index;
+    int left = mouse_x;
+    int top = mouse_y;
+    int right = track_data[image].width + mouse_x;
+    int bottom = track_data[image].height + mouse_y;
+    if (right >= 0 && mouse_x <= display_width && bottom >= 0 && mouse_y <= display_height) {
+        if (mouse_x < 0)
+            left = 0;
+        if (mouse_y < 0)
+            top = 0;
+        if (bottom > display_height)
+            bottom = display_height;
+        if (right > display_width)
+            right = display_width;
+        if (left < right && top < bottom) {
+            to.left = left;
+            to.top = top;
+            to.right = right;
+            to.bottom = bottom;
+            from.left = 0;
+            from.top = 0;
+            from.right = right - left;
+            from.bottom = bottom - top;
+            switch (focus) {
+            case 0:
+                restore_surface(back_buffer);
+                result = mouse_background->lpVtbl->Blt(mouse_background, &from, back_buffer, &to, 0x1000000, 0);
+                if (result)
+                    fatal_error(" %s(%d) : (store_mouse_button) blitting error %s (source -> x: %d, y: %d, bx: %d, by: %d : dest -> x: %d, y: %d, bx: %d, by: %d)", "C:\\work\\winlib\\Mouse.cpp", 557, dd_error(result), to.left, to.top, to.right, to.bottom, from.left, from.top, from.right, from.bottom);
+                break;
+            case 1:
+                restore_surface(front_buffer);
+                result = mouse_background->lpVtbl->Blt(mouse_background, &from, front_buffer, &to, 0x1000000, 0);
+                if (result)
+                    fatal_error(" %s(%d) : (store_mouse_button) blitting error %s (source -> x: %d, y: %d, bx: %d, by: %d : dest -> x: %d, y: %d, bx: %d, by: %d)", "C:\\work\\winlib\\Mouse.cpp", 567, dd_error(result), to.left, to.top, to.right, to.bottom, from.left, from.top, from.right, from.bottom);
+                break;
+            case 2:
+                restore_surface(third_surface);
+                result = mouse_background->lpVtbl->Blt(mouse_background, &from, third_surface, &to, 0x1000000, 0);
+                if (result)
+                    fatal_error(" %s(%d) : (store_mouse_button) blitting error %s (source -> x: %d, y: %d, bx: %d, by: %d : dest -> x: %d, y: %d, bx: %d, by: %d)", "C:\\work\\winlib\\Mouse.cpp", 577, dd_error(result), to.left, to.top, to.right, to.bottom, from.left, from.top, from.right, from.bottom);
+                break;
+            }
+            mouse_f_4a17f4 = mouse_f_4a17ec;
+            mouse_f_4a17f8 = mouse_f_4a17f0;
+            mouse_f_4a17ec = mouse_x;
+            mouse_f_4a17f0 = mouse_y;
+        }
+    }
+}
+
+// GLOBAL: SPEL 0x4f0034
+extern long resource_end;
+// GLOBAL: SPEL 0x4f0048
+extern long resource_start;
+
+// fseek, inside the resource file when that is the file.
+// FUNCTION: SPEL 0x46d780
+int seek_resource(FILE *file, long offset, int from)
+{
+    if (!file)
+        fatal_error("%s(%d) : null ptr assignment !", "C:\\work\\winlib\\Fileio.cpp", 143);
+    if (!resource_open)
+        return fseek(file, offset, from);
+    int resource = file_number(resource_file);
+    if (file_number(file) != resource)
+        return fseek(file, offset, from);
+    switch (from) {
+    case SEEK_SET:
+        if (offset + resource_start > resource_end || offset + resource_start < resource_start) {
+            fatal_error("%s(%d) : fseeking past end or begin of file!", "C:\\work\\winlib\\Fileio.cpp", 165);
+            return 1001;
+        }
+        return fseek(resource_file, offset + resource_start, SEEK_SET);
+    case SEEK_CUR:
+        return fseek(resource_file, resource_start + offset, SEEK_SET);
+    case SEEK_END:
+        if (offset + resource_end > resource_end) {
+            fatal_error("%s(%d) : fseeking past end file! (%d,%d,%d)", "C:\\work\\winlib\\Fileio.cpp", 173, resource_start, resource_end, offset);
+            return 1001;
+        }
+        return fseek(resource_file, offset + resource_end, SEEK_SET);
+    default:
+        fatal_error("%s(%d) : illegal fseek cmd.\n", "C:\\work\\winlib\\Fileio.cpp", 180);
+        return 1001;
+    }
 }

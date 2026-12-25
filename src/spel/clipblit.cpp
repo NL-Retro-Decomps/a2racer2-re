@@ -34,3 +34,55 @@ void set_clip(int left, int top, int right, int bottom)
     clip_bottom = bottom;
     clip_set = 1;
 }
+
+struct ClipSurfaceDescription {
+    unsigned long size;      // +0x00
+    unsigned long flags;     // +0x04
+    long height;             // +0x08
+    long width;              // +0x0c
+    char pad10[0x5c];
+};
+struct ClipSurface;
+struct ClipSurfaceMethods {
+    void *slots[5];
+    long (__stdcall *Blt)(ClipSurface *self, void *to, ClipSurface *from, void *part, unsigned long flags, void *effects); // +0x14
+    void *slots18[16];
+    long (__stdcall *GetSurfaceDesc)(ClipSurface *self, ClipSurfaceDescription *d); // +0x58
+};
+struct ClipSurface {
+    ClipSurfaceMethods *lpVtbl;
+};
+struct ClipRect {
+    long left, top, right, bottom;
+};
+// FUNCTION: SPEL 0x4650c0
+const char *dd_error(long result);
+
+// The name is the game's own, by the messages.
+// FUNCTION: SPEL 0x469a20
+int blt_surf_2_surf(ClipSurface *source, ClipSurface *dest)
+{
+    ClipRect to, from;
+    ClipSurfaceDescription s, d;
+    long result;
+    s.size = sizeof(s);
+    s.flags = 6;
+    d.size = sizeof(d);
+    d.flags = 6;
+    result = source->lpVtbl->GetSurfaceDesc(source, &s);
+    if (result)
+        fatal_error(" %s(%d) : DDError: blt_surf_2_surf : getting source surface desc (%s).", "C:\\work\\winlib\\Clipblit.cpp", 1498, dd_error(result));
+    result = dest->lpVtbl->GetSurfaceDesc(dest, &d);
+    if (result)
+        fatal_error(" %s(%d) : DDError: blt_surf_2_surf : getting dest surface desc (%s).", "C:\\work\\winlib\\Clipblit.cpp", 1502, dd_error(result));
+    from.left = 0;
+    from.top = 0;
+    from.right = s.width;
+    from.bottom = s.height;
+    to.left = 0;
+    to.top = 0;
+    to.right = d.width;
+    to.bottom = d.height;
+    result = dest->lpVtbl->Blt(dest, &to, source, &from, 0x1000000, 0);
+    return result == 0;
+}

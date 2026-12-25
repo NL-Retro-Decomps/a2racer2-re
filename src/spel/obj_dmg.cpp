@@ -1,4 +1,5 @@
 // obj_dmg.cpp: a mesh's damage, read from a file. The file is named by its __FILE__; the names are ours.
+// COMPILED WITH: /Ox /Ob2 /Gy
 #define ARRAY_FILE "c:\\visual~1\\dplib\\array.hpp"
 #define ARRAY_NO_CHECKS
 #include <stdio.h>

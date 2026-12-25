@@ -26,6 +26,24 @@ void check_racer_trigger(int object, int chunk)
     check_trigger(((int *)&waypoints[vehicles[object].waypoint])[1], ai, object);
 }
 
+// The start of a racer's progress. The name and the fields' are ours.
+struct RacerProgress {
+    int f00;
+    int chunk;               // +0x04
+    int f08, f0c, f10;
+    void init(int ai);
+};
+
+// FUNCTION: SPEL 0x409500
+void RacerProgress::init(int ai)
+{
+    f00 = -1;
+    chunk = vehicles[ai_records[ai].object].chunk;
+    f08 = -1;
+    f0c = 0;
+    f10 = 0;
+}
+
 // FUNCTION: SPEL 0x409540
 void track_racer_progress(int ai)
 {
@@ -91,4 +109,45 @@ void tune_racers()
                 car_tweaks[ai_records[i].control.car_type].field[12 + g] *= factors[difficulty_modifier];
         }
     }
+}
+
+// FUNCTION: SPEL 0x446a10
+int in_reach(int object, int other);
+
+struct CarEntry {
+    int used;                // +0x00
+    int object;              // +0x04
+    int kind;                // +0x08 4 = police
+};
+// GLOBAL: SPEL 0x4a64a0
+extern CarEntry car_list[250];
+
+// May something come at this waypoint now? Not when the ones before and beside it are taken, nor
+// near another racer.
+// FUNCTION: SPEL 0x40b650
+int waypoint_free(int waypoint, int object, int always)
+{
+    if (!always) {
+        if (rand() % 30)
+            return 0;
+        if (1.0f / game_timer.get_dt() < 14.5f)
+            return 0;
+    }
+    if (waypoint != -1) {
+        if (waypoints[waypoint].obstacle_count != 0 || waypoints[waypoints[waypoint].next].obstacle_count != 0 || waypoints[waypoints[waypoint].prev].obstacle_count != 0)
+            return 0;
+        int next = waypoints[waypoint].next;
+        if (next != -1)
+            if (waypoints[next].obstacle_count)
+                return 0;
+        int prev = waypoints[waypoint].prev;
+        if (prev != -1)
+            if (waypoints[prev].obstacle_count)
+                return 0;
+    }
+    for (int i = 0; i < 250; i++) {
+        if (car_list[i].used && vehicles[car_list[i].object].on && in_reach(object, car_list[i].object) && car_list[i].object != object)
+            return 0;
+    }
+    return 1;
 }

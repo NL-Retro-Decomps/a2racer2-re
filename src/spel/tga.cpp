@@ -1,4 +1,5 @@
 // tga.cpp: Targa pictures. The file is named by its __FILE__ (TGA.CPP, 0x49e294).
+// COMPILED WITH: /Ox /Ob2 /Gy
 #include <stdio.h>
 
 void fatal_error(const char *fmt, ...);

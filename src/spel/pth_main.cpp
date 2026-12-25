@@ -1,6 +1,7 @@
 // pth_main.cpp: the paths that trains, planes, buses and the like follow. The file is named by its
 // __FILE__; the names are ours.
 #include "spel.h"
+#include <math.h>
 #include <stdlib.h>
 #include <stdio.h>
 
@@ -311,4 +312,90 @@ int start_bus(int path)
     p.closed = 0;
     start_path(&p);
     return 1;
+}
+
+// GLOBAL: SPEL 0x49b014
+extern float angle_units;
+// GLOBAL: SPEL 0x47fc6c
+extern const float pi;
+// GLOBAL: SPEL 0x47fc70
+extern const float two_pi;
+// FUNCTION: SPEL 0x433b10
+D3DVECTOR path_point(int path, int steps, int step, float t, int closed);
+
+// Moves the object a step along its path; 1 when the player reaches the path's last chunk.
+// FUNCTION: SPEL 0x434670
+int move_sound_path(PathObject *p)
+{
+    int object = p->object;
+    D3DVECTOR pos, next;
+    sndfx_play_object_sample(object, 1);
+    if (p->step < p->steps - 2) {
+        pos = path_point(p->path, p->steps, p->step, p->t, p->closed);
+        next = path_point(p->path, p->steps, p->step + 1, p->t, p->closed);
+    }
+    vehicles[object].chunk = player_chunk;
+    if (p->step < p->steps - 2) {
+        p->step++;
+        D3DVECTOR d = next - pos;
+        d3d_objects[vehicles[object].d3d].yaw = (float)((atan2(d.z, d.x) - pi * 0.5f) * angle_units / two_pi);
+        d3d_objects[vehicles[object].d3d].pos = pos;
+        d3d_objects[vehicles[object].d3d].update_lod();
+    }
+    if (paths[p->path].end_chunk != 0 && paths[p->path].end_chunk == player_chunk) {
+        p->running = 0;
+        return 1;
+    }
+    return 0;
+}
+
+// The same without the sound.
+// FUNCTION: SPEL 0x4348f0
+int move_quiet_path(PathObject *p)
+{
+    int object = p->object;
+    D3DVECTOR pos, next;
+    if (p->step < p->steps - 2) {
+        pos = path_point(p->path, p->steps, p->step, p->t, p->closed);
+        next = path_point(p->path, p->steps, p->step + 1, p->t, p->closed);
+    }
+    vehicles[object].chunk = player_chunk;
+    if (p->step < p->steps - 2) {
+        p->step++;
+        D3DVECTOR d = next - pos;
+        d3d_objects[vehicles[object].d3d].yaw = (float)((atan2(d.z, d.x) - pi * 0.5f) * angle_units / two_pi);
+        d3d_objects[vehicles[object].d3d].pos = pos;
+        d3d_objects[vehicles[object].d3d].update_lod();
+    }
+    if (paths[p->path].end_chunk != 0 && paths[p->path].end_chunk == player_chunk) {
+        p->running = 0;
+        return 1;
+    }
+    return 0;
+}
+
+// The same as 0x434670.
+// FUNCTION: SPEL 0x434b60
+int move_sound_path_2(PathObject *p)
+{
+    int object = p->object;
+    D3DVECTOR pos, next;
+    sndfx_play_object_sample(object, 1);
+    if (p->step < p->steps - 2) {
+        pos = path_point(p->path, p->steps, p->step, p->t, p->closed);
+        next = path_point(p->path, p->steps, p->step + 1, p->t, p->closed);
+    }
+    vehicles[object].chunk = player_chunk;
+    if (p->step < p->steps - 2) {
+        p->step++;
+        D3DVECTOR d = next - pos;
+        d3d_objects[vehicles[object].d3d].yaw = (float)((atan2(d.z, d.x) - pi * 0.5f) * angle_units / two_pi);
+        d3d_objects[vehicles[object].d3d].pos = pos;
+        d3d_objects[vehicles[object].d3d].update_lod();
+    }
+    if (paths[p->path].end_chunk != 0 && paths[p->path].end_chunk == player_chunk) {
+        p->running = 0;
+        return 1;
+    }
+    return 0;
 }

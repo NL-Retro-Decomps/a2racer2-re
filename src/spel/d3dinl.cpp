@@ -30,12 +30,15 @@ class DeviceStates {
 public:
     void set_shade_mode(int mode);
     void set_blending(int mode);
+    void set_filtering(int linear);
 
     char pad00[0x25c];
     IDirect3DDevice_ *device;    // +0x25c
     char pad260[0x44];
     int blending;                // +0x2a4
-    char pad2a8[0x18];
+    char pad2a8[0xc];
+    int filtering;               // +0x2b4
+    char pad2b8[8];
     int shade_mode;              // +0x2c0
 };
 
@@ -58,6 +61,30 @@ void DeviceStates::set_blending(int mode)
         long result = device->SetRenderState(21, mode);
         if (result)
             fatal_error(" %s(%d) : *BLENDING* error setting render state <%s>\n", "n:\\libraries\\a2racerii\\win3ddp\\versie_1\\include\\d3dev.inl", 565, d3d_error(result));
+    }
+}
+
+// FUNCTION: SPEL 0x41b250
+void DeviceStates::set_filtering(int linear)
+{
+    long result;
+    if (filtering != linear) {
+        filtering = linear;
+        if (linear == 0) {
+            result = device->SetRenderState(17, 1);
+            if (result)
+                fatal_error(" %s(%d) : *FILTERING* error setting light state <%s>\n", "n:\\libraries\\a2racerii\\win3ddp\\versie_1\\include\\d3dev.inl", 354, d3d_error(result));
+            result = device->SetRenderState(18, 1);
+            if (result)
+                fatal_error(" %s(%d) : *FILTERING* error setting light state <%s>\n", "n:\\libraries\\a2racerii\\win3ddp\\versie_1\\include\\d3dev.inl", 357, d3d_error(result));
+        } else {
+            result = device->SetRenderState(17, 2);
+            if (result)
+                fatal_error(" %s(%d) : *FILTERING* error setting light state <%s>\n", "n:\\libraries\\a2racerii\\win3ddp\\versie_1\\include\\d3dev.inl", 361, d3d_error(result));
+            result = device->SetRenderState(18, 2);
+            if (result)
+                fatal_error(" %s(%d) : *FILTERING* error setting light state <%s>\n", "n:\\libraries\\a2racerii\\win3ddp\\versie_1\\include\\d3dev.inl", 364, d3d_error(result));
+        }
     }
 }
 

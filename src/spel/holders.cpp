@@ -1,6 +1,7 @@
 // holders.cpp: constructors and destructors of the 3D library's classes that hold a String or an array:
 // a Direct3D device's entry, a texture, a mesh. Their files are D3DEV.CPP, TEXT.CPP and MESH.CPP;
 // "c_mesh" and "c_texture" are the game's names, the others are ours.
+// COMPILED WITH: /Ox /Ob2 /Gy
 #define ARRAY_FILE "c:\\visual~1\\dplib\\array.hpp"
 #include <array.hpp>
 #define STRING_IN_CLASS

@@ -1,5 +1,8 @@
 // Hwinfo.cpp: the drives, display cards and screen modes; and the state of a key. The file is named by
 // its __FILE__; the functions' names are ours.
+#include <io.h>
+#include <stdio.h>
+#include <stdlib.h>
 #include <string.h>
 #include "com.h"
 
@@ -136,4 +139,77 @@ int key_is_pressed(int key, int device)
         }
     }
     return 0;
+}
+
+// GLOBAL: SPEL 0x4a0ecc
+extern int card_3dfx;
+// GLOBAL: SPEL 0x4a0ec8
+extern int second_card;
+
+// FUNCTION: SPEL 0x46d290
+DisplayCard *choose_display_card(int kind)
+{
+    switch (kind) {
+    case 3:
+        if (card_3dfx != -1) {
+            trace("using 3dfx driver %d\n", card_3dfx);
+            return &display_cards[card_3dfx];
+        }
+        break;
+    case 2:
+        if (second_card != -1) {
+            trace("using unknown secondary driver %d\n", second_card);
+            return &display_cards[second_card];
+        }
+        break;
+    case 1:
+        if (card_3dfx != -1) {
+            trace("using 3dfx driver %d\n", card_3dfx);
+            return &display_cards[card_3dfx];
+        }
+        if (second_card != -1) {
+            trace("using unknown secondary driver %d\n", second_card);
+            return &display_cards[second_card];
+        }
+        break;
+    case 4:
+        if (last_display_card != -1) {
+            trace("using user defined driver %d\n", last_display_card);
+            return &display_cards[last_display_card];
+        }
+        break;
+    }
+    return 0;
+}
+
+// GLOBAL: SPEL 0x4f0050
+extern const char *cdrom_folder;
+// GLOBAL: SPEL 0x4f0054
+extern char cdrom_letter;
+// GLOBAL: SPEL 0x4a1630
+extern const char install_error[];
+
+// Looks for a file of the game on the CD; the variable NOCD gives another drive's letter.
+// FUNCTION: SPEL 0x46db80
+void check_cdrom(const char *folder, const char *name)
+{
+    char path[260];
+    if (folder) {
+        cdrom_folder = folder;
+        sprintf(path, "x:%s\\%s", folder, name);
+    } else {
+        cdrom_folder = "\\";
+        sprintf(path, "x:\\%s", name);
+    }
+    if (getenv("NOCD")) {
+        cdrom_letter = *getenv("NOCD");
+        return;
+    }
+    int letter = find_cdrom();
+    if (letter == -1)
+        fatal_error("fatal error : no program cdrom was found\n");
+    cdrom_letter = letter;
+    path[0] = letter;
+    if (access(path, 0))
+        fatal_error(install_error);
 }
