@@ -121,7 +121,8 @@ template class T_ARRAY<TextureFormat>;
 // SYNTHETIC: SPEL 0x4640e0
 // ?exit@?$T_ARRAY@VTextureFormat@@@@QAEXXZ
 
-// FUNCTION: SPEL 0x461a40
+// SYNTHETIC: SPEL 0x461a40
+// ??0TextureFormats@@QAE@XZ
 TextureFormats::TextureFormats()
     : T_ARRAY<TextureFormat>("m_txf_drv_info", "c_txf_drv_info", 100)
 {
@@ -200,16 +201,16 @@ long __stdcall texture_format_found(SurfaceDescription *d, void *context)
         (*list)[i].kind = 3;
         (*list)[i].bits = 16;
         int total = rb + gb + bb;
-        int screen = r_bits + g_bits + b_bits;
         int chosen = list->rgb16;
+        int screen = r_bits + g_bits + b_bits;
         if (chosen == -1) {
             if (total <= screen) {
                 trace("TXFORMAT : using this texture format for rgb\n");
                 list->rgb16 = i;
             }
         } else {
-            int best = (*list)[chosen].r_bits + (*list)[chosen].b_bits + (*list)[chosen].g_bits;
-            if (total <= screen && r_pos == rp && g_pos == gp && b_pos == bp && screen - best >= screen - total) {
+            int best = (*list)[chosen].r_bits + (*list)[chosen].g_bits + (*list)[chosen].b_bits;
+            if (total <= screen && r_pos == rp && g_pos == gp && b_pos == bp && screen - total <= screen - best) {
                 trace("TXFORMAT : using this texture format for rgb\n");
                 list->rgb16 = i;
             }

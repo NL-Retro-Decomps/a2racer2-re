@@ -16,7 +16,7 @@ struct SkidMark {
     int f190c;               // +0x190c
 };
 // SYNTHETIC: SPEL 0x41d820
-// $E1
+// $E10
 // GLOBAL: SPEL 0x4acad0
 SkidMark skid_marks[20];
 // GLOBAL: SPEL 0x4cc010

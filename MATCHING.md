@@ -57,6 +57,8 @@ comes later; it shares `C:\work\winlib\` with spel.dat.
     constructor iterator, between `ai_fsm.cpp`'s two initialisers (discoveries). It changes no
     function's bytes, only the layout, which the per-function check does not see.
   - `/GX` (C++ exceptions): CONFIRMED by the frames around `new T[n]` in `T_ARRAY::init`.
+    Not for every file: `change_lane` (0x403660, `ai_lane.cpp`) has a local array with a destructor and no frame
+    for it, and matches only without `/GX` (`/GX-` in its `COMPILED WITH:` line).
   - not told apart yet: `/G3` `/G4` `/G5` `/GB`, `/Zp` (open question 62).
 - **Set-up and Wine:** `reverse-engineering/msvc5.md`.
 - **Driver:** `reverse-engineering/tools/msvc5.sh cl|link|dumpbin|lib ...` runs a VC 5.0 tool under

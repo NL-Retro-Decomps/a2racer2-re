@@ -76,8 +76,8 @@ def diff(img, ob, sec, start, end, addr, glen=None):
     A = dis(ours, addr)
     game = bytearray(img.read(addr, glen or len(ours)))
     offs = sorted(off for off, _typ, _sym in ob.relocs_in(sec, start, start + len(ours)))
-    table = {o for i, o in enumerate(offs)
-             if (i + 1 < len(offs) and offs[i + 1] == o + 4) or (i and offs[i - 1] == o - 4)}
+    have = set(offs)            # three in a row: `mov [name + reg], offset name` has two
+    table = {o + 4 * k for o in offs if o + 4 in have and o + 8 in have for k in range(3)}
     for off in table:
         for j in range(4):
             if 0 <= off - start + j < len(game):

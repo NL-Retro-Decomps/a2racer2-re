@@ -215,6 +215,7 @@ public:
         if (state)
             exit();
         if (n < 0)
+#line 285
             fatal_error(" %s(%d) : T_ARRAY(construction) illegal array size %s %s[0..%d]\n", ARRAY_FILE, __LINE__, type, name, n);
         data = new T[n];
         count = n;

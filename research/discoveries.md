@@ -8992,3 +8992,22 @@ the pair 0x450e70 and 0x450ef0 (they ask for different counts, so a function bet
   They are data.
 - The `FUNCTION:` annotation must stand directly before the definition. Before a prototype it only says where the
   function is.
+
+## Session 46: changing lanes, and the player's car on its side
+
+- CONFIRMED (0x403660): `change_lane` looks along all lanes of the car's carriageway, lets the kind of driver choose
+  one (0 traffic, 1 racer, 2 police, 3 ADAC, 4 dead, 5 to 7 around a refuelling point) and moves one lane at a time
+  towards it. In another lane than the chosen one it drives at the average of the speeds for both lanes. Kind 7
+  never sets the chosen lane.
+- CONFIRMED (0x403660): it takes `lane_left` and `lane_right` the same way whether the traffic is reversed or not.
+- CONFIRMED (0x403660): `ai_lane.cpp` was built without C++ exceptions: the function has a local array with a
+  destructor and no frame for it.
+- CONFIRMED (0x4826dc in 0x403660): `array.hpp` line 285 is the size check of the `init` that takes every element in use.
+- CONFIRMED (0x417140): `new_text3d` places a text letter by letter as 3D objects, across the line from the camera
+  to the text, and centres it. Our version still differs in 11 instructions.
+- CONFIRMED (0x43e1c0): `DirectInputCreateA` is only a jump through the import table; the 4096 bytes behind it are the
+  object table of DINPUT.LIB's keyboard format, no code of the game.
+- `texture_format_found` (0x461c00): the order of two locals took it from 6 rows to 2; the number of names declared
+  before it decides the others.
+- `fndiff.py` took two relocations 4 bytes apart (`mov [name + reg], offset name`) for a jump table and misread
+  what followed; it now asks for three.
