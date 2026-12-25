@@ -26,8 +26,9 @@ struct ScreenVertex {
 
 class c_mesh {
 public:
-    // FUNCTION: SPEL 0x455970
     void draw_clipped();
+    // FUNCTION: SPEL 0x454ab0
+    void prepare();
     // FUNCTION: SPEL 0x455700
     void draw();
     c_mesh();
@@ -49,7 +50,8 @@ public:
     }
     int type;                // +0x00
     int allocated;           // +0x04 the type of the vertices it has, 0 for none
-    char pad08[0x70];
+    int fill;                // +0x08 1 only its lines, 2 only its corners
+    char pad0c[0x6c];
     Vertex *vertices;        // +0x78
     int vertex_count;        // +0x7c
     LVertex *lvertices;      // +0x80
@@ -264,4 +266,93 @@ void draw_mesh(int i)
         d3d_meshes.get_data(i, "MESH.CPP", 238).draw_clipped();
     else
         d3d_meshes.get_data(i, "MESH.CPP", 240).draw();
+}
+
+#include "com.h"
+struct IDirect3DDevice_ : IUnknown_ {
+    virtual void __stdcall m0c() = 0;
+    virtual void __stdcall m10() = 0;
+    virtual void __stdcall m14() = 0;
+    virtual void __stdcall m18() = 0;
+    virtual void __stdcall m1c() = 0;
+    virtual void __stdcall m20() = 0;
+    virtual void __stdcall m24() = 0;
+    virtual void __stdcall m28() = 0;
+    virtual void __stdcall m2c() = 0;
+    virtual void __stdcall m30() = 0;
+    virtual void __stdcall m34() = 0;
+    virtual void __stdcall m38() = 0;
+    virtual void __stdcall m3c() = 0;
+    virtual void __stdcall m40() = 0;
+    virtual void __stdcall m44() = 0;
+    virtual void __stdcall m48() = 0;
+    virtual void __stdcall m4c() = 0;
+    virtual void __stdcall m50() = 0;
+    virtual void __stdcall m54() = 0;
+    virtual void __stdcall m58() = 0;
+    virtual long __stdcall SetRenderState(int state, unsigned long value) = 0;   // +0x5c
+    virtual void __stdcall m60() = 0;
+    virtual void __stdcall m64() = 0;
+    virtual void __stdcall m68() = 0;
+    virtual void __stdcall m6c() = 0;
+    virtual void __stdcall m70() = 0;
+    virtual void __stdcall m74() = 0;
+    virtual long __stdcall DrawIndexedPrimitive(int type, int vertex_type, void *vertices, unsigned long count, unsigned short *indices, unsigned long index_count, unsigned long flags) = 0; // +0x78
+};
+class D3Device {
+public:
+    char pad00[0x25c];
+    IDirect3DDevice_ *device;    // +0x25c
+    char pad260[0x14];
+    int ready;                   // +0x274
+    char pad278[0x4c];
+    int fill_mode;               // +0x2c4 1 corners, 2 lines, 3 whole
+    void check_ready()
+    {
+        if (ready != 1)
+            fatal_error(" %s(%d) : device was not initialised\n", "c:\\visual~1\\dplib\\d3dev.h", 175);
+    }
+    void set_fill_mode(int mode)
+    {
+        check_ready();
+        if (fill_mode != mode) {
+            fill_mode = mode;
+            long result = device->SetRenderState(8, mode);
+            if (result)
+                fatal_error(" %s(%d) : *FILL MODE* error setting light state <%s>\n", "c:\\visual~1\\dplib\\d3dev.inl", 462, d3d_error(result));
+        }
+    }
+};
+// GLOBAL: SPEL 0x4ea5a0
+extern D3Device d3_device;
+
+// FUNCTION: SPEL 0x455970
+void c_mesh::draw_clipped()
+{
+    prepare();
+    int old = d3_device.fill_mode;
+    int changed = 0;
+    switch (fill) {
+    case 0:
+        break;
+    case 2:
+        if (old != 1) {
+            d3_device.set_fill_mode(1);
+            changed = 1;
+        }
+        break;
+    case 1:
+        if (old != 2) {
+            changed = 1;
+            d3_device.set_fill_mode(2);
+        }
+        break;
+    }
+    if (drawn_count && type > 0 && type <= 2) {
+        long result = d3_device.device->DrawIndexedPrimitive(4, 3, screen, screen_count, drawn, drawn_count, 8);
+        if (result)
+            fatal_error(" %s(%d) : D3DError DrawPrimitive : %s\n", "MESH.CPP", 761, d3d_error(result));
+    }
+    if (changed)
+        d3_device.set_fill_mode(old);
 }

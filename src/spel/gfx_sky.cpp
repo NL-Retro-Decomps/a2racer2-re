@@ -136,3 +136,43 @@ void turn_sky(float direction)
     }
     place_sky();
 }
+
+// GLOBAL: SPEL 0x4eabdc
+extern IDirectDrawSurface_ *front_buffer;
+// GLOBAL: SPEL 0x4eabc0
+extern IDirectDrawSurface_ *third_surface;
+// FUNCTION: SPEL 0x465670
+void restore_surface(IDirectDrawSurface_ *surface);
+// FUNCTION: SPEL 0x4650c0
+const char *dd_error(long result);
+// FUNCTION: SPEL 0x420760
+int get_config_489629();
+
+inline void blit_sky(SkyBlit *part)
+{
+    long result;
+    switch (get_config_489629()) {
+    case 1:
+        restore_surface(front_buffer);
+        result = front_buffer->Blt(&part->to, (IDirectDrawSurface_ *)sky_surface, &part->from, 0x1000000, 0);
+        if (result)
+            fatal_error(" %s(%d) : blitting error (%s).", "C:\\work\\A2racII\\Game\\gfx_sky.cpp", 92, dd_error(result));
+        break;
+    case 2:
+        restore_surface(third_surface);
+        result = third_surface->Blt(&part->to, (IDirectDrawSurface_ *)sky_surface, &part->from, 0x1000000, 0);
+        if (result)
+            fatal_error(" %s(%d) : blitting error (%s).", "C:\\work\\A2racII\\Game\\gfx_sky.cpp", 101, dd_error(result));
+        break;
+    }
+}
+
+// FUNCTION: SPEL 0x41e850
+void draw_sky()
+{
+    if (sky_loaded) {
+        blit_sky(&sky_part_1);
+        if (sky_wraps)
+            blit_sky(&sky_part_2);
+    }
+}

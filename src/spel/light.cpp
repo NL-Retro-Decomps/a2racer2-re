@@ -48,3 +48,20 @@ int new_light()
 {
     return light_ptr.get_new();
 }
+
+class LightObject {
+public:
+    ~LightObject() { release(); }
+    // FUNCTION: SPEL 0x44e6d0
+    void release();
+};
+
+// FUNCTION: SPEL 0x44d6b0
+void exit_lights()
+{
+    trace("exit lights\n");
+    for (int i = 0; i < light_ptr.count; i++)
+        if (light_ptr.get_used(i))
+            delete (LightObject *)light_ptr.get_data(i, "LIGHT.CPP", 30);
+    light_ptr.exit();
+}

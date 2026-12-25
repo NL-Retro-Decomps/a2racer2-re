@@ -1,5 +1,6 @@
 // gfx_main.cpp: surfaces and animations. The file is named by its __FILE__; the functions' names
 // are ours.
+#include <string.h>
 #include "spel.h"
 
 // FUNCTION: SPEL 0x464e50
@@ -226,4 +227,46 @@ void draw_damage(int focus)
     draw_2d_item(focus, 3, frame, 0, 0, 0);
     if (!lores && display_size == 1)
         draw_2d_text(focus, 83, &fonts[check_resolution(font_resolution)][check_font(16)], 0, "%2d@", get_damage());
+}
+
+// GLOBAL: SPEL 0x4aa9b0
+extern char wait_names[9][13];
+struct WaitSurface {
+    virtual long __stdcall QueryInterface(const void *id, void **out) = 0;
+    virtual unsigned long __stdcall AddRef() = 0;
+    virtual unsigned long __stdcall Release() = 0;
+};
+// GLOBAL: SPEL 0x4eac68
+extern int pixel_format[8];
+// FUNCTION: SPEL 0x46b0b0
+void load_pcx_screen(int focus, const char *name, int a);
+// FUNCTION: SPEL 0x4636d0
+WaitSurface *load_tga(const char *name, int *width, int *height, int caps, void *format);
+// FUNCTION: SPEL 0x4697c0
+int blit_surface(void *from, void *to, int sx, int sy, int sw, int sh, int x, int y, int x2, int y2, int mode);
+
+// FUNCTION: SPEL 0x41bde0
+void show_wait_screen(int focus, int index)
+{
+    if (index < 0 || index >= 9)
+        fatal_error("%s (%d) Incorrect pcx index: %d", "C:\\work\\A2racII\\Game\\gfx_main.cpp", 361, index);
+    if (display_size < 0 || display_size >= 2)
+        fatal_error("%s (%d) Illegal value for game_info_display:%d", "C:\\work\\A2racII\\Game\\gfx_main.cpp", 367, display_size);
+    if (lores) {
+        trace("Loading wait screen for 8-bit mode\n");
+        load_pcx_screen(focus, wait_names[index], 25);
+    } else {
+        char name[64];
+        int width, height;
+        trace("Loading wait screen for 16-bit mode\n");
+        strncpy(name, wait_names[index], 14);
+        name[15] = 0;
+        char *dot = strstr(name, ".");
+        if (dot)
+            *dot = 0;
+        strcat(name, ".tga");
+        WaitSurface *surface = load_tga(name, &width, &height, 0x800, &pixel_format);
+        blit_surface(surface, get_surface(focus), 0, 0, width, height, 0, 0, width, height, 0);
+        surface->Release();
+    }
 }

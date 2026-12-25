@@ -18,8 +18,9 @@ extern void *(__stdcall *global_alloc)(int flags, int size);
 struct Track {
     void *data;              // +0x00
     void *surface;           // +0x04
-    long pitch;              // +0x08
-    int f0c, f10, f14;
+    long pitch;              // +0x08 for a surface its width
+    int height;              // +0x0c
+    int f10, f14;
     int kind;                // +0x18 2: on a surface
     int f1c;
 };
@@ -320,5 +321,89 @@ int unlock_mem_image(int i)
         fatal_error(" %s(%d) : index out of mem_image array failure %d\n", "C:\\work\\winlib\\Sprite.cpp", 427, i);
     if (track_data[i].kind == 2)
         unlock_surface(track_data[i].surface, track_data[i].data);
+    return 0;
+}
+
+struct ColorKey {
+    unsigned long low, high;
+};
+struct ImageSurface;
+struct ImageSurfaceMethods {
+    void *slots[29];
+    long (__stdcall *SetColorKey)(ImageSurface *self, unsigned long flags, ColorKey *key); // +0x74
+};
+struct ImageSurface {
+    ImageSurfaceMethods *lpVtbl;
+};
+// GLOBAL: SPEL 0x4eff84
+extern int f_4eff84;
+// GLOBAL: SPEL 0x4eff8c
+extern int f_4eff8c;
+// GLOBAL: SPEL 0x4eacbc
+extern int f_4eacbc;
+// GLOBAL: SPEL 0x4eac14
+extern unsigned long f_4eac14;
+// GLOBAL: SPEL 0x49e8b0
+extern unsigned long key_colour;
+// FUNCTION: SPEL 0x465690
+void *create_surface(int width, int height);
+// FUNCTION: SPEL 0x468380
+unsigned long palette_color(unsigned long colour, int bits);
+// FUNCTION: SPEL 0x4650c0
+const char *dd_error(long result);
+
+#define SPRITE "C:\\work\\winlib\\Sprite.cpp"
+// FUNCTION: SPEL 0x46be30
+int alloc_mem_image(int i)
+{
+    if (i < 0 || i >= track_count)
+        fatal_error(" %s(%d) : index out of mem_image array failure %d\n", SPRITE, 278, i);
+    if (track_data[i].pitch <= 0)
+        fatal_error(" %s(%d) : illegal mem_xsize ( %d ) = %d\n", SPRITE, 282, i, track_data[i].pitch);
+    if (track_data[i].height <= 0)
+        fatal_error(" %s(%d) : illegal mem_ysize ( %d ) = %d\n", SPRITE, 285, i, track_data[i].height);
+    int height = track_data[i].height;
+    int width = track_data[i].pitch;
+    int size = width * height;
+    switch (track_data[i].kind) {
+    case 4:
+        if (size <= 0)
+            fatal_error(" %s(%d) : error illegal mem image size %d (%d,%d)\n", SPRITE, 295, size, width, height);
+        track_data[i].data = global_alloc(0x40, size);
+        if (!track_data[i].data)
+            return 2000;
+        break;
+    case 2: {
+        if (f_4eff84) {
+            track_data[i].surface = create_surface(width, height);
+            if (!f_4eff8c)
+                return 2000;
+        } else {
+            track_data[i].surface = create_surface(width, height);
+            if (!track_data[i].surface)
+                return 2000;
+        }
+        unsigned long colour;
+        if (f_4eacbc) {
+            if (f_4eacbc != 4)
+                colour = palette_color(key_colour, 8);
+            else
+                colour = palette_color(f_4eac14, 24);
+        } else
+            colour = key_colour;
+        ColorKey key;
+        key.high = colour;
+        key.low = colour;
+        ImageSurface *surface = (ImageSurface *)track_data[i].surface;
+        long result = surface->lpVtbl->SetColorKey(surface, 8, &key);
+        if (result)
+            fatal_error(" %s(%d) : failed to set color key(%s)\n", SPRITE, 333, dd_error(result));
+        break;
+    }
+    default:
+        fatal_error(" %s(%d) : illegal alloc type %d for mem image #%d\n", SPRITE, 338, track_data[i].kind, i);
+        return 0;
+    }
+    track_data[i].f1c = 1;
     return 0;
 }

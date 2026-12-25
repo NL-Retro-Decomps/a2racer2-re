@@ -8727,3 +8727,25 @@ spread over three of our files and are together now, in the game's order, with t
 Which names the game's own headers declared is not known, so the set in math3d.h is a guess that fits.
 Still open in that file: 0x450660, 0x4507e0, 0x450940, 0x450d40, 0x450f80, 0x451f90, and either 0x450fd0 or
 the pair 0x450e70 and 0x450ef0 (they ask for different counts, so a function between them has other locals than ours).
+
+## Session 34: settings, records, the wait screens and the finish flag
+
+- CONFIRMED (0x421fd0): `GAME.INI`, section GFX OPTIONS, holds eleven settings: clouds, finish_flag,
+  skidmarks, fade_skmarks, particles, part_rain, disable_overlay, overlay_detail, object_lights, gamma and
+  alpha_blending.
+- CONFIRMED (0x422220, 0x422c10): the records are in its section BEST TIMES, per stage: LAP_RECORD_E%d,
+  RACE_RECORD_E%d, TIME_CHECK_COUNT_E%d and TIME_CHECK_E%d_C%d. 0xfffffff stands for no record.
+- CONFIRMED (0x4220e0, 0x41bde0): `RASER.INI` names nine wait screens in wait_lo and nine in wait_hi. The
+  low resolution shows the PCX itself; the high one the TGA of the same name.
+- CONFIRMED (0x42a530): a time check counts once, not again on its own chunk or the one before or after. In
+  the city stages it writes a split time; on the other stages it adds time to timer 11.
+- CONFIRMED (0x429480): a traffic light keeps two of its three pictures for 5 s and the third for 0.5 s.
+- CONFIRMED (0x41cda0): the radar's road map has one dot for 60 units.
+- CONFIRMED (0x4409e0): the objects are drawn chunk range by chunk range; a range that runs over the end of
+  the road goes on from its first chunk.
+- CONFIRMED (0x466bc0): of the sound cards the game remembers the one with SB16.VXD and the last one with
+  any .VXD.
+- CONFIRMED (0x420770): the name `skelet_set_resolutie` is the game's own; resolutions 3 and 4 draw straight
+  to the front buffer (config_489629 is 1).
+- The names of the shared headers count too: one method's name more in com.h made 0x468230 and 0x468380
+  differ, one field more in d3dev.h 0x41d280.

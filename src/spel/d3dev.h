@@ -40,7 +40,8 @@ struct IDirect3DDevice_ : IUnknown_ {
 // A texture's record.
 struct TextureInfo {
     unsigned long handle;    // +0x00
-    char pad04[0x30];
+    int surface;             // +0x04
+    char pad08[0x2c];
     float u, v;              // +0x34 where it is in its page
     char pad3c[12];
 };

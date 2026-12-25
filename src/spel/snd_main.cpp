@@ -14,6 +14,9 @@ extern int distance_volume[2501];
 // GLOBAL: SPEL 0x4d9ed8
 extern int panning[181];
 
+// GLOBAL: SPEL 0x4e65e4
+extern int chunks_used;
+
 // FUNCTION: SPEL 0x420740
 int get_config_489631();
 // FUNCTION: SPEL 0x467dc0
@@ -138,5 +141,23 @@ void sndfx_stop_object_sample(int object)
         stop_sample(object_samples[i].sample);
         object_samples[i].sample = -1;
         object_samples[i].object = -1;
+    }
+}
+
+// Puts the triggers of the next 20 chunks back to 0 where they are 1.
+// FUNCTION: SPEL 0x428de0
+void clear_triggers(int object)
+{
+    int chunk = vehicles[object].chunk;
+    if (chunk < 0 || chunk > chunks_used)
+        chunk = vehicles[player_object].chunk;
+    for (int i = 0; i < 20; i++) {
+        int n = wrap_chunk(chunk + i);
+        int first = chunks[chunk_map[n]].trigger[0];
+        int second = chunks[chunk_map[n]].trigger[1];
+        if (first == 1)
+            chunks[chunk_map[n]].trigger[0] = 0;
+        if (second == 1)
+            chunks[chunk_map[n]].trigger[1] = 0;
     }
 }

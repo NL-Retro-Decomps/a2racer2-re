@@ -107,6 +107,41 @@ void init_input_module(int left, int right, int up, int down, int extra1, int ex
     input_inited = 1;
 }
 
+// FUNCTION: SPEL 0x424590
+void set_input_devices(int device)
+{
+    if (!input_inited)
+        fatal_error("(set_input_devices) input module not inited (call init_input_module)");
+    switch (device) {
+    case 1:
+        input_device = 1;
+        input_source = 1;
+        break;
+    case 2:
+        input_device = 2;
+        input_source = 2;
+        set_joystick_key(1, 0, input_left);
+        set_joystick_key(1, 1, input_right);
+        set_joystick_key(1, 2, 0);
+        set_joystick_key(1, 3, input_down);
+        set_joystick_key(1, 4, input_up);
+        set_joystick_key(1, 6, input_7);
+        set_joystick_key(1, 5, input_extra1);
+        set_joystick_key(1, 7, input_8);
+        break;
+    case 3:
+        input_device = 3;
+        input_source = 2;
+        break;
+    case 4:
+        input_device = 4;
+        input_source = 2;
+        break;
+    default:
+        fatal_error("(set_input_devices) invalid device (%d)", device);
+    }
+}
+
 // FUNCTION: SPEL 0x4247f0
 int handle_input_module(int width, int height, int *x_out, int *y_out)
 {

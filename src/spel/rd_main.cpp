@@ -295,7 +295,7 @@ void RoadEngine::load_objects(const char *name)
         int anim = get_anim_name_index(anim_name);
         trace("animindex %d\n", anim);
         angles.x = angles.x * (angle_units / 360.0f);
-        angles.y = -(angles.y * (angle_units / 360.0f));
+        angles.y = -angles.y * (angle_units / 360.0f);
         angles.z = angles.z * (angle_units / 360.0f);
         void *handler = rceng_get_static_object_handler(type);
         void *collision = rceng_get_static_collision_handler(type);

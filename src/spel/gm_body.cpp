@@ -111,3 +111,77 @@ void load_palette()
     set_palette(palette_entries, 0, 255);
     set_palette_flags(palette_entries, 0, 255, 0x40, 1);
 }
+
+// GLOBAL: SPEL 0x489639
+extern int list_cards;
+// GLOBAL: SPEL 0x48963d
+extern GUID_ voodoo_id;
+// GLOBAL: SPEL 0x48964d
+extern char voodoo_name[];
+// GLOBAL: SPEL 0x4d8d50
+extern char ini_default[];
+// FUNCTION: SPEL 0x464ff0
+int set_init_variable(int variable, int value, int add);
+// FUNCTION: SPEL 0x44c750
+void set_4eab78(int n);
+// FUNCTION: SPEL 0x46cf50
+int alloc_display_cards(int n);
+// FUNCTION: SPEL 0x46cfd0
+void add_display_card(const GUID_ *id, const char *description, const char *name);
+
+// Sets the screen mode that goes with the resolution; gives 1 for a mode of more than 256 colours. The
+// name is the game's own (Dutch: "set resolution").
+// FUNCTION: SPEL 0x420770
+int skelet_set_resolutie()
+{
+    int hicolour = 0;
+    trace("set xvga vars allowmodex\n");
+    set_init_variable(1, 0x40, 1);
+    trace("set xvga vars RESOLUTION\n");
+    switch (config_4895b0) {
+    case 0:
+        set_init_variable(2, 0, 0);
+        set_init_variable(0, 0, 0);
+        break;
+    case 1:
+        set_init_variable(2, 0, 0);
+        set_init_variable(0, 3, 0);
+        break;
+    case 2:
+        set_init_variable(2, 0, 0);
+        set_init_variable(0, 9, 0);
+        hicolour = 1;
+        break;
+    case 5:
+        set_init_variable(2, 0, 0);
+        set_init_variable(0, 6, 0);
+        set_4eab78(1);
+        hicolour = 1;
+        break;
+    case 3:
+        set_init_variable(2, 1, 0);
+        set_init_variable(0, 9, 0);
+        hicolour = 1;
+        config_489629 = 1;
+        if (list_cards) {
+            set_init_variable(2, 4, 0);
+            alloc_display_cards(100);
+            add_display_card(&voodoo_id, voodoo_name, ini_default);
+        }
+        break;
+    case 4:
+        set_init_variable(2, 1, 0);
+        set_init_variable(0, 10, 0);
+        hicolour = 1;
+        config_489629 = 1;
+        if (list_cards) {
+            set_init_variable(2, 4, 0);
+            alloc_display_cards(100);
+            add_display_card(&voodoo_id, voodoo_name, ini_default);
+        }
+        break;
+    default:
+        fatal_error("%s(%d) - Function: %s - Illegal resolution %d.\n", "C:\\work\\A2racII\\Game\\gm_body.cpp", 437, "skelet_set_resolutie", config_4895b0);
+    }
+    return hicolour;
+}

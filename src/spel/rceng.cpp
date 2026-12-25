@@ -290,8 +290,10 @@ void rceng_set_on_slope(int object)
     keep[4] = ((Matrix *)d3d_objects[d3d].matrix)->m[3][2];
     keep[5] = ((Matrix *)d3d_objects[d3d].matrix)->m[3][1];
     keep[6] = ((Matrix *)d3d_objects[d3d].matrix)->m[3][0];
-    Matrix slope = chunks[road_engine.m_chunks[vehicles[object].chunk]].matrix;
-    *(Matrix *)d3d_objects[d3d].matrix = multiply(slope, *(Matrix *)d3d_objects[d3d].matrix);
+    {
+        Matrix slope = chunks[road_engine.m_chunks[vehicles[object].chunk]].matrix;
+        *(Matrix *)d3d_objects[d3d].matrix = multiply(slope, *(Matrix *)d3d_objects[d3d].matrix);
+    }
     ((Matrix *)d3d_objects[d3d].matrix)->m[0][3] = keep[0];
     ((Matrix *)d3d_objects[d3d].matrix)->m[1][3] = keep[1];
     ((Matrix *)d3d_objects[d3d].matrix)->m[2][3] = keep[2];
