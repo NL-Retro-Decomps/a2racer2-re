@@ -9058,3 +9058,20 @@ the pair 0x450e70 and 0x450ef0 (they ask for different counts, so a function bet
   the update in front of the constructor the order is the game's; at the 21 other places tried in the file it is not. The
   addresses put it last, so this is not evidence of the game's own order: something in the file's context is still
   unknown.
+
+## Session 50: which locals share a variable
+
+- CONFIRMED (0x410280, byte-identical): the shipped driving model's turning and sliding for a racer. The rate of a
+  slide is kept in the variable that held the turn before it.
+- CONFIRMED (0x40ff90, byte-identical): a racer's throttle, brake and gears. The forward dive under braking is kept in
+  the variable that held the power.
+- CONFIRMED: 0x40ce10 to 0x410280 are one source file. Its table of float constants goes on from one function to the
+  next: 0x410280 uses the doubles of the functions before it, and the constants of 0x40f3c0 start where those of
+  0x40f0d0 end (0x47f398). plr_step.cpp and plr_side.cpp are therefore part of plr_mot.cpp now. 0x40ff90
+  reads the same table (0x47f388, 0x47f390, 0x47f394), so ai_car.cpp belongs there too; it stands apart still. The game calls the
+  small functions of this file and does not take them in, so it was not built with /Ob2 like the others, or
+  automatic inlining was off.
+- The factor of the slide's rate is 0.17999999, the float just under 0.18f. LIKELY it was worked out, like
+  `18.0f * 0.01f`; how it was written is not known.
+- A local's place on the stack depends on which locals share one variable, on the order of the declarations and on
+  the order of independent statements at the start. A search over these three found both functions within a minute.
