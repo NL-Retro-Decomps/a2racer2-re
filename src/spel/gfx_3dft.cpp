@@ -96,6 +96,17 @@ inline int find_letter(char c)
     return -1;
 }
 
+// Normalize with one pair of brackets more. The game's form is not known: the plain one gives another order of
+// two multiplications in new_text3d, and six functions in other files match only with the plain one.
+inline float length_of(const D3DVECTOR &v)
+{
+    return ((float)sqrt(SquareMagnitude(v)));
+}
+inline D3DVECTOR unit(const D3DVECTOR &v)
+{
+    return v / length_of(v);
+}
+
 inline D3DVECTOR times(const D3DVECTOR &v, const float &s)
 {
     D3DVECTOR r;
@@ -113,7 +124,6 @@ inline void stop_object(int object)
 }
 
 // Puts a text in the world, a letter next to the other around a place, seen from a direction.
-// Not matching yet.
 // FUNCTION: SPEL 0x417140
 void new_text3d(const char *text, D3DVECTOR pos, D3DVECTOR dir, int style)
 {
@@ -126,7 +136,7 @@ void new_text3d(const char *text, D3DVECTOR pos, D3DVECTOR dir, int style)
     srand(time(0));
     D3DVECTOR to = pos;
     D3DVECTOR right = CrossProduct(D3DVECTOR(0.0f, 1.0f, 0.0f), dir);
-    right = Normalize(right);
+    right = unit(right);
     int length = strlen(text);
     pos -= times(right, (float)(length / 2)) * letter_width;
     if (!(length & 1))

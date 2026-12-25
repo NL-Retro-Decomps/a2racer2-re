@@ -162,23 +162,23 @@ D3Device::D3Device()
     view = view_matrix(from, at, up, 0.0f);
     projection = projection_matrix(10.0f, 12500.0f, pi * 0.2f);
     world = identity;
-    fog_mode = 3;
-    f2c4 = 3;
     f27c = 0;
-    shade_mode = 2;
-    f2b0 = 2;
     fog_colour = 0xffffff;
     fog_start = 3.25f;
     fog_end = 50.0f;
     fog_density = 0.8f;
     texture = -1;
     f298 = 1;
+    fog_mode = 3;
     f2b8 = 0;
     f2b4 = 0;
     f2a8 = 0;
+    f2c4 = 3;
     f2ac = -1;
     f29c = 1;
     f2a0 = 1;
+    shade_mode = 2;
+    f2b0 = 2;
     f2a4 = 1;
 }
 
@@ -194,23 +194,23 @@ D3Device::D3Device(int surface)
     view = view_matrix(from, at, up, 0.0f);
     projection = projection_matrix(10.0f, 12500.0f, pi * 0.3f);
     world = identity;
-    fog_mode = 3;
-    f2c4 = 3;
     f27c = 0;
-    shade_mode = 2;
-    f2b0 = 2;
     fog_colour = 0xffffff;
     fog_start = 3.25f;
     fog_end = 50.0f;
     fog_density = 0.8f;
     texture = -1;
     f298 = 1;
+    fog_mode = 3;
     f2b8 = 0;
     f2b4 = 0;
     f2a8 = 0;
+    f2c4 = 3;
     f2ac = -1;
     f29c = 1;
     f2a0 = 1;
+    shade_mode = 2;
+    f2b0 = 2;
     f2a4 = 1;
 }
 

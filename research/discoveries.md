@@ -9097,3 +9097,31 @@ the pair 0x450e70 and 0x450ef0 (they ask for different counts, so a function bet
   got a local for that, but which of the inline functions had it is not known.
 - An inline function that returns a local is not the same to the compiler as one that returns the expression. It is worth
   trying for every inline function that a near miss uses.
+
+## Session 52: part of the window library came from another compiler
+
+- CONFIRMED: VC 5.0 as released cannot make `ds_error` 0x4669f0 (`winsmall.cpp`) or 0x46c6b0 (`sprite.cpp`) from C++.
+  Both have 3 bytes of padding before their jump table, `8D 49 00` (`lea ecx,[ecx]`). This compiler's C2.EXE makes the
+  padding of a jump table at 0x43f16e: for 3 bytes it always writes one pad of 1 and one of 2, `90 8B FF`. The only other
+  place that makes a pad (0x48386b) makes one of 1 byte. Pads are its instruction 0xa9, and nothing else makes that one.
+- CONFIRMED: the split is by library. All five 3-byte paddings before a jump table elsewhere in spel.dat (0x4024dd, 0x408bb5,
+  0x40c305, 0x43a779, 0x463371) are `90 8B FF`; the only two in `winlib` are `8D 49 00`.
+- LIKELY `winlib` was built with another build of the compiler (an update of VC 5.0, or another version). Most of its
+  functions still match with VC 5.0 as released, so the two are close. Which one it was is not known.
+- LIKELY the same cause: the last differences in `draw_text` 0x46a180, `text_width` 0x46a900 and `draw_glyph` 0x4693e0,
+  which are one register or the order of one load. Not shown: only the padding proves another compiler.
+- So the near misses in `winlib` can wait until that compiler is found. Options tried on `winsmall.cpp`, none of which makes `ds_error`
+  match: `/G3` to `/G6`, `/Ox`, `/O1`, `/Gy`, `/Zi`, `/Op`, `/Oa`, `/Ow`, `/GF`, `/MD`, `/Zp`.
+
+## Session 53: functions inside the class, and the order of assignments
+
+- CONFIRMED (0x448d40, 0x448db0, byte-identical): the destructors of `c_damage` and `MeshDamage` are written inside their
+  classes. The compiler's delete functions then have the body in them, and `c_damage`'s destructor has no copy of its own.
+- CONFIRMED (0x4489e0, byte-identical): `new_damage` keeps the result of `load` in a `bool` before it tests it.
+- CONFIRMED (0x45f750, 0x45f8e0, byte-identical): the default settings in the two constructors of `D3Device`. The order
+  of the assignments decides which registers the constants get, and the compiler moves the stores, so their order in the
+  machine code is not the order in the source. LIKELY the source has the one written here: the fog's colour, start, end and
+  density stand together, and any order that differs from it was not looked for further.
+- CONFIRMED (0x417140, byte-identical): `new_text3d`. It needs one pair of brackets more in the length that `Normalize`
+  divides by. With that in the shared header six other functions no longer match, so it is in this file only; what the
+  game had there is not known.
