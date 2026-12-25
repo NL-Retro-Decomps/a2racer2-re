@@ -2,6 +2,7 @@
 // __FILE__; the names are ours.
 // COMPILED WITH: /Ox /Ob2 /Gy
 #define ARRAY_FILE "c:\\visual~1\\dplib\\array.hpp"
+#include <string.h>
 #include <array.hpp>
 #include "com.h"
 
@@ -18,7 +19,39 @@ struct IViewport_ : IUnknown_ {
     virtual void __stdcall m28() = 0;
     virtual void __stdcall m2c() = 0;
     virtual long __stdcall Clear(unsigned long n, const void *rects, unsigned long flags) = 0; // +0x30
+    virtual void __stdcall m34() = 0;
+    virtual void __stdcall m38() = 0;
+    virtual void __stdcall m3c() = 0;
+    virtual void __stdcall m40() = 0;
+    virtual long __stdcall SetViewport2(void *data) = 0;                                       // +0x44
 };
+struct IDevice_ : IUnknown_ {
+    virtual void __stdcall m0c() = 0;
+    virtual void __stdcall m10() = 0;
+    virtual void __stdcall m14() = 0;
+    virtual long __stdcall AddViewport(IViewport_ *v) = 0;                                     // +0x18
+    virtual void __stdcall m1c() = 0;
+    virtual void __stdcall m20() = 0;
+    virtual void __stdcall m24() = 0;
+    virtual void __stdcall m28() = 0;
+    virtual void __stdcall m2c() = 0;
+    virtual void __stdcall m30() = 0;
+    virtual long __stdcall SetCurrentViewport(IViewport_ *v) = 0;                              // +0x34
+};
+struct IDirect3D_ : IUnknown_ {
+    virtual void __stdcall m0c() = 0;
+    virtual void __stdcall m10() = 0;
+    virtual void __stdcall m14() = 0;
+    virtual long __stdcall CreateViewport(IViewport_ **v, void *outer) = 0;                    // +0x18
+};
+// GLOBAL: SPEL 0x4ea7fc
+extern IDevice_ *d3_device_interface;
+// GLOBAL: SPEL 0x4ea9cc
+extern IDirect3D_ *direct_3d;
+// GLOBAL: SPEL 0x49e72c
+extern int display_width;
+// GLOBAL: SPEL 0x49e730
+extern int display_height;
 struct D3DRect {
     long x1, y1, x2, y2;
 };
@@ -26,13 +59,30 @@ class Viewport {
 public:
     void clear();
     void clear_flags(unsigned long flags);
-    int f00;
+    // FUNCTION: SPEL 0x45d1f0
+    Viewport();
+    void use()
+    {
+        long result = d3_device_interface->SetCurrentViewport(viewport);
+        if (result)
+            fatal_error(" %s(%d) :D3DError Setting viewport : %s\n", "c:\\visual~1\\dplib\\viewport.inl", 70, d3d_error(result));
+    }
+    // D3DVIEWPORT2
+    int size;                // +0x00
     int x;                   // +0x04
     int y;                   // +0x08
     int width;               // +0x0c
     int height;              // +0x10
-    char pad14[0x18];
+    float clip_x;            // +0x14
+    float clip_y;            // +0x18
+    float clip_width;        // +0x1c
+    float clip_height;       // +0x20
+    float min_z;             // +0x24
+    float max_z;             // +0x28
     IViewport_ *viewport;    // +0x2c
+    int ready;               // +0x30
+    char pad34[8];
+    float ratio;             // +0x3c the screen's height by its width
 };
 // GLOBAL: SPEL 0x4ea9c8
 extern T_ARRAY<Viewport *> *viewports;
@@ -61,6 +111,64 @@ void exit_viewports()
             delete viewports;
         viewports_ready = 1;
     }
+}
+
+// FUNCTION: SPEL 0x45ca30
+int new_viewport_index()
+{
+    if (!viewports_ready)
+        fatal_error(" %s(%d) : viewport array not initialised\n", "VIEWPORT.CPP", 49);
+    return viewports->get_new();
+}
+
+// FUNCTION: SPEL 0x45cae0
+int new_viewport()
+{
+    if (!viewports_ready)
+        fatal_error(" %s(%d) : viewport array not initialised\n", "VIEWPORT.CPP", 60);
+    int i = new_viewport_index();
+    viewports->get_data(i, "VIEWPORT.CPP", 64) = new Viewport;
+    return i;
+}
+
+// FUNCTION: SPEL 0x45cbe0
+void use_viewport(int i)
+{
+    if (!viewports_ready)
+        fatal_error(" %s(%d) : viewport array not initialised\n", "VIEWPORT.CPP", 73);
+    active_viewport = i;
+    viewports->get_data(i, "VIEWPORT.CPP", 77)->use();
+}
+
+// FUNCTION: SPEL 0x45d1f0
+Viewport::Viewport()
+{
+    long result = direct_3d->CreateViewport(&viewport, 0);
+    if (result)
+        fatal_error(" %s(%d) : D3DError Creating viewport : %s\n", "VIEWPORT.CPP", 151, d3d_error(result));
+    ratio = (float)display_height / display_width;
+    memset(this, 0, 44);
+    size = 44;
+    x = 0;
+    y = 0;
+    width = display_width;
+    height = display_height;
+    clip_x = -1.0f;
+    clip_y = ratio;
+    clip_width = 2.0f;
+    clip_height = ratio * 2.0f;
+    min_z = 0.0f;
+    max_z = 1.0f;
+    result = d3_device_interface->AddViewport(viewport);
+    if (result)
+        fatal_error(" %s(%d) :D3DError Creating viewport : %s\n", "VIEWPORT.CPP", 175, d3d_error(result));
+    result = viewport->SetViewport2(this);
+    if (result)
+        fatal_error(" %s(%d) : error setting viewport : %s\n", "VIEWPORT.CPP", 179, d3d_error(result));
+    result = d3_device_interface->SetCurrentViewport(viewport);
+    if (result)
+        fatal_error(" %s(%d) :D3DError Setting viewport : %s\n", "VIEWPORT.CPP", 183, d3d_error(result));
+    ready = 1;
 }
 
 // FUNCTION: SPEL 0x45ce90

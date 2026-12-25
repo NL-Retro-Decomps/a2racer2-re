@@ -129,3 +129,14 @@ int sndfx_update_object_sample(int object, int sample, int angle, int distance, 
     }
     return 1;
 }
+
+// FUNCTION: SPEL 0x428a70
+void sndfx_stop_object_sample(int object)
+{
+    int i = find_object_sample(object);
+    if (i != -1) {
+        stop_sample(object_samples[i].sample);
+        object_samples[i].sample = -1;
+        object_samples[i].object = -1;
+    }
+}

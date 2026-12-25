@@ -8695,3 +8695,35 @@ All names here are ours unless a string of the game gives them.
   same but for their time stamps.
 - Not yet equal: 0x4147f0 (the last store), 0x44f620 and 0x45a460 (one `get_data` must stay a call),
   0x45e750 (the order of one product), 0x434df0, 0x468230 and 0x468380 (the order of operands).
+
+## Session 33: the radar, meshes, viewports and the choice of the 3D device
+
+- CONFIRMED (0x460060, 0x4601e0): with more than 8 bits a dot the game asks for the hardware's device and
+  then for the RGB one in software; with 8 bits only for the ramp one.
+- CONFIRMED (0x46d8e0): a file is first looked for in the resource file's list. When it is not in there it
+  is opened by itself.
+- CONFIRMED (0x46dc50): `add_path` drops the folder of a name, and takes the CD's when the file is not here.
+- CONFIRMED (0x45ae00): a texture's name is cut at 14 letters and at its first dot; `.pcx` or `.tga` is
+  added by the kind of source.
+- Bugs of the game: `mat_transpose` (0x451f20) writes m[11] twice; "Creating d3d_device with GUID:%d"
+  (0x45ff70) passes a whole GUID for the number.
+- CONFIRMED (bytes): gfx_radr.cpp was compiled with d3dev.inl from
+  `n:\libraries\a2racerii\win3ddp\versie_1\include`, the library's own files with `c:\visual~1\dplib`.
+
+### The order of float operands depends on the number of names before a function
+
+VC 5.0 orders the operands of float `+` and `*` partly by the number it gives each name, and a new name
+takes the next number. The same function, unchanged, compiles differently when the file declares more or
+fewer names before it; the pattern repeats every 8 or 16 names. `vec_dot` (0x450fd0) differs by 4, 2, 0,
+2, 6, 2, 0, 2 rows after 0 to 7 more names, and `add_wheel_forces` (0x40e7f0) is equal after 8. A
+declared function takes one number and one more for each named argument. So a near miss that differs only in this order
+can be right already. The other cause is parentheses: `(a * a) + (b * b)` is not `a * a + b * b`
+(`compare_clouds` 0x420300; the lesson comes from the Grachten Racer project's docs/COMPILER.md).
+
+What fixed it was never a filler but what the game's files must have had anyway. `<windows.h>` made
+`turn_sky` (0x41eac0), `rgb_color` (0x468230) and `palette_color` (0x468380) equal; `<stdio.h>` and
+`<stdlib.h>` did it for `ludcmp` (0x45e750). MATH3D.CPP runs from 0x4501b0 to 0x4520a0: its functions were
+spread over three of our files and are together now, in the game's order, with their prototypes in math3d.h.
+Which names the game's own headers declared is not known, so the set in math3d.h is a guess that fits.
+Still open in that file: 0x450660, 0x4507e0, 0x450940, 0x450d40, 0x450f80, 0x451f90, and either 0x450fd0 or
+the pair 0x450e70 and 0x450ef0 (they ask for different counts, so a function between them has other locals than ours).

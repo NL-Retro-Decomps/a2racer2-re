@@ -1,4 +1,5 @@
 // gfx_sky.cpp: gives the sky's surface back. The file is named by its __FILE__; the names are ours.
+#include <windows.h>
 #include "spel.h"
 #include "com.h"
 

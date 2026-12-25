@@ -187,3 +187,74 @@ void place_radar_window(RadarRect *r, int x, int y)
     } else
         r->bottom = r->top + h - 1;
 }
+
+// The game was compiled with its own copy of the library's headers.
+#define D3DEV_INL "n:\\libraries\\a2racerii\\win3ddp\\versie_1\\include\\d3dev.inl"
+#include "d3dev.h"
+
+struct RadarCamera {
+    char pad00[8];
+    D3DVECTOR pos;           // +0x08
+    char pad14[0x40];
+    D3DVECTOR target;        // +0x54
+    D3DVECTOR direction() { return target - pos; }
+    char pad60[0x100];
+};
+// GLOBAL: SPEL 0x4e66a0
+extern T_ARRAY<RadarCamera> cameras;
+// GLOBAL: SPEL 0x4a70c8
+extern int active_camera;
+// D3DTLVERTEX
+struct ScreenVertex {
+    float x, y, z, w;
+    unsigned long colour;
+    unsigned long specular;
+    float u, v;
+};
+// GLOBAL: SPEL 0x4ac998
+extern D3DVECTOR radar_middle;
+// GLOBAL: SPEL 0x4ac9a8
+extern ScreenVertex radar_vertices[4];
+// GLOBAL: SPEL 0x4aca30
+extern ScreenVertex radar_corners[4];
+// FUNCTION: SPEL 0x450550
+void vec_normalize(D3DVECTOR *v);
+// FUNCTION: SPEL 0x41d040
+void fn_41d040();
+
+// Turns the radar's square the way the camera looks. It takes the number of the active camera for its
+// index in cameras.
+// FUNCTION: SPEL 0x41d280
+void rotate_radar()
+{
+    D3DVECTOR d;
+    d = cameras[active_camera].direction();
+    d.y = 0.0f;
+    d.x = -d.x;
+    vec_normalize(&d);
+    for (int i = 0; i < 4; i++) {
+        float x = radar_corners[i].x - radar_middle.x;
+        float y = radar_corners[i].y - radar_middle.z;
+        radar_vertices[i].x = x * d.z - y * d.x + radar_middle.x;
+        radar_vertices[i].y = x * d.x + y * d.z + radar_middle.z;
+    }
+}
+
+inline void draw_radar_square()
+{
+    if (d3_device.device->DrawPrimitive(6, 3, radar_vertices, 4, 1))
+        fatal_error("%s[%d] DP error\n", "C:\\work\\A2racII\\Game\\gfx_radr.cpp", 148);
+}
+
+// FUNCTION: SPEL 0x41d360
+void draw_radar()
+{
+    if (!radar_ready)
+        fatal_error("%s (%d) Radar not initted!", "C:\\work\\A2racII\\Game\\gfx_radr.cpp", 838);
+    fn_41d040();
+    rotate_radar();
+    int texture = radar_texture;
+    material_ptr[current_material]->set_texture_index(texture);
+    d3_device.set_texture(texture);
+    draw_radar_square();
+}

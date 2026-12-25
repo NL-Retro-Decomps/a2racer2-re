@@ -118,3 +118,38 @@ void init_cloud_fan()
     cloud_fan[4].specular = 0;
     cloud_fan[5] = cloud_fan[1];
 }
+
+struct CloudCamera {
+    char pad00[8];
+    D3DVECTOR pos;           // +0x08
+    char pad14[0x14c];
+};
+// GLOBAL: SPEL 0x4e66a0
+extern T_ARRAY<CloudCamera> cameras;
+// GLOBAL: SPEL 0x4a7078
+extern int camera_ids[10];
+// GLOBAL: SPEL 0x4a70c8
+extern int active_camera;
+struct CloudOrder {
+    char pad00[0x30];
+    float x, y, z;           // +0x30
+};
+
+// For qsort: the clouds far from the camera first.
+// FUNCTION: SPEL 0x420300
+int compare_clouds(const CloudOrder *a, const CloudOrder *b)
+{
+    D3DVECTOR camera = cameras[camera_ids[active_camera]].pos;
+    float ax = a->x, az = a->z, bx = b->x, bz = b->z;
+    ax -= camera.x;
+    az -= camera.z;
+    bx -= camera.x;
+    bz -= camera.z;
+    float da = (ax * ax) + (az * az);
+    float db = bx * bx + bz * bz;
+    if (da < db)
+        return 1;
+    if (da == db)
+        return 0;
+    return -1;
+}

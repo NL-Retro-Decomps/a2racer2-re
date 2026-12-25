@@ -1,6 +1,7 @@
 // Fileio.cpp: closes files, and Mouse.cpp: draws the mouse. The files are named by their __FILE__; the
 // functions' names are ours.
 #include <stdio.h>
+#include <stdlib.h>
 
 // FUNCTION: SPEL 0x464e50
 void fatal_error(const char *fmt, ...);
@@ -14,10 +15,63 @@ int file_number(void *file);
 extern int resource_open;
 // GLOBAL: SPEL 0x4f003c
 extern FILE *resource_file;
+struct ResourceEntry {
+    char name[20];           // +0x00
+    int start;               // +0x14
+    int size;                // +0x18
+};
+// GLOBAL: SPEL 0x4f0040
+extern int resource_count;
+// GLOBAL: SPEL 0x4f0034
+extern long resource_end;
+// GLOBAL: SPEL 0x4f0048
+extern long resource_start;
+// FUNCTION: SPEL 0x47d4f0
+int compare_names(const char *a, const char *b);
+// GLOBAL: SPEL 0x4d8d50
+extern char ini_default[];
+// GLOBAL: SPEL 0x4f0054
+extern char cdrom_letter[];
+// GLOBAL: SPEL 0x4f0050
+extern char *cdrom_folder;
 // GLOBAL: SPEL 0x4f0044
-extern void *resource_list;
+extern ResourceEntry *resource_list;
 // GLOBAL: SPEL 0x4fd330
 extern void *(__stdcall *global_free)(void *data);
+
+// Opens a file by itself, or finds it in the resource file when there is one.
+// FUNCTION: SPEL 0x46d8e0
+FILE *open_resource(const char *name)
+{
+    if (!resource_open) {
+        FILE *f = fopen(name, "rb");
+        if (!f) {
+            trace(" %s(%d)  : file open failed [%s]\n", "C:\\work\\winlib\\Fileio.cpp", 245, name);
+            return 0;
+        }
+        trace(" %s(%d)  : file open succeeded [%s]\n", "C:\\work\\winlib\\Fileio.cpp", 248, name);
+        return f;
+    }
+    int i;
+    for (i = 0; i < resource_count; i++)
+        if (!compare_names(resource_list[i].name, name)) {
+            resource_start = resource_list[i].start;
+            resource_end = resource_list[i].size + resource_start;
+            break;
+        }
+    int n = (short)resource_count;
+    if (i == n) {
+        FILE *f = fopen(name, "rb");
+        if (!f) {
+            trace(" %s(%d)  : file open failed [%s]\n", "C:\\work\\winlib\\Fileio.cpp", 287, name);
+            return 0;
+        }
+        trace(" %s(%d)  : file open succeeded [%s]\n", "C:\\work\\winlib\\Fileio.cpp", 290, name);
+        return f;
+    }
+    trace(" %s(%d)  : file open succeeded [%s] %d/%d pos %d %d %d\n", "C:\\work\\winlib\\Fileio.cpp", 296, name, i, n, resource_start, file_number(resource_file), fseek(resource_file, resource_start, 0));
+    return resource_file;
+}
 
 // FUNCTION: SPEL 0x46da50
 void close_resource(void *file)
@@ -286,10 +340,6 @@ void save_under_mouse(int focus)
     }
 }
 
-// GLOBAL: SPEL 0x4f0034
-extern long resource_end;
-// GLOBAL: SPEL 0x4f0048
-extern long resource_start;
 
 // fseek, inside the resource file when that is the file.
 // FUNCTION: SPEL 0x46d780
@@ -321,4 +371,25 @@ int seek_resource(FILE *file, long offset, int from)
         fatal_error("%s(%d) : illegal fseek cmd.\n", "C:\\work\\winlib\\Fileio.cpp", 180);
         return 1001;
     }
+}
+
+// Leaves out a file's folder, and takes the one on the CD when the file is not here.
+// FUNCTION: SPEL 0x46dc50
+char *add_path(char *path, const char *file)
+{
+    char drive[4];
+    char dir[256];
+    char name[256];
+    char extension[256];
+    _splitpath(file, drive, dir, name, extension);
+    _makepath(path, ini_default, ini_default, name, extension);
+    trace("path=%s\n", path);
+    FILE *f = fopen(path, "r");
+    if (!f) {
+        _makepath(path, cdrom_letter, cdrom_folder, name, extension);
+        trace("failed goto path=%s\n", path);
+        return path;
+    }
+    close_file(f);
+    return path;
 }

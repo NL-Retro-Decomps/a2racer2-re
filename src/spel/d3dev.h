@@ -33,7 +33,7 @@ struct IDirect3DDevice_ : IUnknown_ {
     virtual long __stdcall SetTransform(int state, const Matrix *m) = 0;         // +0x68
     virtual void __stdcall m6c() = 0;
     virtual void __stdcall m70() = 0;
-    virtual void __stdcall m74() = 0;
+    virtual long __stdcall DrawPrimitive(int type, int vertex_type, void *vertices, unsigned long count, unsigned long flags) = 0; // +0x74
     virtual long __stdcall DrawIndexedPrimitive(int type, int vertex_type, void *vertices, unsigned long count, short *indices, unsigned long index_count, unsigned long flags) = 0; // +0x78
 };
 
@@ -48,7 +48,9 @@ typedef T_ARRAY<TextureInfo> TextureArray;
 // GLOBAL: SPEL 0x4eaa28
 extern TextureArray d3d_texture_list;
 
+#ifndef D3DEV_INL
 #define D3DEV_INL "c:\\visual~1\\dplib\\d3dev.inl"
+#endif
 
 class D3Device {
 public:

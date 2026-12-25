@@ -3,6 +3,7 @@
 // constructor.
 // COMPILED WITH: /Ox /Ob2 /Gy
 #define ARRAY_FILE "c:\\visual~1\\dplib\\array.hpp"
+#include <string.h>
 #include <array.hpp>
 
 // GLOBAL: SPEL 0x4eaba8
@@ -40,7 +41,8 @@ public:
     void load(const char *file, int a);
     // FUNCTION: SPEL 0x45af20
     void load_single(const char *file, int a);
-    int f00, f04;            // +0x00
+    int f00;                 // +0x00
+    void *source;            // +0x04 the surface it is read into
     IDirectDrawSurface_ *surface; // +0x08
     int f0c, f10;            // +0x0c
     String name;             // +0x14
@@ -170,7 +172,7 @@ void init_textures(int n)
 c_texture::c_texture()
 {
     f00 = 0;
-    f04 = 0;
+    source = 0;
     surface = 0;
     f0c = 0;
     f10 = 0;
@@ -207,4 +209,47 @@ void set_texture_size(float n)
     if (n <= 1.0 || n > 256.0)
         fatal_error(" %s(%d) : illegal texture partion %f\n", "TEXT.CPP", 74, n);
     texture_size = n;
+}
+
+// FUNCTION: SPEL 0x465500
+void *lock_surface_pitch(void *surface, long *pitch);
+
+// FUNCTION: SPEL 0x45b8a0
+void *lock_texture(int i, long *pitch)
+{
+    if (i < 0 || i > d3d_textures.count)
+        fatal_error("%s[%d] : Illegal texture number (%d) for getting pointer\n", "TEXT.CPP", 552, i);
+    return lock_surface_pitch(d3d_textures.get_data(i, "TEXT.CPP", 555).source, pitch);
+}
+
+// FUNCTION: SPEL 0x46b930
+void *load_pcx(const char *file, int *width, int *height, int caps, void *format);
+// FUNCTION: SPEL 0x4636d0
+void *load_tga(const char *file, int *width, int *height, int caps, void *format);
+
+// Reads a texture's picture: name.pcx or name.tga.
+// FUNCTION: SPEL 0x45ae00
+void *load_texture_picture(const char *name, int *width, int *height, int caps, void *format)
+{
+    char file[128];
+    void *surface;
+    strncpy(file, name, 14);
+    file[15] = 0;
+    char *dot = strstr(file, ".");
+    if (dot)
+        *dot = 0;
+    switch (texture_source) {
+    case 0:
+        strcat(file, ".pcx");
+        surface = load_pcx(file, width, height, caps, format);
+        break;
+    case 1:
+        strcat(file, ".tga");
+        surface = load_tga(file, width, height, caps, format);
+        break;
+    default:
+        fatal_error("%s[%d] : Unknown texture source type (%d)\n", "TEXT.CPP", 260, texture_source);
+        break;
+    }
+    return surface;
 }

@@ -1,6 +1,7 @@
 // anmsets.cpp: loads and frees the sets of animations a track needs. The file's name is not known; this
 // one, the functions' and the tables' are ours but "add_lt_texture" and "add_lm_mesh", which are in the
 // messages.
+#include <string.h>
 #include "lib3d.h"
 
 struct LoadedItem {
@@ -563,4 +564,19 @@ void load_set26()
 void release_set26()
 {
     release_set(set26_anims, set26_textures);
+}
+
+// FUNCTION: SPEL 0x42b220
+int get_texture(const char *name)
+{
+    char wanted[256];
+    char have[256];
+    strcpy(wanted, _strupr((char *)name));
+    for (int i = 0; i < 91; i++) {
+        strcpy(have, _strupr((char *)lt_textures[i].name));
+        if (!strcmp(wanted, have))
+            return lt_textures[i].index;
+    }
+    fatal_error("get_texture_index : texture <%s> not found.\n", name);
+    return 0;
 }

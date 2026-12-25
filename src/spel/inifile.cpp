@@ -26,6 +26,23 @@ extern int ini_file_set;
 // GLOBAL: SPEL 0x4efc60
 extern int ini_argument_count;
 
+// FUNCTION: SPEL 0x47d580
+char *_getcwd(char *to, int size);
+// GLOBAL: SPEL 0x4efc5c
+extern int ini_file_set;
+
+// FUNCTION: SPEL 0x46a960
+void set_ini_filename(const char *name)
+{
+    if (strlen(name) == 0 || strlen(name) > 15)
+        fatal_error("(set_ini_filename) %s(%d) : filename has incorrect lenght.", "C:\\work\\winlib\\Inifile.cpp", 64);
+    _getcwd(ini_filename, 280);
+    if (ini_filename[strlen(ini_filename) - 1] != '\\')
+        strcat(ini_filename, "\\");
+    strcat(ini_filename, name);
+    ini_file_set = 1;
+}
+
 // FUNCTION: SPEL 0x46aa30
 void write_ini_string_setting(const char *section, const char *key, const char *value)
 {
@@ -76,4 +93,42 @@ void get_ini_argument_string(int index, char *out, int size)
     if (index < 0 || index > ini_argument_count)
         fatal_error("(get_ini_argument_value) %s(%d) : index is invalid (%d) (max.%d).", "C:\\work\\winlib\\Inifile.cpp", 291, index, ini_argument_count);
     strncpy(out, ini_arguments[index].text, size);
+}
+
+// Splits a line at each of the separators (",=:" and more when none are given). The name is in the
+// messages.
+// FUNCTION: SPEL 0x46ab60
+int get_ini_arguments_online(const char *line, const char *separators)
+{
+    char one[2] = " ";
+    int n = 0;
+    int i = 0;
+    char usual[] = ",=:";
+    char text[200];
+    if (!separators)
+        separators = usual;
+    while (*line) {
+        one[0] = *line;
+        one[1] = 0;
+        if (strstr(separators, one)) {
+            text[i] = 0;
+            strcpy(ini_arguments[n].text, text);
+            line++;
+            n++;
+            if (n > 100)
+                fatal_error("(get_ini_arguments_online) %s(%d) : to many arguments on a line (max. %d).", "C:\\work\\winlib\\Inifile.cpp", 231, 100);
+            i = 0;
+        } else {
+            text[i] = *line;
+            line++;
+            i++;
+            if (i > 198)
+                fatal_error("(get_ini_arguments_online) %s(%d) : the lenght of an argument is to big (max. %d).", "C:\\work\\winlib\\Inifile.cpp", 245, 198);
+        }
+    }
+    text[i] = 0;
+    strcpy(ini_arguments[n].text, text);
+    n++;
+    ini_argument_count = n;
+    return n;
 }
