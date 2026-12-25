@@ -487,9 +487,11 @@ public:
     ~MeshPart();
     void find_bounds(const Vertex *vertices, int count);
     void find_lit_bounds(const LVertex *vertices, int count);
+    // FUNCTION: SPEL 0x456310
+    int on_screen();
     int known;               // +0x00
     Corner corners[8];       // +0x04
-    float f64;               // +0x64
+    float f64;               // +0x64 on_screen leaves the depth of the last corner here
     float radius;            // +0x68 its height does not count
 };
 
@@ -701,8 +703,23 @@ inline Matrix operator*(const Matrix &a, const Matrix &b)
 struct Vec4 {
     float x, y, z, w;
     Vec4() { x = 0; y = 0; z = 0; w = 1; }
+    float &operator[](int i) { return (&x)[i]; }
+    float operator[](int i) const { return (&x)[i]; }
+    Vec4(float ax, float ay, float az, float aw) { x = ax; y = ay; z = az; w = aw; }
     Vec4(const Corner &v) { x = v.x; y = v.y; z = v.z; w = 1; }
 };
+inline Vec4 operator*(const Vec4 &v, const Matrix &m)
+{
+    Vec4 to;
+    for (int j = 0; j < 4; j++) {
+        float sum = 0;
+        for (int k = 0; k < 4; k++)
+            sum += v[k] * m.m[k][j];
+        to[j] = sum;
+    }
+    return to;
+}
+
 inline int outside(float at, int size)
 {
     return at < 0.0 || at > size;
@@ -728,11 +745,11 @@ void c_mesh::prepare()
 {
     float half_width = display_width / 2;
     float half_height = display_height / 2;
-    Matrix other = d3_device.world;
+    Matrix world = d3_device.world;
     Matrix view = d3_device.view;
-    Matrix m = view * other;
-    other = d3_device.projection;
-    m = other * m;
+    Matrix m = view * world;
+    Matrix projection = d3_device.projection;
+    m = projection * m;
     memset(flags, 0, screen_count);
     memset(flags2, 0, screen_count);
     int i;
@@ -740,14 +757,7 @@ void c_mesh::prepare()
         unsigned char inside = 1;
         Corner *corner = type == 2 ? (Corner *)&lvertices[i] : (Corner *)&vertices[i];
         Vec4 v(*corner);
-        Vec4 to;
-        for (int j = 0; j < 4; j++) {
-            float sum = 0;
-            for (int k = 0; k < 4; k++)
-                sum += m.m[k][j] * (&v.x)[k];
-            (&to.x)[j] = sum;
-        }
-        v = to;
+        v = v * m;
         float scale = half_width / v.w;
         screen[i].x = v.x * scale + half_width;
         if (outside(screen[i].x, display_width))
@@ -1086,4 +1096,102 @@ int c_mesh::load(const char *file)
     find_bounds();
     close_resource(f);
     return 0;
+}
+
+#define sign(d) ((d) > 0.0 ? 1.0 : (d) == 0.0 ? 0.0 : -1.0)
+inline int in_triangle_a(float px, float py, float x1, float x2, float y1, float y2);
+inline int in_triangle_b(float px, float py, float x1, float x2, float y1, float y2);
+
+// The compiler puts the first five of on_screen's tests inline and calls these two for the other seven.
+// Is the point in the right-angled triangle with the corners 1 and 2 and the right angle at (x1, y2)?
+// FUNCTION: SPEL 0x456c80
+inline int in_triangle_a(float px, float py, float x1, float x2, float y1, float y2)
+{
+    float a = (float)sign((px - x1) * (x2 - x1) + (py - y1) * (y2 - y1));
+    float b = (float)sign((py - y2) * (y1 - y2));
+    float c = (float)sign((px - x2) * (x1 - x2));
+    if (a == b && a == c)
+        return 1;
+    return 0;
+}
+
+// FUNCTION: SPEL 0x456da0
+inline int in_triangle_b(float px, float py, float x1, float x2, float y1, float y2)
+{
+    float a = (float)sign((px - x1) * (x2 - x1));
+    float b = (float)sign((px - x2) * (x1 - x2) + (py - y2) * (y1 - y2));
+    float c = (float)sign((py - y1) * (y2 - y1));
+    if (a == b && a == c)
+        return 1;
+    return 0;
+}
+
+// Is any of the box on the screen? The box's corners are put on the screen and the rectangle around them is
+// compared with the screen: a corner of the one in the other is enough.
+// FUNCTION: SPEL 0x456310
+int MeshPart::on_screen()
+{
+    float half_width = display_width / 2;
+    float half_height = display_height / 2;
+    Matrix world = d3_device.world;
+    Matrix view = d3_device.view;
+    Matrix m = view * world;
+    Matrix projection = d3_device.projection;
+    m = projection * m;
+    Corner points[8];
+    bool in_front = false;
+    bool first = true;
+    if (known != 1)
+        fatal_error(" %s(%d) : bounding box was not initialised\n", "MESH.CPP", 1075);
+    float min_x, max_x, min_y, max_y;
+    for (int i = 0; i < 8; i++) {
+        Vec4 v(corners[i].x, corners[i].y, corners[i].z, 1);
+        v = v * m;
+        float scale = half_width / v.w;
+        points[i].x = v.x * scale + half_width;
+        points[i].y = v.y * scale + half_height;
+        points[i].z = v.z;
+        f64 = v.w;
+        if (first) {
+            first = false;
+            min_x = max_x = points[i].x;
+            min_y = max_y = points[i].y;
+        } else {
+            if (min_x > points[i].x)
+                min_x = points[i].x;
+            if (max_x < points[i].x)
+                max_x = points[i].x;
+            if (min_y > points[i].y)
+                min_y = points[i].y;
+            if (max_y < points[i].y)
+                max_y = points[i].y;
+        }
+        if (v.w > 1.0)
+            in_front = true;
+    }
+    if (!in_front)
+        return 0;
+    if (in_triangle_a(0, 0, min_x, max_x, min_y, max_y))
+        return 1;
+    if (in_triangle_b(0, 0, min_x, max_x, min_y, max_y))
+        return 1;
+    if (in_triangle_a(0, display_height, min_x, max_x, min_y, max_y))
+        return 1;
+    if (in_triangle_b(0, display_height, min_x, max_x, min_y, max_y))
+        return 1;
+    if (in_triangle_a(display_width, 0, min_x, max_x, min_y, max_y))
+        return 1;
+    if (in_triangle_b(display_width, 0, min_x, max_x, min_y, max_y))
+        return 1;
+    if (in_triangle_a(display_width, display_height, min_x, max_x, min_y, max_y))
+        return 1;
+    if (in_triangle_b(display_width, display_height, min_x, max_x, min_y, max_y))
+        return 1;
+    if (in_triangle_a(min_x, min_y, 0, display_width, 0, display_height))
+        return 1;
+    if (in_triangle_a(min_x, max_y, 0, display_width, 0, display_height))
+        return 1;
+    if (in_triangle_b(max_x, max_y, 0, display_width, 0, display_height))
+        return 1;
+    return in_triangle_b(max_x, min_y, 0, display_width, 0, display_height) != 0;
 }
