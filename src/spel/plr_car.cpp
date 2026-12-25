@@ -181,7 +181,7 @@ void play_crash()
 
 // GLOBAL: SPEL 0x4d9e3c
 extern int turbo_tank;
-// The import of timeGetTime.
+// The import of GetTickCount.
 typedef int (__stdcall *time_function)();
 // GLOBAL: SPEL 0x4fd408
 extern time_function get_milliseconds;
@@ -315,4 +315,30 @@ void drive_by_joystick(int object)
         use_turbo(object, 1);
     else
         use_turbo(object, 0);
+}
+
+struct CarLights {
+    D3DVECTOR left, right;
+};
+// GLOBAL: SPEL 0x485c28
+extern CarLights car_lights[7];
+// GLOBAL: SPEL 0x48b458
+extern int left_light;
+// GLOBAL: SPEL 0x48b45c
+extern int right_light;
+// FUNCTION: SPEL 0x41b5a0
+int new_object_light(int object, int anim, int frame, D3DVECTOR pos, D3DVECTOR angles, unsigned long colour);
+
+// The lights at the back of the player's car.
+// FUNCTION: SPEL 0x425500
+void init_player_lights()
+{
+    unsigned long colours[7] = { 0xff960000, 0xff960000, 0xffff0000, 0xffff0000, 0xffff0000, 0xa4ff0000, 0xa4ff0000 };
+    int angles[7] = { 0, 0, -500, 0, 0, 0, -180 };
+    int anim = get_anim_name_index("OBJ_LIGHT01_ANIM");
+    D3DVECTOR pos;
+    pos = car_lights[player_car].left;
+    left_light = new_object_light(player_object, anim, 0, D3DVECTOR(pos.x, pos.y, pos.z), D3DVECTOR(angles[player_car], 0.0f, 0.0f), colours[player_car]);
+    pos = car_lights[player_car].right;
+    right_light = new_object_light(player_object, anim, 0, D3DVECTOR(pos.x, pos.y, pos.z), D3DVECTOR(angles[player_car], 0.0f, 0.0f), colours[player_car]);
 }

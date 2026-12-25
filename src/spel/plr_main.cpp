@@ -10,7 +10,7 @@ extern int turbo_tank;
 extern int has_turbo;
 // GLOBAL: SPEL 0x4d9eb4
 extern int turbo_time;
-// The import of timeGetTime.
+// The import of GetTickCount.
 typedef int (__stdcall *time_function)();
 // GLOBAL: SPEL 0x4fd408
 extern time_function get_milliseconds;
@@ -123,4 +123,47 @@ void stop_race_timer()
 {
     race_time = read_timer(3);
     pause_timer(3);
+}
+
+struct Contact {
+    int hit;                 // +0x00
+    int type;                // +0x04
+    int a;                   // +0x08
+    int b;                   // +0x0c
+    D3DVECTOR at;            // +0x10 seen from the car
+};
+// GLOBAL: SPEL 0x4e6760
+extern Contact contact_record;
+// Where the player's car is. The name is ours.
+// GLOBAL: SPEL 0x4d9e48
+extern D3DVECTOR player_place;
+// GLOBAL: SPEL 0x49b018
+extern int angle_mask;
+// GLOBAL: SPEL 0x4ea418
+extern float *sin_table;
+// GLOBAL: SPEL 0x4ea4b4
+extern float *cos_table;
+inline float sine(int angle) { return sin_table[angle & angle_mask]; }
+inline float cosine(int angle) { return cos_table[angle & angle_mask]; }
+// FUNCTION: SPEL 0x41f150
+void add_sparks(D3DVECTOR pos, D3DVECTOR direction);
+
+inline D3DVECTOR turn(const D3DVECTOR &v, int angle)
+{
+    return D3DVECTOR(cosine(angle) * v.x - sine(angle) * v.z, 0.0f, sine(angle) * v.x + cosine(angle) * v.z);
+}
+
+// FUNCTION: SPEL 0x4281f0
+void spark_at_hit()
+{
+    if (!contact_record.hit)
+        fatal_error("%s(%d) :collision not active error\n", "C:\\work\\A2racII\\Game\\plr_main.cpp", 388);
+    D3DVECTOR pos = player_place;
+    D3DVECTOR at = contact_record.at;
+    at = turn(at, (int)d3d_objects[vehicles[player_object].d3d].yaw);
+    D3DVECTOR direction = Normalize(at);
+    pos.x += at.x;
+    pos.y += 3.0f;
+    pos.z += at.z;
+    add_sparks(pos, direction);
 }

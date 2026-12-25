@@ -86,10 +86,10 @@ void add_wheel_forces(D3DVECTOR *a, D3DVECTOR *b, D3DVECTOR *c, D3DVECTOR *d, D3
 {
     front->x = e->x + g->x + a->x + c->x;
     front->y = (g->y + e->y) + c->y + a->y;
-    front->z = c->z + a->z + g->z + e->z;
-    rear->x = h->x + d->x + f->x + b->x;
+    front->z = (c->z + a->z) + g->z + e->z;
+    rear->x = (h->x + d->x) + f->x + b->x;
     rear->y = ((f->y + d->y) + h->y) + b->y;
-    rear->z = b->z + h->z + f->z + d->z;
+    rear->z = (b->z + h->z) + f->z + d->z;
 }
 
 inline float &pitch_rate(int object) { return vehicles[object].pitch_w; }

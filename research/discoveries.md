@@ -8773,3 +8773,22 @@ the pair 0x450e70 and 0x450ef0 (they ask for different counts, so a function bet
 - A float that is read through an inline getter by value is copied with fld/fstp, one read directly with mov.
 - `d = Normalize(d)` leaves the two stores of the normalised vector in the code; divisions written out do not.
 - Typedefs do not count among the names before a function, prototypes and inline functions do.
+
+## Session 36: the keys of the race, the pause, the records' states and the player's lights
+
+- CONFIRMED (0x424ee0): two key combinations are cheats. Ctrl+Space+T restarts timer 11 at 180 s, on the
+  stages outside the city; Ctrl+Space+I sets the flag at 0x4d9eb8 (LIKELY: no damage). D steps through the four
+  values of the overlay detail, P pauses and Esc asks whether to stop; the last two not in modes 3 and 6.
+- CONFIRMED (0x4248d0): a pause sets volume 4 to 0 and stops timers 8, 9, 10, 0, 3 and 11. On the question
+  J or Y stops the race (game mode 4), Esc or N goes on.
+- CONFIRMED (0x408a50): the function's own name is HandleAIObject (its error text); it knows states 0 to 11
+  and 14 to 17.
+- CONFIRMED (0x408ed0): records 0 to 2 (the racers) react to the triggers of their chunk and waypoint; of the
+  records after them triggers 14 and 15 set state 9, outside the city stages.
+- CONFIRMED (0x40b480): a car that is moved goes to the first lane of the other chunk, or is switched off when
+  its waypoint is not free.
+- CONFIRMED (0x425500): the lights of the player's car have a place and a colour per car; seven cars.
+- The import at 0x4fd408 is GetTickCount, by the name in the import table; comments in plr_car.cpp and
+  plr_main.cpp said timeGetTime, which is 0x4fd4e4.
+- objmatch.py takes an unannotated name's address from the first function that uses it, a near miss too: a
+  wrong name there made two functions in tmg_main.cpp differ.
