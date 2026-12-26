@@ -9130,3 +9130,6 @@ the pair 0x450e70 and 0x450ef0 (they ask for different counts, so a function bet
   game had there is not known.
 - CONFIRMED (0x44cfb0, byte-identical): `ball_in_frustum` keeps the result of its last test in a local before it tests it,
   as `new_damage` does.
+- CONFIRMED (0x41b330, byte-identical): `init_object_lights` keeps the test of the alpha modes in a local too, and sets the
+  object's kind through a member function: the whole address is computed first, `[eax + 0x95]`, where a plain assignment
+  gives `[eax + edx + 0x95]`. `gfx_lght.cpp` has no near miss left.
