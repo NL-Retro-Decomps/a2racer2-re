@@ -1,5 +1,6 @@
 // Sprite.cpp and ascii.cpp: the pictures in memory and the letters made of them. The files are named
 // by their __FILE__; the functions' names are ours.
+#include <io.h>      // text_width does not match without it
 #include <stdio.h>
 #include <stdarg.h>
 #include <string.h>

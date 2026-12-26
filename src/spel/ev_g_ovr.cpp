@@ -221,13 +221,14 @@ void init_over_text(OverText *t, const char *text, Font *font, int y, float seco
 // FUNCTION: SPEL 0x415e80
 int draw_over_text(OverText *t)
 {
-    int x;
     int from;
     int start;
-    int y;
-    int angle;
     int left;
+    int angle;
     int width;
+    int i;
+    int y;
+    int x;
     if (!t->ready)
         fatal_error("%s (%d) Text structure not initted yet!", "C:\\work\\A2racII\\Game\\ev_g_ovr.cpp", 316);
     if (t->f04) {
@@ -238,20 +239,20 @@ int draw_over_text(OverText *t)
             return 1;
         }
         angle = 1024 / t->steps * t->step;
-        for (int i = 0; i < t->height; i++) {
+        for (i = 0; i < t->height; i++) {
             if (i & 1) {
                 start = -t->width;
                 left = (int)(sine(angle) * (x - start)) + start;
             } else
                 left = display_width - (int)(sine(angle) * (display_width - x));
-            width = t->width;
-            if (left + width > 0 && left < display_width) {
+            if (left + t->width > 0 && left < display_width) {
                 from = 0;
+                width = t->width;
                 if (left < 0) {
                     from = -left;
-                    width = left + width;
+                    width = left + t->width;
                     left = 0;
-                } else if (left + width > display_width)
+                } else if (left + t->width > display_width)
                     width = display_width - left;
                 blit_surface(t->surface, t->target, from, i, from + width, i + 1, left, y + i, left + width, y + i + 1, 8);
             }
