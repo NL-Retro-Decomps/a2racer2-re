@@ -9133,3 +9133,16 @@ the pair 0x450e70 and 0x450ef0 (they ask for different counts, so a function bet
 - CONFIRMED (0x41b330, byte-identical): `init_object_lights` keeps the test of the alpha modes in a local too, and sets the
   object's kind through a member function: the whole address is computed first, `[eax + 0x95]`, where a plain assignment
   gives `[eax + edx + 0x95]`. `gfx_lght.cpp` has no near miss left.
+
+## Session 54: endings that the compiler doubles, and the order in ScanPath
+
+- CONFIRMED (0x40ac90, 0x40c640, 0x41c410, byte-identical): `racer_tick`, `siren` and `progress_step` end both ways of an
+  `if` with the same statement, but the source has it once, after the `if`. The compiler copies the ending into both. Written twice, the second copy
+  loads its argument into another register. So a doubled ending in the machine code does not show a doubled one in the source.
+- CONFIRMED (0x409670, byte-identical): `ScanPath`. Its inner loop sets `found` before it goes a step deeper, and the new
+  waypoint between the clearing of the second and the third flag; other orders give other registers.
+- CONFIRMED (0x444940, 0x4449c0, 0x444a30, 0x444aa0, byte-identical): the four `RoadEngine::add_vertex` functions read the
+  texture's place in its page into a local first, as `c_mesh::place_on_texture` does.
+- CONFIRMED (0x42a530, 0x4147f0, byte-identical): `time_check` keeps the timer's value in a local before it adds the bonus,
+  and `init_player_camera` the new camera's number before it stores it. A call's result in a local of its own is worth
+  trying for every call inside an expression.

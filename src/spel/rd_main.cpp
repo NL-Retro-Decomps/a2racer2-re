@@ -73,8 +73,10 @@ void RoadEngine::add_triangle_d(int i, int j, int k)
 int RoadEngine::add_vertex_c(LVertex *v)
 {
     if (!whole_textures) {
-        v->u = (float)fabs(v->u) * texel_u + d3d_texture_list[texture_c].u;
-        v->v = (float)fabs(v->v) * texel_v + d3d_texture_list[texture_c].v;
+        float tu = d3d_texture_list[texture_c].u;
+        v->u = fabs(v->u) * texel_u + tu;
+        float tv = d3d_texture_list[texture_c].v;
+        v->v = fabs(v->v) * texel_v + tv;
     }
     c.vertices[c.vertex_count] = *v;
     return c.vertex_count++;
@@ -84,8 +86,10 @@ int RoadEngine::add_vertex_c(LVertex *v)
 int RoadEngine::add_vertex_b(LVertex *v)
 {
     if (!whole_textures) {
-        v->u = (float)fabs(v->u) * texel_u + d3d_texture_list[texture_b].u;
-        v->v = (float)fabs(v->v) * texel_v + d3d_texture_list[texture_b].v;
+        float tu = d3d_texture_list[texture_b].u;
+        v->u = fabs(v->u) * texel_u + tu;
+        float tv = d3d_texture_list[texture_b].v;
+        v->v = fabs(v->v) * texel_v + tv;
     }
     b.vertices[b.vertex_count] = *v;
     return b.vertex_count++;
@@ -95,8 +99,10 @@ int RoadEngine::add_vertex_b(LVertex *v)
 int RoadEngine::add_vertex_a(LVertex *v)
 {
     if (!whole_textures) {
-        v->u = (float)fabs(v->u) * texel_u + d3d_texture_list[texture_a].u;
-        v->v = (float)fabs(v->v) * texel_v + d3d_texture_list[texture_a].v;
+        float tu = d3d_texture_list[texture_a].u;
+        v->u = fabs(v->u) * texel_u + tu;
+        float tv = d3d_texture_list[texture_a].v;
+        v->v = fabs(v->v) * texel_v + tv;
     }
     a.vertices[a.vertex_count] = *v;
     return a.vertex_count++;
@@ -106,8 +112,10 @@ int RoadEngine::add_vertex_a(LVertex *v)
 int RoadEngine::add_vertex_d(LVertex *v)
 {
     if (!whole_textures) {
-        v->u = (float)fabs(v->u) * texel_u + d3d_texture_list[texture_d].u;
-        v->v = (float)fabs(v->v) * texel_v + d3d_texture_list[texture_d].v;
+        float tu = d3d_texture_list[texture_d].u;
+        v->u = fabs(v->u) * texel_u + tu;
+        float tv = d3d_texture_list[texture_d].v;
+        v->v = fabs(v->v) * texel_v + tv;
     }
     d.vertices[d.vertex_count] = *v;
     return d.vertex_count++;

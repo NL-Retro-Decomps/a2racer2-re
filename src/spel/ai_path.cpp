@@ -37,8 +37,7 @@ inline void rotate(float y, float x, double a, float &rx, float &ry)
 
 // The depth-first path search (discoveries, "ScanPath"). When every way is blocked it takes the
 // first links there are; on a road with one waypoint on its second carriageway it then turns the
-// near point by cos/sin of 1024.0, LIKELY meant as a quarter turn (4096 is a full one). Not
-// matched yet: 2 of 435 instructions, the place of `found = 1` in the inner loop.
+// near point by cos/sin of 1024.0, LIKELY meant as a quarter turn (4096 is a full one).
 // FUNCTION: SPEL 0x409670
 int ScanPath(int rec, int mapper, int depth, int waypoint, float *near_pt, float *far_pt)
 {
@@ -102,22 +101,22 @@ int ScanPath(int rec, int mapper, int depth, int waypoint, float *near_pt, float
             do {
                 link = try_link(mapper, waypoint, second, path[n].tried[1]);
                 if (link >= 0) {
-                    n++;
                     found = 1;
+                    n++;
                     path[n].tried[0] = 0;
                     path[n].tried[2] = 0;
-                    path[n].tried[1] = 0;
                     waypoint = link;
+                    path[n].tried[1] = 0;
                     path[n].waypoint = link;
                 } else {
                     link = try_link(mapper, waypoint, third, path[n].tried[2]);
                     if (link >= 0) {
-                        n++;
                         found = 1;
+                        n++;
                         path[n].tried[0] = 0;
                         path[n].tried[2] = 0;
-                        path[n].tried[1] = 0;
                         waypoint = link;
+                        path[n].tried[1] = 0;
                         path[n].waypoint = link;
                     } else {
                         if (n == 0)

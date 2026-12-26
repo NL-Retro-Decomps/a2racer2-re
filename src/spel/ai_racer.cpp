@@ -84,7 +84,6 @@ inline float allowed_speed(int ai)
 }
 
 // HANDLE_RACER_AI, by its log.
-// Not matching yet.
 // FUNCTION: SPEL 0x40ac90
 int racer_tick(int object)
 {
@@ -146,9 +145,8 @@ int racer_tick(int object)
         trace("\tCalling sndfx_play_object_sample.\n");
         sndfx_play_object_sample(object, ai_instances[ai].sample_loop);
         trace("FINISH -> HANDLE_RACER_AI(object %d)\n", object);
-        move_racer_wheels(object);
-    } else
-        move_racer_wheels(object);
+    }
+    move_racer_wheels(object);
     return 1;
 }
 

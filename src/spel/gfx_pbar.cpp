@@ -133,7 +133,7 @@ void progress_step()
     if (progress_calculate) {
         if (progress_calls < 0 || progress_calls >= 1000)
             fatal_error("%s (%d) g_nr_times_called incorrect: %d!", "C:\\work\\A2racII\\Game\\gfx_pbar.cpp", 222, progress_calls);
-        progress_times[progress_calls++] = GetTickCount() - progress_start;
+        progress_times[progress_calls] = GetTickCount() - progress_start;
     } else {
         if (progress_calls < 0 || progress_calls >= 1000)
             fatal_error("%s (%d) g_nr_times_called incorrect: %d!", "C:\\work\\A2racII\\Game\\gfx_pbar.cpp", 237, progress_calls);
@@ -143,6 +143,6 @@ void progress_step()
         if (percent > 100)
             percent = 100;
         draw_progress(percent);
-        progress_calls++;
     }
+    progress_calls++;
 }

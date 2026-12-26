@@ -54,7 +54,6 @@ inline void set_siren(int object, int on)
 }
 
 // Turns a police car's siren on or off.
-// Not matching yet.
 // FUNCTION: SPEL 0x40c640
 void siren(int object, int on)
 {
@@ -66,11 +65,10 @@ void siren(int object, int on)
             ai_instances[ai].old_sample = vehicles[object].sample;
             trace("Changing to SIRENE, ai_old_smaple(%d) = %d.\n", ai, ai_instances[ai].old_sample);
             sndfx_set_object_sample(object, SNDFX_POLITIE_SIRENE);
-            sirens_on++;
         } else {
             trace("SIRENE already on!\n");
-            sirens_on++;
         }
+        sirens_on++;
     } else {
         trace("obj_sample(obj_index) = %d. SNDFX_POLITIE_SIRENE = %d.\n", vehicles[object].sample, SNDFX_POLITIE_SIRENE);
         if (vehicles[object].sample == SNDFX_POLITIE_SIRENE) {

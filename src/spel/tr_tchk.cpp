@@ -46,7 +46,8 @@ void time_check()
     passed_checks[nr_passed_checks] = player_chunk;
     nr_passed_checks++;
     if (!tracks[etappe].city) {
-        restart_timer(11, read_timer(11) + check_bonus);
+        int left = read_timer(11);
+        restart_timer(11, left + check_bonus);
         sndfx_play(83);
     } else {
         int time = read_timer(0);
