@@ -11,7 +11,7 @@ Usage (repo root, with .work/venv): emu_skytint.py [spel.dat]"""
 import struct
 import sys
 
-sys.path.insert(0, 'reverse-engineering/tools')
+sys.path.insert(0, 'tools')
 from symx87 import Tracer
 
 PATH = sys.argv[1] if len(sys.argv) > 1 else '.work/cd/data/spel.dat'

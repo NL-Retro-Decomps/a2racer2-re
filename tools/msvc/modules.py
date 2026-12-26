@@ -73,7 +73,7 @@ def assign(prog):
 
 def load(prog):
     out = {}
-    path = os.path.join(ROOT, 'reverse-engineering', 'analysis', prog + '_modules.tsv')
+    path = os.path.join(ROOT, 'data', prog + '_modules.tsv')
     for line in open(path):
         if line.startswith('0x'):
             a, m, how = (line.rstrip('\n').split('\t') + [''])[:3]
@@ -89,7 +89,7 @@ def main():
     mods = assign(prog)
     if '--tsv' in sys.argv:
         with open(sys.argv[sys.argv.index('--tsv') + 1], 'w') as f:
-            f.write('# address\tmodule\thow (reverse-engineering/tools/msvc/modules.py %s)\n' % prog)
+            f.write('# address\tmodule\thow (tools/msvc/modules.py %s)\n' % prog)
             for a in sorted(mods):
                 f.write('0x%06x\t%s\t%s\n' % (a, mods[a][0], mods[a][1]))
     n = len(mods)

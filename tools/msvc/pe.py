@@ -8,7 +8,7 @@
 import os
 import struct
 
-ROOT = os.path.dirname(os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__)))))
+ROOT = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 GAME = os.path.join(ROOT, '.work', 'game')
 PROGRAMS = {'spel': 'spel.dat', 'menu': 'menu.dat'}
 

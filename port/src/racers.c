@@ -1,6 +1,6 @@
 /* The racers, on the shipped game's AI (Game.ini ai_model = 0): the records
  * 0-2 of the table at 0x4a55a0, run by the transition table at 0x4a5410 and
- * HandleAIObject (0x408a50).  See racers.h and research/discoveries.md, "The
+ * HandleAIObject (0x408a50).  See racers.h and docs/research/discoveries.md, "The
  * new AI model, traced". */
 #include "racers.h"
 #include "wheels.h"

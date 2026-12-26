@@ -49,7 +49,7 @@ def main():
         obj = os.path.join(w, base + '.obj')
         if os.path.exists(obj):
             os.remove(obj)
-        subprocess.run([os.path.join(ROOT, 'reverse-engineering', 'tools', 'msvc5.sh'), 'cl'] + flags(text)
+        subprocess.run([os.path.join(ROOT, 'tools', 'msvc5.sh'), 'cl'] + flags(text)
                        + ['/Fo' + base + '.obj', base + '.cpp'], cwd=w, capture_output=True)
         if not os.path.exists(obj):
             res = 'does not compile'

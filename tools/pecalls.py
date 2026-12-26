@@ -8,7 +8,7 @@
                                                 are shown as the string
 
 Used to list every Game.ini read/write in spel.dat and menu.dat
-(see "What spel.dat writes back to Game.ini" in research/discoveries.md).
+(see "What spel.dat writes back to Game.ini" in docs/research/discoveries.md).
 """
 import os
 import struct

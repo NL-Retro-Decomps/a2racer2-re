@@ -136,8 +136,8 @@ def key(path, mname):
 
 def libnames(prog):
     """{source name: address} of the C library functions found in the game
-    (reverse-engineering/analysis/PROG_libc.tsv, libmatch.py): calls to them are checked too."""
-    path = os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', '..', 'analysis', prog + '_libc.tsv')
+    (data/PROG_libc.tsv, libmatch.py): calls to them are checked too."""
+    path = os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', '..', 'data', prog + '_libc.tsv')
     out = {}
     if os.path.exists(path):
         for line in open(path):

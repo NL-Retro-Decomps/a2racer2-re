@@ -5,7 +5,7 @@
  * x = -100 along an 8-step quarter-sine (show_button_frame 0x40c660, a step
  * per > 33 ms after a per-button delay in ticks); the header drops in over 10
  * steps of > 20 ms (next_animated_header_frame 0x40c3b0).  See
- * reverse-engineering/menu.md.
+ * docs/reference/menu.md.
  */
 #ifndef A2_MENU_H
 #define A2_MENU_H

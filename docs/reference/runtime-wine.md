@@ -137,11 +137,11 @@ game:
 
 ```sh
 export WINEPREFIX=$PWD/.work/wp
-reverse-engineering/tools/winemenu.sh start .work/menutest spel.dat
+tools/winemenu.sh start .work/menutest spel.dat
 winedbg --command "info proc"            # the Windows pid of 'spel.dat', e.g. 0x20
 winedbg --gdb --no-start 0x20 &          # serves gdb; ss -ltnp shows the port
 gdb -q -batch -ex "python PORT='39021'; OUT='counts.txt'; SECS=60" \
-    -x reverse-engineering/tools/gdb_count.py
+    -x tools/gdb_count.py
 ```
 
 gdb_count.py sets gdb.Breakpoint subclasses whose stop() counts and returns
@@ -170,7 +170,7 @@ fails with `vMustReplyEmpty: timeout`.
 ## G. The test copy's spel.dat is patched (session 15)
 
 `.work/menutest/spel.dat` used to be a symlink to `.work/game/spel.dat`. It is
-now a separate copy written by `reverse-engineering/tools/patch_wp_guard.py`,
+now a separate copy written by `tools/patch_wp_guard.py`,
 which changes 32 bytes at 0x40b6bc..0x40b6df. Without it the traffic recycler
 reads waypoint -1 and Wine kills the game, on etappe2 within about 10-20 s
 (open question 55, discoveries.md "The waypoint -1 read in 0x40b650"). The
@@ -211,5 +211,5 @@ original in `.work/game` is untouched. To go back:
   virtual desktop** in the prefix (HKCU\Software\Wine\Explorer
   Desktop=Default, Desktops\Default=640x480) fixes it: on the 1280x1024
   Xvfb :97 the shell, the menu and START -> race all ran in it.
-- `reverse-engineering/tools/play-original.sh` sets that, puts the
+- `tools/play-original.sh` sets that, puts the
   resolution back to 3 and starts the shell on the current display.

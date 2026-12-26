@@ -3,7 +3,7 @@
 # Windows: a2_II.exe (the shell) runs menu.dat, START makes the menu exit with
 # 40, the shell runs spel.dat, and the menu comes back after the race.
 #
-#   reverse-engineering/tools/play-original.sh
+#   tools/play-original.sh
 #
 # Runs from the test copy .work/menutest (prefix .work/wp).  Its spel.dat has
 # the 32-byte waypoint guard (patch_wp_guard.py) so etappe2 does not fault
@@ -14,7 +14,7 @@
 # Raser.ini RESOLUTION when START is pressed, and the default 0 (320x200x8),
 # like 1 (640x480x8), fails under Wine with "could not set display mode".
 set -e
-ROOT=$(cd "$(dirname "$0")/../.." && pwd)
+ROOT=$(cd "$(dirname "$0")/.." && pwd)
 DIR="$ROOT/.work/menutest"
 export WINEPREFIX="$ROOT/.work/wp"
 

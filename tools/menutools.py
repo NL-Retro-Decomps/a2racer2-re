@@ -51,7 +51,7 @@ def mrcs(datadir):
         return _MRCS[datadir]
     import subprocess
     import os
-    root = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
+    root = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
     out = subprocess.run([f'{root}/port/build/a2_dump', 'archive', f'{datadir}/Mrcs.img',
                           f'{datadir}/Mrcs.ind', '--list'], capture_output=True, text=True).stdout
     data = open(f'{datadir}/Mrcs.img', 'rb').read()

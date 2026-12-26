@@ -2,7 +2,7 @@
 """Concrete fits of the object-object collision response 0x448eb0.
 Run from the repo root: fit_collide.py (reads .work/game/spel.dat)."""
 import math,struct,sys
-sys.path.insert(0,'reverse-engineering/tools')
+sys.path.insert(0,'tools')
 from symx87 import Tracer
 def run(M1,M2,I1,I2,e1,e2,v1,v2,w1,w2,p,n,pos2):
     t=Tracer('.work/game/spel.dat')

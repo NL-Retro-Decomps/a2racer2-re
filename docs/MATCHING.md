@@ -11,12 +11,12 @@ decompilation's reccmp), adapted to a 1998 Visual C++ 5.0 game in a Win32 PE exe
 6. rewrite functions one at a time in C++ until each compiles to the same bytes;
 7. name things with their evidence, and say what is known about every near miss.
 
-This file is the workflow. The numbers live in `PROGRESS.md` (written by
-`reverse-engineering/tools/msvc/progress.py`); do not copy them here.
+This file is the workflow. The numbers live in `docs/progress/PROGRESS.md` (written by
+`tools/msvc/progress.py`); do not copy them here.
 
 ## 0. The target (CONFIRMED)
 
-`data/spel.dat` from the CD (669,696 bytes, MD5 556416bf..., `reverse-engineering/executables.md`),
+`data/spel.dat` from the CD (669,696 bytes, MD5 556416bf..., `docs/reference/executables.md`),
 a PE32 program with a `.dat` name. Addresses are virtual addresses (image base 0x400000). The
 program has no relocation table and no debug directory.
 
@@ -60,13 +60,13 @@ comes later; it shares `C:\work\winlib\` with spel.dat.
     Not for every file: `change_lane` (0x403660, `ai_lane.cpp`) has a local array with a destructor and no frame
     for it, and matches only without `/GX` (`/GX-` in its `COMPILED WITH:` line).
   - not told apart yet: `/G3` `/G4` `/G5` `/GB`, `/Zp` (open question 62).
-- **Set-up and Wine:** `reverse-engineering/msvc5.md`.
-- **Driver:** `reverse-engineering/tools/msvc5.sh cl|link|dumpbin|lib ...` runs a VC 5.0 tool under
+- **Set-up and Wine:** `docs/COMPILER.md`.
+- **Driver:** `tools/msvc5.sh cl|link|dumpbin|lib ...` runs a VC 5.0 tool under
   Wine in the current directory, with `INCLUDE` and `LIB` set.
 
 ## 2. Libraries first
 
-`reverse-engineering/tools/msvc/libmatch.py PROG LIB [-v] [--tsv FILE]` searches the game's `.text`
+`tools/msvc/libmatch.py PROG LIB [-v] [--tsv FILE]` searches the game's `.text`
 for every code section of every member of a COFF library, equal except for the relocation bytes.
 LIBC.LIB's functions are compiled with `/Gy` (one section each), so the matches are per function.
 They need no source. The libraries are linked after the game's objects, so a lone early hit is
@@ -78,7 +78,7 @@ came from prebuilt `.lib` files built with other options is part of open questio
 
 ## 3. The list of work
 
-- `reverse-engineering/analysis/spel_funcs.tsv` (`tools/msvc/funcs.py spel --tsv ...`): every
+- `data/spel_funcs.tsv` (`tools/msvc/funcs.py spel --tsv ...`): every
   function start in the game's own code, with its evidence: `call` (the 16-byte-aligned target of a
   `call rel32`), `ptr` (a 16-byte-aligned code address in `.rdata`/`.data` that the end of a function
   or padding stands before: vtables, tables of callbacks), `pad` (a
@@ -87,12 +87,12 @@ came from prebuilt `.lib` files built with other options is part of open questio
   needed, and no jump before it in that function goes past it). A `pad` or `ret` start whose
   first dword is a code address is a switch's jump table, not a function, and is left out.
   Each function runs to the next start. All 1,107 starts of the older
-  `analysis/funcs2.txt` in this range are in it. `data` marks three pieces of DINPUT.LIB's data in the
+  `data/funcs2.txt` in this range are in it. `data` marks three pieces of DINPUT.LIB's data in the
   code (DirectInput's device formats); they are not functions and do not count.
   The total was 1,699 until 34 starts turned out not to be functions: 33 `call` targets inside other
   functions (bytes that look like a call but are part of another instruction, at unaligned addresses) and
   0x414850 (the text "ALPHA" read as an address). With the three pieces of data that leaves 1,662.
-- `reverse-engineering/analysis/spel_modules.tsv` (`tools/msvc/modules.py spel --tsv ...`): the
+- `data/spel_modules.tsv` (`tools/msvc/modules.py spel --tsv ...`): the
   source file of each function when it is known. `string`: the function uses that file's
   `__FILE__` string (from an assert or an error message). `between`: it lies between two
   functions of the same file. The objects are linked in alphabetical order of their names
@@ -132,16 +132,16 @@ Tested both ways: a wrong string, a wrong call target and a wrong float constant
 
 ## 5. Matching one function
 
-1. Find the function in `PROGRESS.md` or `docs/SPELPROGRESS.HTML`, its file in
-   `spel_modules.tsv`, and what is known about it in `research/discoveries.md` and the port
+1. Find the function in `docs/progress/PROGRESS.md` or `docs/progress/SPELPROGRESS.HTML`, its file in
+   `spel_modules.tsv`, and what is known about it in `docs/research/discoveries.md` and the port
    (`port/src` comments name the addresses they come from).
 2. Write it in the `src/spel/<file>.cpp` its source file names (`unplaced.cpp` while the file is
    not known), with a `// FUNCTION: SPEL 0x...` line. Put the types, globals and the functions
    it calls in `spel.h` with their annotations.
 3. `src/check.sh -v`. For a near miss:
-   `.work/venv/bin/python -I reverse-engineering/tools/msvc/fndiff.py spel .work/src/spel/FILE.obj NAME`
+   `.work/venv/bin/python -I tools/msvc/fndiff.py spel .work/src/spel/FILE.obj NAME`
    aligns the game's instructions (left) with ours (right).
-4. When it matches, rerun `reverse-engineering/tools/msvc/progress.py`.
+4. When it matches, rerun `tools/msvc/progress.py`.
 
 The other tools:
 
@@ -277,7 +277,7 @@ What ai_main.cpp taught (0x405960-0x4084a3):
 
 A name is given when there is evidence for it: the game's own strings ("Function:
 CalculateStearing"), the debug log's messages, or what the code is shown to do (in
-`research/discoveries.md`). Names without evidence keep the address (`fn_401000`). A name
+`docs/research/discoveries.md`). Names without evidence keep the address (`fn_401000`). A name
 that is ours, not the original's, says so in a comment.
 
 ## 7. An outside reference: jaenster/a2racer2-decomp

@@ -12,7 +12,7 @@
  * The runtime waypoint keeps the .dmp links reordered (loader 0x443c90,
  * constructor 0x4443a0); the directions here are the mapper's:
  * 0 = lane +1, 1 = straight on, 2 = lane -1, 3 = back.  See
- * research/discoveries.md, "The new AI model, traced". */
+ * docs/research/discoveries.md, "The new AI model, traced". */
 #ifndef A2_AI_WORLD_H
 #define A2_AI_WORLD_H
 

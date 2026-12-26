@@ -4,7 +4,7 @@
 Collects every direct call target (E8 rel32) and every function pointer
 stored in .data/.rdata that points into .text, sizes each function as the
 gap to the next entry, and lists the entries whose address appears nowhere
-in research/, reverse-engineering/*.md or port/src (as 0x4xxxxx, any case).
+in docs/research/, docs/reference/ or port/src (as 0x4xxxxx, any case).
 
 Usage: coverage.py <spel.dat> [minsize]
 """
@@ -40,10 +40,10 @@ for name, va, vs, raw, rs in P['sections']:
 entries |= ptrs
 srt = sorted(entries)
 
-root = os.path.join(os.path.dirname(__file__), '..', '..')
+root = os.path.join(os.path.dirname(__file__), '..')
 corpus = ''
-for pat in ('research/*.md', 'reverse-engineering/*.md', 'port/src/*.[ch]', 'port/README.md',
-            'reverse-engineering/tools/*.py'):
+for pat in ('docs/research/*.md', 'docs/reference/*.md', 'port/src/*.[ch]', 'port/README.md',
+            'tools/*.py'):
     for f in glob.glob(os.path.join(root, pat)):
         corpus += open(f, errors='replace').read().lower()
 known = set(int(m, 16) for m in re.findall(r'0x(4[0-9a-f]{5})\b', corpus))

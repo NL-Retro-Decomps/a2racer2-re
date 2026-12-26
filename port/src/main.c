@@ -1300,7 +1300,7 @@ int main(int argc, char **argv)
      * these are 1:1 with the A_CHECK* overhead gantries (11 triggers, 11
      * gantries, each on the gantry's chunk or the next one) and absent from
      * every circuit, so the trigger is the mechanism and the gantry is only
-     * its visible marker.  See research/discoveries.md. */
+     * its visible marker.  See docs/research/discoveries.md. */
     /* Stages with checkpoint triggers are point-to-point; the rest are the
      * city circuits ("Stedenrace") and are scored by laps instead, which is
      * why language.ini carries RONDE INFO / RONDE / LAATSTE RONDE and
@@ -1328,7 +1328,7 @@ int main(int argc, char **argv)
      * returns first for any model without damage frames, and no .DMG ships,
      * so only the scalar 0-100 figure (player_car_collision, 0x427de0) ever
      * changes.  The port keeps that scalar alone.  See "The regional damage
-     * code never runs" in research/discoveries.md. */
+     * code never runs" in docs/research/discoveries.md. */
     int damage = save.damage; /* Game.ini [PLAYER] damage, read at start-up (0x42296a) */
     int brake_lit = -1; /* forces the first stamp */
     float player_progress = 0.0f;
@@ -1564,7 +1564,7 @@ int main(int argc, char **argv)
     float auto_anchor_x = 0.0f, auto_anchor_z = 0.0f, auto_anchor_t = 0.0f;
     float auto_prev_x = 0.0f, auto_prev_z = 0.0f;
     /* Upgrades, from Game.ini [PLAYER], as the shipped driving model uses them
-     * (see drive.c and "Two driving models" in research/discoveries.md):
+     * (see drive.c and "Two driving models" in docs/research/discoveries.md):
      *   MOTOR            +4 m/s on every gear's top speed (0x40e9f0), and the
      *                    toeren2 engine note
      *   BANDEN           doubles the lateral grip (0x40f5bd, 0x40f9ec)
@@ -4202,7 +4202,7 @@ int main(int argc, char **argv)
             a2_sprites_begin(win_w, win_h);
 
             if (font || fnt_label) {
-                /* The layout follows the original's (hud.png), and every number
+                /* The layout follows the original's (data/captures/hud.png), and every number
                  * below is a measurement off it divided by that capture's 1.21
                  * scale, so they are the HUD art's own pixels:
                  *

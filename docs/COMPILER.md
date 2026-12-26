@@ -2,7 +2,7 @@
 
 `spel.dat` and `menu.dat` were built with Visual C++ 5.0 as first released
 (compiler 11.00.7022, LINK 5.00.7022) and the single-threaded static CRT
-(`LIBC.LIB`). The evidence is in research/discoveries.md, "Build toolchain".
+(`LIBC.LIB`). The evidence is in docs/research/discoveries.md, "Build toolchain".
 This file says how to set that compiler up so it runs here.
 
 ## Source media
@@ -29,13 +29,13 @@ is not needed. Copy them into `.work/toolchains/vc50/`:
 | `DEVSTUDIO/VC/LIB/*` | `vc50/lib/` |
 | `DEVSTUDIO/VC/CRT/*` | `vc50/crt/` (CRT source, for telling library code apart) |
 
-`reverse-engineering/tools/msvc5.sh` runs any of the tools under Wine with
+`tools/msvc5.sh` runs any of the tools under Wine with
 its own prefix (`.work/toolchains/wineprefix-vc50`) and `INCLUDE`/`LIB` set.
 Tested with Wine 9.0.
 
 ```sh
-reverse-engineering/tools/msvc5.sh cl /nologo /c /O2 /ML FOO.CPP
-reverse-engineering/tools/msvc5.sh link /nologo /subsystem:windows FOO.OBJ user32.lib
+tools/msvc5.sh cl /nologo /c /O2 /ML FOO.CPP
+tools/msvc5.sh link /nologo /subsystem:windows FOO.OBJ user32.lib
 ```
 
 ## Traps

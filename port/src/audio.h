@@ -14,7 +14,7 @@
  *   - positional object sounds on 20 slots (0x428bc0), one per vehicle in
  *     earshot, with the volume taken from the distance and the pan from the
  *     angle.
- * See "How the race sounds" in research/discoveries.md.
+ * See "How the race sounds" in docs/research/discoveries.md.
  */
 #ifndef A2_AUDIO_H
 #define A2_AUDIO_H

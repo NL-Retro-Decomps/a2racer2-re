@@ -1,5 +1,5 @@
 /* Per-track map files (etappe0..6).  Layouts in
- * reverse-engineering/file-formats.md; all five parse byte-exactly.
+ * docs/reference/file-formats.md; all five parse byte-exactly.
  *
  * A stage is a chain of 726-840 chunks spaced 128 world units apart:
  *   .rmp  per chunk, four lists of 104-byte "planes" (textured quads)
@@ -143,7 +143,7 @@ typedef struct {
  * bounded 0..7, **f3 the lap it plays on** (1-based, 0 = every lap;
  * fcn.00434460 starts it when the player reaches first_chunk), and **f4 its
  * time in milliseconds** (5000 to 50000).  See
- * reverse-engineering/file-formats.md. */
+ * docs/reference/file-formats.md. */
 typedef struct {
     uint32_t first_chunk, last_chunk;
     uint32_t f2, f3, f4;

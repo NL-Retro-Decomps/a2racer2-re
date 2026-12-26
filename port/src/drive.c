@@ -390,7 +390,7 @@ static void integrate(a2_drive *d, float dt)
 }
 
 /* The original's collision response (fitted under Unicorn with
- * reverse-engineering/tools/emu_collide.py; see discoveries.md "The collision
+ * tools/emu_collide.py; see discoveries.md "The collision
  * impulse").  The car is a box (the vehicle table's length x width, metres)
  * with inverse mass M1 and inverse inertia I1 = 12 / (m (l^2 + w^2))
  * (0x4403b0).  `n` points from the car into what it hit; the contact is the

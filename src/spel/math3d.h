@@ -1,6 +1,6 @@
 // math3d.h: the vectors and matrices of the 3D library, and what math3d.cpp has for them. The names are
 // ours. How many names it declares matters: VC 5.0 orders the operands of float + and * partly by the
-// number a name gets (research/discoveries.md, session 33).
+// number a name gets (docs/research/discoveries.md, session 33).
 struct Vec {
     float x, y, z;
 };

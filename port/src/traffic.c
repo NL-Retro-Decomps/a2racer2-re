@@ -486,8 +486,8 @@ void a2_traffic_set_limits(a2_traffic *t, const a2_track *track)
  *     to W1, f its forward axis; zero below 1.5 m/s;
  *   - W0 becomes W1 once the car is within behaviour+4 * |W1 - W0| * k of W1,
  *     k = 1 + (8 - min(|128 - |W1 - W0||, 8)) / 16 (0x406e10; checked under
- *     Unicorn, reverse-engineering/tools/emu_traffic.py).
- * See research/discoveries.md, "Traffic driving: handle_basic_ai". */
+ *     Unicorn, tools/emu_traffic.py).
+ * See docs/research/discoveries.md, "Traffic driving: handle_basic_ai". */
 
 /* 0x4075f0: the straight link, else at a lane's end lane +1 or lane -1 by the
  * parity of a timer reading (here a draw), else the waypoint itself. */

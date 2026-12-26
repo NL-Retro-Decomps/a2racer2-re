@@ -18,7 +18,7 @@ Unproven but plausible claims, with the evidence that suggests them. Confidence 
   `d3dim.dll` itself. Confirmed statically (embedded `IID_IDirect3D2`,
   `IID_IDirect3DHALDevice`, `IID_IDirect3DRGBDevice`, `IID_IDirect3DRampDevice`)
   and at runtime (the game enumerates and creates a D3D HAL device and calls
-  `IDirect3DDevice2::DrawIndexedPrimitive`). See research/discoveries.md.
+  `IDirect3DDevice2::DrawIndexedPrimitive`). See docs/research/discoveries.md.
 - CONFIRMED: "dplib" (`c:\visual~1\dplib`) is Davilex's **thin C++ wrapper over
   Direct3D**, not a software rasterizer: its class names (d3dev, viewport,
   light, material, mesh, drworder, txformat) map onto the D3D 1-5 object model,
@@ -87,7 +87,7 @@ Unproven but plausible claims, with the evidence that suggests them. Confidence 
   the kind: the name field is a fixed 20-byte buffer and those bytes are simply
   uninitialised leftovers of the writer's shared buffer. It "shrinks toward 23"
   only because later names are longer and overwrite more of the leftover text.
-  See research/discoveries.md.
+  See docs/research/discoveries.md.
 
 ## The waypoint -1 read on Windows 9x (session 15)
 

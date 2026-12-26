@@ -5,7 +5,7 @@
 # heading, and grabs the X screen with SHOT (an `import` command line) on the
 # same frame.  Run under winedbg --gdb like gdb_banner.py:
 #   gdb -q -batch -ex "python PORT='<port>'; OUT='sky.txt'; FRAMES=300; SHOT='...'" \
-#       -x reverse-engineering/tools/gdb_skyquads.py
+#       -x tools/gdb_skyquads.py
 import gdb, struct, subprocess
 gdb.execute("set pagination off")
 gdb.execute("set confirm off")

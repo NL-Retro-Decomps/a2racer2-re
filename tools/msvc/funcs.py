@@ -132,9 +132,9 @@ def starts(prog, end=None):
 
 
 def load(prog):
-    """[(address, size, evidence)] from reverse-engineering/analysis/PROG_funcs.tsv."""
+    """[(address, size, evidence)] from data/PROG_funcs.tsv."""
     out = []
-    for line in open(os.path.join(ROOT, 'reverse-engineering', 'analysis', prog + '_funcs.tsv')):
+    for line in open(os.path.join(ROOT, 'data', prog + '_funcs.tsv')):
         if line.startswith('0x'):
             a, n, e = line.rstrip('\n').split('\t')[:3]
             if e != 'data':
@@ -150,7 +150,7 @@ def main():
     fs = starts(prog)
     if '--tsv' in sys.argv:
         with open(sys.argv[sys.argv.index('--tsv') + 1], 'w') as f:
-            f.write('# address\tsize\tevidence (reverse-engineering/tools/msvc/funcs.py %s)\n' % prog)
+            f.write('# address\tsize\tevidence (tools/msvc/funcs.py %s)\n' % prog)
             for a, n, e in fs:
                 f.write('0x%06x\t%d\t%s\n' % (a, n, e))
     print('%s: %d functions, 0x%06x-0x%06x' % (prog, len(fs), fs[0][0], fs[-1][0] + fs[-1][1]))

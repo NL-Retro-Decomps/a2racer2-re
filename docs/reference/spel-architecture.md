@@ -8,7 +8,7 @@ All addresses are VA (image base 0x400000). Confidence levels per AGENTS.md.
 > drives **real Direct3D 2** (DirectX 5), acquired via
 > `IDirectDraw2::QueryInterface(IID_IDirect3D2)` at 0x44C760, which needs no
 > `LoadLibraryA`, because `ddraw.dll` loads `d3dim.dll` itself. The corrected
-> account is in §K and in `research/discoveries.md`; the sections below are kept
+> account is in §K and in `docs/research/discoveries.md`; the sections below are kept
 > for their (still valid) address work, but their rendering *conclusions* are
 > superseded.
 

@@ -157,7 +157,7 @@ chunk[chunk_count] {
 
 `trigger0`/`trigger1` (stored at chunk+0xEC/+0xF0) are the AI trigger slots:
 0 = NO_TRIGGER, 4/5/6/8 = speed trigger, 18-21 and 40-43 = lane trigger; other
-values belong to the remaining trigger kinds. See research/discoveries.md.
+values belong to the remaining trigger kinds. See docs/research/discoveries.md.
 
 Both waypoint overflow checks print `rd_chunk.cpp - chunk waypoint left
 overflow` (the "right" message was never corrected). The rail indices across all
@@ -430,7 +430,7 @@ Reader: `port/a2tools/cars.py`.
 play order (the latest chosen player has the highest), +0x1a always 0,
 +0x57 (byte) the standings tab last shown, +0x58 eight standings
 tables (TOTAAL + 7 stages) of four 14-byte rows {u8 car; char name[9]; i32
-seconds}. See "The menu's career file, SLOTS.RAS" in research/discoveries.md.
+seconds}. See "The menu's career file, SLOTS.RAS" in docs/research/discoveries.md.
 
 
 ## Menu fonts: the nested .IMG files in Mrcs.img (CONFIRMED, session 12)

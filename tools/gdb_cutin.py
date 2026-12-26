@@ -10,7 +10,7 @@
 # the file on disk is not touched.  Logs every frame to OUT.
 # Run like gdb_sample.py (runtime-wine.md section F):
 #   gdb -q -batch -ex "python PORT='<port>'; OUT='cutin.txt'; SECS=90" \
-#       -x reverse-engineering/tools/gdb_cutin.py
+#       -x tools/gdb_cutin.py
 import gdb, math, struct, threading, time
 gdb.execute("set pagination off")
 gdb.execute("set confirm off")

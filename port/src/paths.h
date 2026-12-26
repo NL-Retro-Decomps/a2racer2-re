@@ -6,7 +6,7 @@
  * Catmull-Rom curve through the authored points with every segment taking the
  * same share of the path's time (f4), stays at the end, and is released when
  * the player reaches the path's last_chunk.  See "How a path object moves" in
- * research/discoveries.md.
+ * docs/research/discoveries.md.
  */
 #ifndef A2_PATHS_H
 #define A2_PATHS_H

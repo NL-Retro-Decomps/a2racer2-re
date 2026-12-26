@@ -4,11 +4,11 @@ Session 12. menu.dat (v1.01, PE timestamp 0x363DD150) is the game's front end.
 The shell a2_II.exe runs it, it exits with **40** to start a race (the shell then
 runs spel.dat) or with 0xff to quit, and it is run again after every race.
 State passes through Game.ini (the race's side: "What spel.dat writes back to
-Game.ini" in research/discoveries.md) and the menu's own **SLOTS.RAS** and
+Game.ini" in docs/research/discoveries.md) and the menu's own **SLOTS.RAS** and
 **menu.ini**.
 
 The port's rebuild is `port/src/menu/` (`a2menu`). Tools:
-`reverse-engineering/tools/menutools.py` (sprite and text location in
+`tools/menutools.py` (sprite and text location in
 captures, contact sheets, diffs), `winemenu.sh` (drive the original under Wine
 on a private Xvfb) and `pecalls.py` (call sites and their pushed arguments).
 
@@ -219,7 +219,7 @@ minus the frame's anchor (CONFIRMED against the capture).
 
 ## Career: SLOTS.RAS, menu.ini, the race handoff
 
-See research/discoveries.md "The menu's career file, SLOTS.RAS" and "When the
+See docs/research/discoveries.md "The menu's career file, SLOTS.RAS" and "When the
 Smacker videos play"; layout in file-formats.md. In short: 9 slots of 0x218
 bytes; name +0x08, car +0x12 (LIKELY), etappe +0x16, money +0x1e, damage
 +0x2b, keys +0x3b, standings +0x58. On start-up with `finished=1` the menu

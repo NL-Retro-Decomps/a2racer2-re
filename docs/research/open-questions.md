@@ -26,7 +26,7 @@
    D3DPT_TRIANGLELIST / D3DVT_TLVERTEX and a WORD index buffer. There is no
    in-binary fill loop to find: rasterization happens in the D3D driver. The
    app-side pipeline (x87 transform/projection/lighting → D3DTLVERTEX, DRWORDER
-   sort, hardware z-buffer) is confirmed. See research/discoveries.md.
+   sort, hardware z-buffer) is confirmed. See docs/research/discoveries.md.
 5. **RESOLVED (session 9).** It switches **nothing about rendering**: it is
    device *selection*. (0x4650C0 is not it, incidentally: that is a
    DirectDraw HRESULT-to-string mapper.) The real detection is at **0x46d130**,
@@ -134,7 +134,7 @@
     so the types are 2 police car, 3 a canal tour boat (STRONGLY SUPPORTED, seen in the port), 4 train, 5
     helicopter, 6 random traffic vehicle, 7 aeroplane. See "`.pth` f3 is the
     lap, and the path types re-read". (Earlier:) See "The `.pth` camera paths are not cameras"
-    in discoveries.md, and reverse-engineering/file-formats.md.
+    in discoveries.md, and docs/reference/file-formats.md.
 12. **RESOLVED (session 5).** The named IND format is a fixed layout:
     `u16 count;` then `{ char name[20]; u32 offset; }` per entry, an exact fit
     for both RCS.IND and Mrcs.ind. Nothing remains: the trailing "field bytes"
@@ -153,7 +153,7 @@
     address: acceleration and speed per gear (stock + upgraded), Schakelpunt
     vooruit/achteruit, Remkracht, Motor vertraging, Stuursnelheid, and three
     (damping, factor) suspension pairs for roll, pitch and ride height.
-    See research/discoveries.md. A[29] is answered by #34 (the body's roll
+    See docs/research/discoveries.md. A[29] is answered by #34 (the body's roll
     rate). **Still open:** A[26] (always zero).
 
 15. **RESOLVED (session 9).** They are menu.dat's two archives, mirroring
@@ -315,9 +315,9 @@
 
 ## Tooling
 
-19. **RESOLVED**: `reverse-engineering/tools/rizin` (0.9.1) is vendored and
+19. **RESOLVED**: `tools/rizin` (0.9.1) is vendored and
    works on spel.dat/menu.dat. The game also runs under Wine, so runtime tracing
-   is available: see #20/#21 and `reverse-engineering/runtime-wine.md`.
+   is available: see #20/#21 and `docs/reference/runtime-wine.md`.
 
 ## Runtime (Wine)
 
@@ -340,7 +340,7 @@
     (386 x 16 bytes: two runtime handles, then a mesh index and a texture
     index), plus parallel name arrays. anim -> frames -> (mesh, texture).
     Verified on `E00_MUNT_ANIM`, `E00_OUDK_ANIM`, `A_LNTRN0_ANIM`,
-    `MPOLIZEI_ANIM`, `WIEL_ANIM`. See research/discoveries.md for the full
+    `MPOLIZEI_ANIM`, `WIEL_ANIM`. See docs/research/discoveries.md for the full
     table and the evidence for the 9-byte stride.
 
 31. **RESOLVED (session 7).** The four `.rmp` plane lists take their textures
@@ -526,7 +526,7 @@
 
 *(Note: the original wording of 36, 37 and 38 was lost to a bad edit of this
 file in session 9 and is reconstructed below from the entries' opening lines and
-from research/discoveries.md, which was not affected. The substance stands; the
+from docs/research/discoveries.md, which was not affected. The substance stands; the
 phrasing may not be the original's.)*
 
 36. **RESOLVED (session 9).** **Difficulty picks it.** `init_ai_states`
@@ -801,22 +801,22 @@ phrasing may not be the original's.)*
       driver's stage times by name, inserted in order (0x40aeb0); running out
       of money is not checked anywhere in menu.dat (no code compares the
       budget except to price purchases); the garage purchase logic is in
-      reverse-engineering/menu.md. "Kwalificatie" / "Stedenrace" are the
+      docs/reference/menu.md. "Kwalificatie" / "Stedenrace" are the
       track types (Raser.ini [MAPS] arg 0).
     - **Answered (session 13):** the focus a screen opens with is the
       button it had when it was left. Control states are stored in the
       form record (0x410ec0; draw_button 0x41b41c), see
-      reverse-engineering/menu.md "Forms".
+      docs/reference/menu.md "Forms".
     - **Answered (session 13):** the slider stripes are one stretched
-      Blt, not scrolling (draw_slider 0x40b880, reverse-engineering/menu.md
+      Blt, not scrolling (draw_slider 0x40b880, docs/reference/menu.md
       "Sliders").
     - **Answered (session 13):** slot fields +0x04 (play order), +0x1a
       (written 0 only) and +0x57 (standings tab), see
-      reverse-engineering/menu.md.
+      docs/reference/menu.md.
     - **Answered (session 13):** the showroom's text timing: changing
       candidate first runs a blocking car slide (0x40be30, ~0.7 s), and
       only then are the new texts set and animated; see
-      reverse-engineering/menu.md "Showroom".
+      docs/reference/menu.md "Showroom".
 
 
 ## New questions (session 13)
@@ -1011,7 +1011,7 @@ phrasing may not be the original's.)*
     `ai_fsm.cpp` link experiment). Unknown: `/G3`-`/G5`/`/GB`, `/Zp`,
     `/GX`, and whether `winlib` and the 3D library came
     from prebuilt `.lib` files with other options. Next: with the toolchain from
-    reverse-engineering/msvc5.md, compile a small leaf function (a `winlib` one that appears in
+    docs/COMPILER.md, compile a small leaf function (a `winlib` one that appears in
     both games) with each candidate set and compare the bytes.
     For `winlib` this is answered in part (discoveries, session 52): it is not from VC 5.0 RTM. Which build it is
     from is open; the test is the 3 bytes before the jump table of `ds_error` (0x466a71), `8D 49 00`.

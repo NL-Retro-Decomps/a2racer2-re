@@ -23,7 +23,7 @@ The 8 floats are exactly a D3DVERTEX.  At load time the mesh's type selects:
                          (D3DLVERTEX: x,y,z,reserved,color,specular,tu,tv)
 
 Vertex winding is as stored; indices are triangle-list order and are always
-within [0, vertexCount).  See reverse-engineering/file-formats.md.
+within [0, vertexCount).  See docs/reference/file-formats.md.
 """
 
 import struct

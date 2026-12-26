@@ -9,10 +9,10 @@
  * reads the race's results back exactly as menu.dat does on start-up
  * (0x409b87).  Layouts come from menu.dat's own form tables (mdata.c); art and
  * fonts from Mrcs.img / MENURC.IMG (massets.c).  See
- * reverse-engineering/menu.md.
+ * docs/reference/menu.md.
  *
  * --shot renders one screen with its animations finished, for comparing with
- * captures of the original (reverse-engineering/tools/menutools.py diff).
+ * captures of the original (tools/menutools.py diff).
  */
 #include "menu.h"
 #include "msmacker.h"

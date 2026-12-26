@@ -7,7 +7,7 @@
 # RACER_LIMIT=<m/s> overwrites the racers' speed limit as gdb_sample.py does,
 # so the cops go for the player.  Run as:
 #   gdb -q -batch -ex "python PORT='<port>'; OUT='banner.txt'; SECS=60" \
-#       -x reverse-engineering/tools/gdb_banner.py
+#       -x tools/gdb_banner.py
 import gdb, struct, threading, time
 gdb.execute("set pagination off")
 gdb.execute("set confirm off")

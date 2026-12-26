@@ -1,6 +1,6 @@
 """IND/IMG archive readers.
 
-Two index formats exist (see reverse-engineering/file-formats.md):
+Two index formats exist (see docs/reference/file-formats.md):
 
 1. Binary IND (RC.IND, MENURC.IND):
    u16 count, then count x u32 offsets into the IMG blob.
@@ -14,7 +14,7 @@ Two index formats exist (see reverse-engineering/file-formats.md):
    `name` is a NUL-terminated string inside a 20-byte field; the bytes after
    the NUL are uninitialised leftovers from the writer's shared name buffer
    (which is why they trail off into ")*+,-./0123" and earlier file names).
-   They carry no meaning: see research/discoveries.md ("text IND" question).
+   They carry no meaning: see docs/research/discoveries.md ("text IND" question).
 
    Entry sizes are implicit: next offset - this offset, and IMG length for the
    last entry.  Verified against 216 (name, index, offset) triples logged by the

@@ -37,7 +37,7 @@ DOS stub of each file (`.work/game`).
 - CONFIRMED: the two games were linked with Visual C++ 5.0 as released
   (LINK 5.00.7022). A test program linked with that LINK under Wine has
   linker version 5.00, no Rich header and the same 0x80-byte DOS stub as
-  `spel.dat`. Set-up: reverse-engineering/msvc5.md.
+  `spel.dat`. Set-up: docs/COMPILER.md.
 - CONFIRMED: the CRT is the single-threaded static `LIBC.LIB` (`/ML`), not
   `LIBCMT`. VC 5.0's `WinMainCRTStartup` built with `/ML` equals the entry of
   `spel.dat` (0x471400) and `menu.dat` (0x41C430) in all 111 instructions,
@@ -49,19 +49,19 @@ DOS stub of each file (`.work/game`).
   (the command-line parse and `GetStartupInfoA` above).
 - CONFIRMED: no RTTI type names (`.?AV`) in either game, so no `/GR`.
 - LIKELY: built with frame-pointer omission (`/O2` or `/Ox`): of the 1388
-  functions in analysis/funcs2.txt, 36 start with `push ebp; mov ebp,esp`.
+  functions in data/funcs2.txt, 36 start with `push ebp; mov ebp,esp`.
   12 start with an `fs:` access (SEH frames: CRT, or C++ unwinding).
 - CONFIRMED (strings): the sources are C++ (`.cpp`), in four trees:
   `C:\work\A2racII\Game\`, `C:\work\winlib\` (shared with `menu.dat`), the
   3D library (`c:\visual~1\dplib\`, `n:\libraries\a2racerii\win3ddp\`), and
-  `c:\libraries\inputlib\`. analysis/spel_src.txt and menu_src.txt list them.
+  `c:\libraries\inputlib\`. data/spel_src.txt and menu_src.txt list them.
 
 ## Link order, compiler options, the first matched function (session 20)
 
 - STRONGLY SUPPORTED: spel.dat's objects are linked in alphabetical order of their file names.
   The functions that use a `__FILE__` string run `ai_cfun`, `ai_cops`, `ai_fsm`, `ai_lane`,
   `ai_main`, `ai_path`, `ai_racer`, `ai_wmap`, `car_cops`, `car_main`, `car_whl`, `ev_*`,
-  `gfx_*`, `gm_*`, ... in address order (reverse-engineering/analysis/spel_modules.tsv,
+  `gfx_*`, `gm_*`, ... in address order (data/spel_modules.tsv,
   tools/msvc/modules.py).
 - CONFIRMED: spel.dat's own code is 0x401000-0x47007F. VC 5.0's LIBC.LIB follows from 0x470080
   (253 functions, 54,629 bytes byte-identical, tools/msvc/libmatch.py). menu.dat: own code
@@ -236,7 +236,7 @@ that evidence never ruled out D3D. Claims below are re-derived.
   T_ARRAY of per-column sub-surface rect objects + per-column activity byte
   flags; each column cleared/blitted separately (0x45D3A0).
 
-## Execution architecture (spel.dat): see reverse-engineering/spel-architecture.md
+## Execution architecture (spel.dat): see docs/reference/spel-architecture.md
 
 - CONFIRMED: entry = MSVC CRT (0x471400) → `main` @ 0x431710 (Main.cpp).
 - CONFIRMED: `init_main` @ 0x431610 sequence: Raser.ini config → Skelet2D init (0x420FE0, creates DirectDraw) → dplib device init (0x44C7B0) → `init_game` @ 0x423D20 (gm_init.cpp: display, ini_load_all, 3D lib init, video-mem check, game.ini FILTER, set_game_input) → game timer init (0x441AB0) → progress bar → start_framecount_timing.
@@ -251,7 +251,7 @@ that evidence never ruled out D3D. Claims below are re-derived.
 
 ## Runtime (Wine): the game runs, no CD needed
 
-See `reverse-engineering/runtime-wine.md` for the full recipe and evidence.
+See `docs/reference/runtime-wine.md` for the full recipe and evidence.
 
 - CONFIRMED: the CD check (`C:\work\winlib\Filepath.cpp`, `find_program_cdrom`
   @ menu.dat 0x417260) consults **`getenv("NOCD")` first**; if the variable
@@ -281,7 +281,7 @@ See `reverse-engineering/runtime-wine.md` for the full recipe and evidence.
 ## Engine lineage
 
 - CONFIRMED (from Game.ini dev comments): options `stuur_model` and `ai_model` switch between "Old (Autobahn Raser I)=1" and "New (A2 Racer II)=0", the engine descends from Davilex **Autobahn Raser I**.
-- CONFIRMED: game code lives in `C:\work\A2racII\Game\` (full source file list leaked via assert strings; see analysis/spel_src.txt), shared libs in `C:\work\winlib\` ("Skelet2D" 2D lib: sprite, surface, pal, pcx, forms, mouse, sound, mixer, inifile, fileio, ascii fonts) and 3D lib in `c:\visual~1\dplib\` / `n:\libraries\a2racerii\win3ddp\`.
+- CONFIRMED: game code lives in `C:\work\A2racII\Game\` (full source file list leaked via assert strings; see data/spel_src.txt), shared libs in `C:\work\winlib\` ("Skelet2D" 2D lib: sprite, surface, pal, pcx, forms, mouse, sound, mixer, inifile, fileio, ascii fonts) and 3D lib in `c:\visual~1\dplib\` / `n:\libraries\a2racerii\win3ddp\`.
 - CONFIRMED: menu code lives in `C:\work\A2racII\menu\Ned\prog\` (m_main, m_garage, m_opties, m_kopen, m_nspeler, m_highscore, m_bediening, slotio, janeereq, bestand…).
 
 ## Gameplay systems (from strings/INI)
@@ -1380,7 +1380,7 @@ things that had been inferred:
   plane atlases exist for every track, and every `.omp` object on all seven
   tracks resolves to a mesh in RCS.IMG. The port draws the buildings in
   those spans (rendered at etappe3 c160, etappe5 c110, etappe1 c625), and
-  the Wine capture `captures/warning_banner_etappe1_c430_s16.jpg` of the
+  the Wine capture `data/captures/warning_banner_etappe1_c430_s16.jpg` of the
   original shows the same empty motorway at etappe1 c430.
 - CONFIRMED (data, session 20): **etappe4 (Rotterdam) breaks the `_vang`
   pattern**: `E04_vang.TGA` is a **building-facade atlas** (canal houses,
@@ -3117,7 +3117,7 @@ structure behind them is a behaviour table and a speed controller.
 
 `init_ai_states` (0x405bc0) builds `AI Behaviors[16]` (0x2c bytes each, pointer
 at 0x4a5b88) in code. It was **run in an emulator** (Unicorn, with malloc and
-the trace and assert calls stubbed; `reverse-engineering/tools/emu_ai.py`) for
+the trace and assert calls stubbed; `tools/emu_ai.py`) for
 both difficulties, and the table read back out. The fields calc_speed names:
 **+0x08 bh_brake_speed, +0x10 acceleration, +0x14 bh_preferred_speed, +0x18
 deceleration**.
@@ -4717,7 +4717,7 @@ wrong type. Correctly, `{start, +4, +8}`:
     i.e. Game.ini's `alpha_blending`.
 - The texture (`s_shadow.tga`, 64x64, 24-bit) is a black rounded rectangle on
   the (255,0,127) key, with no alpha channel. Measured off a capture of the
-  original (`hud.png`), the shadow brings the road from (128,106,68) to about
+  original (`data/captures/hud.png`), the shadow brings the road from (128,106,68) to about
   (68,52,31): an **effective opacity of about 0.5** (measured, from a
   compressed capture).
 - The port now draws it for the player, racers, traffic and police.
@@ -5062,7 +5062,7 @@ functions that the shipped game never runs.
 
 ### The old model, for the record
 
-Traced symbolically under emulation (`reverse-engineering/tools/symx87.py`)
+Traced symbolically under emulation (`tools/symx87.py`)
 before the branch was found:
 
 - axle loads `-m*g*(b*cos t - h*sin t)/L` front, `-m*g*(a*cos t + h*sin t)/L`
@@ -5106,7 +5106,7 @@ before the branch was found:
   static defaults.
 - The shipped model (0x4269c0 keys, 0x40fc30, 0x40f0d0, 0x40e9f0, 0x40f3c0,
   0x40ebd0/0x40ece0/0x40ee80, integrator 0x4404a0) is transliterated in
-  `port/src/drive.c` and checked by `reverse-engineering/tools/diff_drive.py`
+  `port/src/drive.c` and checked by `tools/diff_drive.py`
   (Unicorn runs the originals on the same random states). Over 1000 states,
   longitudinal, steering, suspension, integrator and keys match exactly; ride
   height differs in 2 of 1000 (near the airborne threshold, not yet examined).
@@ -5376,7 +5376,7 @@ win.smk / lose.smk, has not been read yet.
 ### menu.dat rebuilt (session 12)
 
 The front end is now documented screen by screen in
-**reverse-engineering/menu.md** and rebuilt as `a2menu`. Headline facts, all
+**docs/reference/menu.md** and rebuilt as `a2menu`. Headline facts, all
 with addresses there:
 
 - CONFIRMED: menu.dat is data-driven: Forms.cpp form tables (28-byte records
@@ -5470,7 +5470,7 @@ with addresses there:
   the slider's current length with one IDirectDrawSurface::Blt between two
   rects (0x4122e0). Earlier we guessed scrolling through 0x40be30, which is
   in fact showroom-only. The full geometry and the drag formula are in
-  reverse-engineering/menu.md "Sliders". The port's options sliders now
+  docs/reference/menu.md "Sliders". The port's options sliders now
   match the Wine capture with 0 differing pixels.
 - CONFIRMED: the controls screen's sensitivity slider (hot area 7, slot
   +0x53) is drawn only when a joystick or wheel is chosen. LIKELY the same
@@ -5484,7 +5484,7 @@ with addresses there:
   - +0x1a is written with 0 only, and nothing reads it;
   - +0x57 is the standings tab last shown.
 
-  Details are in reverse-engineering/menu.md. a2menu now keeps all three as
+  Details are in docs/reference/menu.md. a2menu now keeps all three as
   the original does: a tab chosen on the standings screen is still selected
   after leaving and coming back.
 
@@ -5858,7 +5858,7 @@ and every collision goes through it.
   | parked police (type 10) | 1300 | 0.2 | 4 × 1 |
 
 - CONFIRMED by symbolic and concrete runs under Unicorn
-  (reverse-engineering/tools/emu_collide.py, fit_collide.py, fit_wall.py),
+  (tools/emu_collide.py, fit_collide.py, fit_wall.py),
   for the object-object response 0x448eb0 (called from 0x44981a with the
   record 0x4e6760: objects +0x08/+0x0c, contact +0x10, normal +0x1c, contact
   scaled by 0.1 to metres; velocities rotated by each heading, 0x448e30):
@@ -6191,9 +6191,9 @@ differences, CONFIRMED instruction by instruction:
 
 ### Runtime check of the new model (session 13, gdb_sample.py)
 
-`reverse-engineering/tools/gdb_sample.py` reads the fifteen records every
+`tools/gdb_sample.py` reads the fifteen records every
 15th frame from a breakpoint on 0x408ed0 (log:
-`reverse-engineering/captures/ai_records_etappe1_s13.txt`, etappe1, HARD,
+`data/captures/ai_records_etappe1_s13.txt`, etappe1, HARD,
 150 s, 14745 frames; the gas key did not reach the game, so the player stood
 near the start and the racers ran away).
 
@@ -6222,7 +6222,7 @@ near the start and the racers ran away).
 ### In the port (session 13)
 
 `port/src/ai_car.c` (the vehicle, rubber band and controls; matched to the
-original under Unicorn by `reverse-engineering/tools/diff_ai_car.py`, 3000 of
+original under Unicorn by `tools/diff_ai_car.py`, 3000 of
 3000 random states for each function), `port/src/ai_world.c` (graph, obstacle
 lists, ScanPath), and `racers.c` / `cops.c` rebuilt on the two transition
 tables. The old-model racers and cops (lane logic, behaviours, the
@@ -6231,11 +6231,11 @@ ai_lane.cpp's lane logic, which is not gated by ai_model.
 
 ### Runtime check: chases at etappe1 chunk 440 (session 13)
 
-`reverse-engineering/tools/wine_chase_run.sh` starts the original at
+`tools/wine_chase_run.sh` starts the original at
 `startchunk=430` (Game.ini), holds the gas 9 s, brakes 15 s and samples the
 records (gdb_sample.py, every 10th frame). Chunk 440 holds two placed cops
 (objects 214, 215), and speed trigger 4 at chunk 436 gives a 12.5 m/s limit.
-Logs: `reverse-engineering/captures/ai_records_etappe1_c430_*_s13.txt`.
+Logs: `data/captures/ai_records_etappe1_c430_*_s13.txt`.
 
 - CONFIRMED: **racers come first.** With the racers as shipped, both cops took
   racer 2 (object 395, at about 41 m/s against its 12.5 limit), which made 2,
@@ -6272,7 +6272,7 @@ Logs: `reverse-engineering/captures/ai_records_etappe1_c430_*_s13.txt`.
 Same scenario as above (etappe1 from chunk 430, cops at 440, trigger 4), but
 with no keys: gdb_sample.py pins the player's forward speed every frame
 (PLAYER_SPEED) and keeps the cops off the racers (RACER_LIMIT). Logs:
-`reverse-engineering/captures/ai_records_etappe1_c430_v{12.0,13.0}_s13.txt`.
+`data/captures/ai_records_etappe1_c430_v{12.0,13.0}_s13.txt`.
 
 - CONFIRMED: **the trigger-4 threshold lies between 12 and 13 m/s.** At 12.0
   the player drove through chunk 440 and on to 447 with no chase; at 13.0
@@ -6302,7 +6302,7 @@ with no keys: gdb_sample.py pins the player's forward speed every frame
 
 ### Runtime check: the racer cut-in, state 2 (session 14)
 
-`reverse-engineering/tools/gdb_cutin.py` runs etappe1 from the grid. Every
+`tools/gdb_cutin.py` runs etappe1 from the grid. Every
 frame, from a breakpoint on the transition pass 0x403340, it holds the
 player 75 units (7.5 m) behind the racer ranked 0, with the racer's heading and
 speed. It writes the player's `c_3dobject` (`0x4ea9e0 + obj+0x08 * 153`;
@@ -6310,7 +6310,7 @@ speed. It writes the player's `c_3dobject` (`0x4ea9e0 + obj+0x08 * 153`;
 the leader reaches state 2 the player is released for 90 frames, with its
 speed pinned. 0x409060 is patched to `ret` in memory so that no cop starts a
 chase. Logs (one line per frame):
-`reverse-engineering/captures/ai_cutin_etappe1_{behind,side40}_s14.txt`.
+`data/captures/ai_cutin_etappe1_{behind,side40}_s14.txt`.
 
 - CONFIRMED: **the 0 → 1 → 2 → 0 cycle.** Held behind the leader at 38-65
   m/s, the leader enters 1 on the first frame (bearing 2047, d² 5625). Each
@@ -6366,7 +6366,7 @@ sub-objects. Every address below was read in spel.dat.
   sub-object i's 3D object. Called for the player at 0x42572b (type [0x4d9e2c],
   or 0 when [0x4d9e0c] is set) and for each racer at 0x41139b.
 
-  Car names are the game's own (menu.dat, see reverse-engineering/menu.md).
+  Car names are the game's own (menu.dat, see docs/reference/menu.md).
 
   | type | front (x, y, z) | rear (x, y, z) |
   |---|---|---|
@@ -6428,7 +6428,7 @@ sub-objects. Every address below was read in spel.dat.
   around it (337, 338) holds the overpass road at y 45-114. The port's old
   triangle lookup fell back to the nearest list-0 vertex there and put every
   car on the overpass deck (a one-frame jump of 114.5 units, then a fall).
-  The plane gives 0.0. `reverse-engineering/tools/road_overlap.py` checks a
+  The plane gives 0.0. `tools/road_overlap.py` checks a
   track for overlapping road heights. (List 2's role in general is not
   established; this is one observed use.)
 
@@ -6707,7 +6707,7 @@ offset table read the constants but not what they do.
 - CONFIRMED: **0x441490 is not a frame bisection.** It reads the record,
   returns 0 if the object already separates (v . n > 0), otherwise adjusts the
   velocity along n and runs 0x44a0f0 again.
-- Fit: `reverse-engineering/tools/fit_contact.py` (with emu_contact.py and
+- Fit: `tools/fit_contact.py` (with emu_contact.py and
   contact_cli.c) compares a model, and the port's C, with the original under
   Unicorn on 1500 random box pairs and moves. **1499 agree** on time, side
   and corner. The other is a two-corner tie at the same time, where float32
@@ -7116,7 +7116,7 @@ Completes open question 5 (session 9), which found the driver-name scan
 
 ## Reversing, and the keyboard brake ramp (session 15)
 
-- CONFIRMED (runtime, Wine + gdb, `reverse-engineering/tools/gdb_reverse.py`
+- CONFIRMED (runtime, Wine + gdb, `tools/gdb_reverse.py`
   on 0x40f0d0): **the car reverses on the brake.** It was logged rolling at
   14.4 m/s with Down held. The stop latch [0x4a63e4] set at |v| < 0.4 and v
   went to 0, then on through **negative to -13.333 m/s**, the clamp at
@@ -7414,7 +7414,7 @@ Completes open question 5 (session 9), which found the driver-name scan
     **calc_speed(far, ai, obj)** (0x407140) adds its change, so the corner
     term looks at `far`.
   - **The yaw rate +0x7c = behaviour+0xc x (fx dz - fz dx) / |d|** (0x406fd0;
-    symbolic run in reverse-engineering/tools/emu_traffic.py), with d =
+    symbolic run in tools/emu_traffic.py), with d =
     W1 - car (3D), f the car's forward axis (matrix +0x20) and the gain
     5.890 (behaviour 2) or 8.099 (behaviour 3). It is zeroed below
     1.5 m/s (and for the player's car in game mode 7).
@@ -7740,7 +7740,7 @@ Completes open question 5 (session 9), which found the driver-name scan
   - it waits for Esc / Enter / Space as described above.
 - CONFIRMED (code), **the flag** (gfx): 0x41aea0 init, 0x41ad40 builds the
   mesh, 0x41ac00 waves it, 0x41aee0 draws it, gated on [0x4d9ae4] =
-  finish_flag. `reverse-engineering/tools/emu_flag.py` runs the builder and
+  finish_flag. `tools/emu_flag.py` runs the builder and
   the wave under Unicorn.
   - A 17 x 11 grid: x = -100 + 12.5c, y = -75 + 15r.
   - Depth 100 + 10 sin(phase), with phase = 4096 t / 2 s + 128c + 64r.
@@ -7779,7 +7779,7 @@ Completes open question 5 (session 9), which found the driver-name scan
   mode-1 sprite is placed by its RC.IMG anchor. For the badges the anchor is
   (62, 44..63), which puts them on the panel's flag ellipse.
 - The positions come from **0x41b860**, run under Unicorn at 640x480 by
-  `reverse-engineering/tools/emu_layout.py`. Its output reproduces every
+  `tools/emu_layout.py`. Its output reproduces every
   element the HUD work had read back from the running game (38: (546, 4),
   51: (474, 15), 57: (485, 15), 83: (580, 349)...).
 - Port: the panel replaces the port's own 3D "GEFINISHT mm:ss" text. The
@@ -7853,7 +7853,7 @@ Completes open question 5 (session 9), which found the driver-name scan
 ## Coverage audit against the binary (session 15)
 
 Lists taken from spel.dat and checked against the port
-(`reverse-engineering/tools/coverage.py`, `xref.py`):
+(`tools/coverage.py`, `xref.py`):
 
 - **Functions:** 1616 call targets, 512 named anywhere in research or the
   port. The unnamed ones are mostly library code (DirectInput `di_*`, winlib
@@ -8012,7 +8012,7 @@ them.
   707 (4.0 s later) and **the next frame latched 49**. The captures show the
   warning camera with no HUD and no banner, then the HUD back with EERSTE
   WAARSCHUWING blinking. Evidence:
-  `reverse-engineering/captures/warning_banner_etappe1_c430_s16.{txt,jpg}`.
+  `data/captures/warning_banner_etappe1_c430_s16.{txt,jpg}`.
 - Port: `hud_off` (finished, arrested, or inside the warning's 4 s) hides
   the panels, the radar, EXTRA TIJD and the banner slot, and RAISE_BANNER
   now only sets a pending id that the HUD latches. Checked headless:
@@ -8080,7 +8080,7 @@ them.
   0x44cd12) pass a **constant depth of 16** (`push 0x10`) and the screen
   size 0x49e72c / 0x49e730. The depth is not taken from the device's caps.
 - CONFIRMED (runtime, Wine, RESOLUTION=3, FOCUS=1, `WINEDEBUG=+ddraw`;
-  `reverse-engineering/captures/ddraw_surfaces_res3_s16.txt`):
+  `data/captures/ddraw_surfaces_res3_s16.txt`):
   - the primary: COMPLEX | FLIP | PRIMARYSURFACE | 3DDEVICE, one back
     buffer, no memory flag asked for; 640x480, RGB 5:6:5;
   - a 640x480 SYSTEMMEMORY | 3DDEVICE surface (the bufferscreen) is created
@@ -8116,7 +8116,7 @@ them.
   each with SetRenderState(TEXTUREHANDLE) and
   DrawPrimitive(TRIANGLEFAN, TLVERTEX, 4) (vtable +0x5c, +0x74; Gfx_bkg.cpp).
 - CONFIRMED (runtime, read back with gdb_skyquads.py on etappe0;
-  `reverse-engineering/captures/sky_quads_etappe0_s16.{txt,jpg}`): the quads
+  `data/captures/sky_quads_etappe0_s16.{txt,jpg}`): the quads
   cover the viewport, (0, 0)-(639, 159.67) with v 0..1/3 and
   (0, 159.67)-(639, 479) with v 1/3..1. The vertex colours are white at the
   top and bottom edges and the horizon tint (0xc83838 there) along the split.
@@ -8176,7 +8176,7 @@ them.
   not past; otherwise it steps back to the first one it is strictly past.
   Off either end it scans from chunk 0 (0x445c43), and if the point is past
   every start line it returns n, one past the end.
-- Checked on the data (`reverse-engineering/tools/chunk_lookup.py`, all 7
+- Checked on the data (`tools/chunk_lookup.py`, all 7
   tracks): for every .dmp waypoint, with its own chunk as the hint, the
   walk and the port's global nearest-chunk-position lookup pick a chunk at
   the **same plane height** to within 10 units in all but one case
@@ -8219,7 +8219,7 @@ them.
   the vehicle's +0x18 (0x40ef9a; the result is not stored), and takes that
   chunk's plane (0x40efba). The port does the same with its nearest-chunk
   lookup.
-- Checked on the data (`reverse-engineering/tools/chunk_lookup_road.py`):
+- Checked on the data (`tools/chunk_lookup_road.py`):
   on every chunk of all 7 tracks, 5 points along it at 17 lateral offsets
   from -80 to +80 units (about 66,000 points a track), the port's
   nearest-chunk lookup and the walk give **the same plane to within 2

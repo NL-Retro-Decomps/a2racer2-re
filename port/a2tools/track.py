@@ -10,7 +10,7 @@ game's own runtime allocations (Raser.ini DEBUGON=1):
               m_chunks/g_chunks[810] == .pmp count == .rmp chunk count
               503 "Loading static object" lines == .omp count
 
-Spec and evidence: reverse-engineering/file-formats.md.
+Spec and evidence: docs/reference/file-formats.md.
 
 A track is a chain of *chunks* (778-840 of them).  Per chunk:
 
@@ -130,7 +130,7 @@ def load_pmp(data):
     46 = FUEL_APPROACH and 47 = FINAL_APPROACH are handled by
     check_racer_trigger but appear in no track file: they are raised at runtime.
     Values 1, 22-25 and 31-34 are still unidentified.
-    See research/discoveries.md.
+    See docs/research/discoveries.md.
 
         u32 chunk_count;
         chunk[chunk_count] {

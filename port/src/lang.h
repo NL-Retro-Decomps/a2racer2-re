@@ -10,7 +10,7 @@
  * 42 GEARRESTEERD, 45 LAATSTE RONDE.
  *
  * Note the shipped [ENGELS] section is only half translated: 34 of its 56
- * entries are byte-identical to the German ones (see research/discoveries.md).
+ * entries are byte-identical to the German ones (see docs/research/discoveries.md).
  */
 #ifndef A2_LANG_H
 #define A2_LANG_H

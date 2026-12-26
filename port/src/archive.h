@@ -1,6 +1,6 @@
 /* IND/IMG archive reader.
  *
- * The game ships two index formats (see reverse-engineering/file-formats.md):
+ * The game ships two index formats (see docs/reference/file-formats.md):
  *
  *   named  (RCS.IND, Mrcs.ind)   u16 count, then count x { char name[20]; u32 offset; }
  *                                file length is exactly 2 + count*24

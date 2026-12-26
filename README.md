@@ -58,35 +58,35 @@ in the browser's storage.
 
 ## Matching decompilation
 
-<a href="https://nl-retro-decomps.github.io/a2racer2-re/SPELPROGRESS.HTML"><img src="docs/SPELPROGRESS.SVG" width="40%" alt="spel.dat: the share of the game's own functions that compile to the original's bytes"></a>
+<a href="https://nl-retro-decomps.github.io/a2racer2-re/SPELPROGRESS.HTML"><img src="docs/progress/SPELPROGRESS.SVG" width="40%" alt="spel.dat: the share of the game's own functions that compile to the original's bytes"></a>
 
 Next to the port, the original's C++ is being rebuilt function by function so
 that it compiles to the same bytes, with the game's own compiler: Visual C++
 5.0, `cl /GX /O2 /Ob2 /ML`, under Wine. It starts with `spel.dat`, the race.
-[`docs/SPELPROGRESS.HTML`](https://nl-retro-decomps.github.io/a2racer2-re/SPELPROGRESS.HTML) lists every function: search
+[`docs/progress/SPELPROGRESS.HTML`](https://nl-retro-decomps.github.io/a2racer2-re/SPELPROGRESS.HTML) lists every function: search
 it, filter it by source file, and click a near miss to see its instruction
 diff against the game. [`PROGRESS.md`](PROGRESS.md) has the same numbers as
-tables. `reverse-engineering/tools/msvc/progress.py` writes all three from a
+tables. `tools/msvc/progress.py` writes all three from a
 fresh build. The workflow is in [`MATCHING.md`](MATCHING.md), the compiler
-set-up in [`reverse-engineering/msvc5.md`](reverse-engineering/msvc5.md).
+set-up in [`docs/COMPILER.md`](docs/COMPILER.md).
 
 ```sh
 src/check.sh                                                 # compile src/spel/*.cpp, compare every annotated function
-.work/venv/bin/python reverse-engineering/tools/msvc/progress.py   # rewrite PROGRESS.md and docs/SPELPROGRESS.*
+.work/venv/bin/python tools/msvc/progress.py   # rewrite PROGRESS.md and docs/progress/SPELPROGRESS.*
 ```
 
 ## Layout
 
 | Path | Contents |
 |---|---|
-| `research/discoveries.md` | What has been established, with evidence |
-| `research/hypotheses.md` | Ideas that are not settled yet |
-| `research/open-questions.md` | Open and resolved questions |
+| `docs/research/discoveries.md` | What has been established, with evidence |
+| `docs/research/hypotheses.md` | Ideas that are not settled yet |
+| `docs/research/open-questions.md` | Open and resolved questions |
 | `reverse-engineering/` | Reference docs: executables, file formats, game and menu architecture, running the original under Wine |
-| `reverse-engineering/tools/` | Disassembly helpers, Unicorn emulation harnesses and gdb scripts used to check findings |
-| `reverse-engineering/analysis/` | Function lists, source-file map and annotations taken from the binaries |
+| `tools/` | Disassembly helpers, Unicorn emulation harnesses and gdb scripts used to check findings |
+| `data/` | Function lists, source-file map and annotations taken from the binaries |
 | `src/spel/` | The matching decompilation of spel.dat (C++, one file per original source file) |
-| `reverse-engineering/tools/msvc/` | The matching tools: COFF reader, function finder, library matcher, compare, diff, progress report |
+| `tools/msvc/` | The matching tools: COFF reader, function finder, library matcher, compare, diff, progress report |
 | `port/` | The C port; [`port/README.md`](port/README.md) is its detailed manual |
 | `port/web/` | The WebAssembly build |
 | `port/a2tools/` | Python tools for the game's archives, images, sprites and car data |
@@ -103,16 +103,16 @@ port deliberately differs, `port/README.md` says so. The working rules are in
 
 The original runs under Wine without the CD (it honours a `NOCD` environment
 variable), which makes side-by-side comparisons possible; see
-[`reverse-engineering/runtime-wine.md`](reverse-engineering/runtime-wine.md).
+[`docs/reference/runtime-wine.md`](docs/reference/runtime-wine.md).
 
-Some tools in `reverse-engineering/tools/` need Python 3 with `capstone`,
+Some tools in `tools/` need Python 3 with `capstone`,
 `pefile` and `unicorn`, and some run inside gdb.
 
 ## Status
 
 The full game is playable from start to finish. The remaining differences
 from the original are listed under "Known gaps" in `port/README.md`, and the
-unanswered questions are in `research/open-questions.md`.
+unanswered questions are in `docs/research/open-questions.md`.
 
 ## License
 

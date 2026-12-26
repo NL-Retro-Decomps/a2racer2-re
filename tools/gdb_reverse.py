@@ -5,7 +5,7 @@
 # stop latch [0x4a63e4] and the "force opposes motion" flag [0x4a63cc].
 # Run like gdb_sample.py (runtime-wine.md section F):
 #   gdb -q -batch -ex "python PORT='<port>'; OUT='rev.txt'; SECS=20" \
-#       -x reverse-engineering/tools/gdb_reverse.py
+#       -x tools/gdb_reverse.py
 import gdb, struct, threading, time
 gdb.execute("set pagination off")
 gdb.execute("set confirm off")

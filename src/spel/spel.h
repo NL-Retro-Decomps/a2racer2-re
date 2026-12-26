@@ -3,7 +3,7 @@
 //   // FUNCTION: SPEL 0xADDR   before a function (its definition is compared byte for byte;
 //                              a prototype only tells the check where the function is)
 //   // GLOBAL: SPEL 0xADDR     before a global variable
-// The evidence for names and layouts is in research/discoveries.md.
+// The evidence for names and layouts is in docs/research/discoveries.md.
 // The game was built with the checks of the arrays' [] left out, unlike the 3D and input libraries.
 #define ARRAY_NO_CHECKS
 #include <math.h>

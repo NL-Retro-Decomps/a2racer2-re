@@ -7,7 +7,7 @@
 # overwrites the racers' speed limit, PLAYER_SPEED=<m/s> pins the player's.
 # Run as:
 #   gdb -q -batch -ex "python PORT='<port>'; OUT='ai.txt'; SECS=120; EVERY=15" \
-#       -x reverse-engineering/tools/gdb_sample.py
+#       -x tools/gdb_sample.py
 # after `winedbg --gdb --no-start 0x<wpid> &` (see runtime-wine.md section F).
 import gdb, struct, threading, time
 gdb.execute("set pagination off")

@@ -8,7 +8,7 @@ All executables on the CD are MSVC-built PE32 i386 GUI binaries. Section layout 
 - Entry point RVA 0x71400; sections: .text VA 0x1000 VSize 0x7D0B5 (512,181 B of code!), .rdata, .data VSize 0x7A074, .idata (imports). No resources.
 - Imports: USER32 (window/msg), KERNEL32 (file/ini/heap/QPC/GetTickCount), GDI32 (text only), **DDRAW.dll** (DirectDrawCreate, DirectDrawEnumerateA), **DINPUT.dll** (DirectInputCreateA), **DSOUND.dll** (DirectSoundCreate/Enumerate), **WINMM.dll** (mixer*, joyGet*, timeGetTime), ADVAPI32 (GetUserNameA). No CreateProcess, no D3D/Glide/OpenGL, no winsock/dplay.
 - MSVC runtime (FreeEnvironmentStringsW etc.), `Microsoft Visual C++ Runtime Library` strings. Compiler: MSVC (likely 5.0, 1997-98 era CRT).
-- Assert/debug strings embed source paths → full module map (see analysis/spel_src.txt) and many real function names (analysis/spel_funcs.txt).
+- Assert/debug strings embed source paths → full module map (see data/spel_src.txt) and many real function names (data/spel_funcs.txt).
 
 ## data/menu.dat: menu front-end (renamed PE)
 

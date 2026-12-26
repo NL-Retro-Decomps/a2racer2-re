@@ -3,7 +3,7 @@
  *
  * - The seven full-screen PCX backgrounds share a byte-identical palette, and
  *   that palette is also MENURC's (see "Sprites" and "Menu fonts" in
- *   reverse-engineering/file-formats.md).
+ *   docs/reference/file-formats.md).
  * - The fonts are fixed-cell bitmaps: u8 present[256], u16 w, h, ink, key,
  *   then 256 glyphs of w*h palette indices, 0xff transparent.
  * - Sprites are u16 w, h, anchor_x, anchor_y + w*h indices, 0xff transparent.

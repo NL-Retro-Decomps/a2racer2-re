@@ -6,7 +6,7 @@
  * distance).  Statuses as 0x404720 sets them: 0 nothing, 1 faster than us,
  * 2 not faster (3/4 dead ends and 5 oncoming do not occur: each
  * carriageway's lanes are one-way, and a vehicle is only seen by those on its
- * own carriageway).  See research/discoveries.md "Traffic lane choice and
+ * own carriageway).  See docs/research/discoveries.md "Traffic lane choice and
  * following". */
 #ifndef A2_AI_LANE_H
 #define A2_AI_LANE_H

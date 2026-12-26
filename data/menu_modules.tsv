@@ -1,4 +1,4 @@
-# address	module	how (reverse-engineering/tools/msvc/modules.py menu)
+# address	module	how (tools/msvc/modules.py menu)
 0x401000	a2menu.cpp	string
 0x4011c0	?	
 0x401220	?	

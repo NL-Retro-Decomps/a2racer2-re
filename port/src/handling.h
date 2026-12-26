@@ -12,7 +12,7 @@
  * across the fleet: a 600 kg Trabant with 45 power and a 5.00 final drive
  * against a 15 000 kg bus, 11.5 x 2.5 m, Cd 0.50, redline 2200.
  *
- * See research/discoveries.md for the full field map and the evidence.
+ * See docs/research/discoveries.md for the full field map and the evidence.
  *
  * Fields still unidentified: 1, 6, 7, 9, 11, 15-20, 26, 27, 35-39, 47-52,
  * 54, 55.  Field 10 looks like the 0-100 km/h time in seconds (Trabant 13,

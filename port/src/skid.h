@@ -9,7 +9,7 @@
  * 7 units either side of the centre line.  Marks darken the road by
  * (255 - alpha) / 255 (INVSRCALPHA / SRCALPHA blending), with the alpha set
  * from the intensity: 200 - 16 * (intensity - 4).  See "Skidmarks" in
- * research/discoveries.md.
+ * docs/research/discoveries.md.
  */
 #ifndef A2_SKID_H
 #define A2_SKID_H

@@ -2,7 +2,7 @@
  *
  * HANDLE_COP_AI's state machine (lookout, pursuit, "the catch is a block one
  * chunk ahead") only runs under ai_model = 1.  What the shipped game does, from
- * research/discoveries.md "The new AI model, traced":
+ * docs/research/discoveries.md "The new AI model, traced":
  *
  *  - The cops are the type-9 .omp placements.  A placed cop with no chase
  *    is parked (0x40fba0 damps it to a stop).

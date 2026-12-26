@@ -16,7 +16,7 @@
  *                                 RACE_RECORD_E<n>, TIME_CHECK_COUNT_E<n> and
  *                                 the time checks
  *
- * See "What spel.dat writes back to Game.ini" in research/discoveries.md.
+ * See "What spel.dat writes back to Game.ini" in docs/research/discoveries.md.
  */
 #ifndef A2_RESULTS_H
 #define A2_RESULTS_H

@@ -14,7 +14,7 @@
 # (Game.ini, menu.ini, garage.ini, Raser.ini, SLOTS.RAS): a symlink would let
 # it write through to the master copy.  .work/menutest is set up that way.
 set -e
-ROOT=$(cd "$(dirname "$0")/../.." && pwd)
+ROOT=$(cd "$(dirname "$0")/.." && pwd)
 export WINEPREFIX="$ROOT/.work/wp"
 D=:98
 case "$1" in

@@ -12,7 +12,7 @@
  * It is driven by CARS.DAT (0x4a5ee0 + 124 * car), not by the 0x484B18
  * physics table: that table belongs to the old Autobahn Raser I model
  * (stuur_model = 1), which the shipped game never runs.  See "Two driving
- * models" in research/discoveries.md.
+ * models" in docs/research/discoveries.md.
  *
  * Units are the original's: velocities in m/s in the car's frame (v_lat to the
  * side, v_fwd ahead), the heading in 4096 units per turn, positions in world

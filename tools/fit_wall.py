@@ -2,7 +2,7 @@
 """Concrete fits of the object-world collision response 0x449570.
 Run from the repo root: fit_wall.py (reads .work/game/spel.dat)."""
 import math,struct,sys
-sys.path.insert(0,'reverse-engineering/tools')
+sys.path.insert(0,'tools')
 from symx87 import Tracer
 def run(M,I,e,v,w,p,n,heading=0.0):
     t=Tracer('.work/game/spel.dat')

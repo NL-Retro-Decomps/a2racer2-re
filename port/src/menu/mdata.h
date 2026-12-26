@@ -1,7 +1,7 @@
 /* Tables read straight out of menu.dat (v1.01, PE timestamp 0x363DD150), the
  * way the race reads its sound names out of spel.dat: the screens' form
  * layouts, the sprite animations and the car list.  Addresses are recorded
- * in reverse-engineering/menu.md.
+ * in docs/reference/menu.md.
  *
  * - A form is an array of {x, y, type, descriptor*, state, 0, 0} records
  *   ending in x = -1 (Forms.cpp).  Type 1 is an animated button whose

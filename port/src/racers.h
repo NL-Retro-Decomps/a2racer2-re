@@ -23,7 +23,7 @@
  *  - it does not obey speed limits; its limit (+0x2c) only decides whether a
  *    cop chases it;
  *  - it finishes on trigger 14 (on a circuit after 15 and Nrlaps laps).
- * See research/discoveries.md, "The new AI model, traced".
+ * See docs/research/discoveries.md, "The new AI model, traced".
  *
  * The grid is the original's: one car a chunk back from STARTCHUNK, in the
  * player's lane, the racers in the places the player does not hold.

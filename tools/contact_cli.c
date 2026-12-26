@@ -1,7 +1,7 @@
 /* Feeds port/src/contact.c the cases fit_contact.py writes (one per line:
  * ax0 az0 ax1 az1 ax az ah  bx0 bz0 bx1 bz1 bx bz bh  mx mz) and prints
  * "hit t corner side" for each.  Build:
- *   cc -O2 -I port/src reverse-engineering/tools/contact_cli.c port/src/contact.c -lm */
+ *   cc -O2 -I port/src tools/contact_cli.c port/src/contact.c -lm */
 #include "contact.h"
 #include <stdio.h>
 int main(void)

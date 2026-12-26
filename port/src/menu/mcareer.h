@@ -4,7 +4,7 @@
  * SLOTS.RAS is 9 slots of 536 (0x218) bytes, packed little-endian; menu.ini
  * [PLAYER] save_game picks the active one and start_budget is a new slot's
  * money.  Field offsets confirmed by before/after diffs of the original
- * saving a slot (see "SLOTS.RAS" in reverse-engineering/file-formats.md);
+ * saving a slot (see "SLOTS.RAS" in docs/reference/file-formats.md);
  * the slot is kept as raw bytes so fields not yet understood round-trip.
  */
 #ifndef A2_MCAREER_H

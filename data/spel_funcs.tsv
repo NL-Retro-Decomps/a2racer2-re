@@ -1,4 +1,4 @@
-# address	size	evidence (reverse-engineering/tools/msvc/funcs.py spel)
+# address	size	evidence (tools/msvc/funcs.py spel)
 0x401000	512	entry,imm
 0x401200	48	call,pad
 0x401230	144	call,pad

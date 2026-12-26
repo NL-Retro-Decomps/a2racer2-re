@@ -2,7 +2,7 @@
 
 Reimplementation effort. The original game data is read as-is; nothing here
 modifies or redistributes original files. All format knowledge comes from
-`../research/` and `../reverse-engineering/` (living spec).
+`../docs/research/` and `../docs/reference/` (living spec).
 
 ## Playing the game
 
@@ -240,7 +240,7 @@ streaming (`visiblechunks=30`) falls straight out of the data.
     `init_game` does, less `[PLAYER] position` chunks (the last finishing
     position, 0-based, as the original's `STARTCHUNK - position`).
   - Results go back to Game.ini exactly as spel.dat writes them (see
-    "What spel.dat writes back to Game.ini" in research/discoveries.md):
+    "What spel.dat writes back to Game.ini" in docs/research/discoveries.md):
     - At start-up: `finished=0` is written, and money, damage, position
       and the track's records are read.
     - At the finish: the track time, the race record, and the prize for
@@ -342,7 +342,7 @@ on screen is a placed object or part of the road mesh, and `--no-racers` leaves
 the opponents out.
 
 World scale is ~10 units per metre, derived from vehicle meshes of known real
-size (see research/discoveries.md).
+size (see docs/research/discoveries.md).
 
 Headless (CI, or a machine with no display):
 
@@ -421,7 +421,7 @@ Game.ini `[OPTIONS] ai_model` chooses between "Old (Autobahn Raser I) = 1" and
 followed the old model (HANDLE_RACER_AI and HANDLE_COP_AI's state machine),
 which the shipped game never runs; a breakpoint count under Wine showed it.
 Now both follow the new one, from `ai_fsm.cpp` / `ai_cfun.cpp` /
-`ai_path.cpp`; the evidence is in `research/discoveries.md`, "The new AI
+`ai_path.cpp`; the evidence is in `docs/research/discoveries.md`, "The new AI
 model, traced".
 
 - One table of fifteen records (0x4a55a0): 0-2 the racers, 3-14 the cops
@@ -434,7 +434,7 @@ model, traced".
   throttle aims at `70 − angle/15` m/s toward the fourth. The car is a
   physical one: the player's car model, with the player's car and
   upgrades (0x40ff90 / 0x410280 index CARS.DAT by the player's car type).
-  `reverse-engineering/tools/diff_ai_car.py` checks the port's `ai_car.c`
+  `tools/diff_ai_car.py` checks the port's `ai_car.c`
   against the original's functions under Unicorn, and they match over 3000
   random states.
 - Racers: states 0 race, 1 / 2 the leader cuts in front of a player
@@ -454,7 +454,7 @@ model, traced".
   about 7 m of the cop. After 30 s (60 on HARD), or 50 chunks apart, the cop
   gives up. Catching the player is game mode 8, which shows the warnings and
   then the arrest (three strikes, as before). A caught racer stands for 4 s.
-- Runtime check: `reverse-engineering/tools/gdb_sample.py` logs the original's
+- Runtime check: `tools/gdb_sample.py` logs the original's
   records under Wine. It shows the racers at 16.7 m/s in state 11, and a cop
   chasing and holding a racer through states 3, 4, 6 and 17.
 
@@ -564,7 +564,7 @@ traffic alike.)
 | 0x40ebd0 / 0x40ece0 / 0x40ee80 | body roll, pitch and ride-height springs (CARS.DAT block B) |
 | 0x4404a0 | the engine's integrator: position, heading (4096 units a turn), velocity rotation |
 
-`reverse-engineering/tools/diff_drive.py` runs each original function under
+`tools/diff_drive.py` runs each original function under
 Unicorn on random states next to the port's and compares every output. All
 seven, the full step included, match exactly over 2000-3000 random states.
 
@@ -889,7 +889,7 @@ reported before this point should be treated as a one-off sample.
   old model, ai_model 1.) The racers follow the original's speed model, recovered from
   HANDLE_RACER_AI and `calc_speed` (0x407140). The behaviour table was read
   out by running `init_ai_states` in an emulator
-  (`reverse-engineering/tools/emu_ai.py`):
+  (`tools/emu_ai.py`):
   - Which cars: the ones next to the player's. From the Trabant that is
     Astra, Golf and BMW, the set every race in the shipped `debug.txt` shows.
   - Speed: each car has its own behaviour: preferred speed (HARD: Golf
@@ -1012,23 +1012,23 @@ reads the results back.
   options.ras, byte-compatible with the original.
 - Checked against the original: every screen was diffed pixel for pixel
   against Wine captures of menu.dat
-  (`reverse-engineering/tools/menutools.py diff`); apart from the items
+  (`tools/menutools.py diff`); apart from the items
   below they match exactly. The Smacker decoder (`src/menu/msmacker.c`)
   matches ffmpeg frame for frame and sample for sample on all four videos.
 - The player panel, property-bar and option labels are STDFONT, as in the
   original. They match the captures pixel for pixel; see "Panel labels are
-  STDFONT" in reverse-engineering/menu.md. Focus follows the original: a screen reopens on its last
+  STDFONT" in docs/reference/menu.md. Focus follows the original: a screen reopens on its last
   focused button until the next race.
 - The race reads its keys from Game.ini [INPUT] (Windows VK codes), so the
   controls screen's bindings apply in a2view.
 
-See reverse-engineering/menu.md for everything found in menu.dat.
+See docs/reference/menu.md for everything found in menu.dat.
 
 ## Settings and debug switches
 
 Environment variables the port reads. Only the first group is meant for
 playing; the rest are debugging and test aids, each tied to an experiment
-recorded in research/discoveries.md.
+recorded in docs/research/discoveries.md.
 
 For playing
 
@@ -1082,11 +1082,11 @@ python3 a2tools/__main__.py pcx <data>/RCS.IMG -o out/                 # not yet
 ```
 
 Format notes are in the module docstrings, cross-referenced to
-`reverse-engineering/file-formats.md`.
+`docs/reference/file-formats.md`.
 
 ## Running the original for reference
 
 The retail binaries honour a `NOCD` environment variable, so the game runs under
-Wine with no CD and no install. See `../reverse-engineering/runtime-wine.md`:
+Wine with no CD and no install. See `../docs/reference/runtime-wine.md`:
 useful for A/B-ing the port against the original, and for the very detailed
 `debug.txt` trace (`Raser.ini DEBUGON=1`).

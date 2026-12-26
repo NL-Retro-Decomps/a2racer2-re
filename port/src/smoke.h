@@ -6,7 +6,7 @@
  * transparent at the rim, that drifts with a share of the car's velocity,
  * rises, grows from 7 to 36 units and fades.  Its update is per frame, as in
  * the original (0x41fae0).  See "gfx_wolk.cpp clouds are tyre smoke" in
- * research/discoveries.md.
+ * docs/research/discoveries.md.
  */
 #ifndef A2_SMOKE_H
 #define A2_SMOKE_H

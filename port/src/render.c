@@ -579,7 +579,7 @@ static int build_objects(a2_scene *s, const a2_track *tr, const a2_archive *rcs,
  * 1094/1351/1694).  Running lanes are spaced 40 units apart, so sort by
  * lateral offset and keep the contiguous run inward of the first big gap.
  * Across the 7 tracks this drops 55 waypoints of 14548 on the right-hand
- * side, all of them off-road.  See research/discoveries.md. */
+ * side, all of them off-road.  See docs/research/discoveries.md. */
 static void build_lanes(const a2_track *tr, uint32_t i, const uint32_t *list, uint32_t n,
                         float sign, uint32_t *out, uint32_t *out_count)
 {

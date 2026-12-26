@@ -19,9 +19,9 @@ Prefer evidence from binaries and runtime experiments over external documentatio
 
 ## Important files
 
-- `research/discoveries.md`: confirmed discoveries
-- `research/hypotheses.md`: current hypotheses
-- `research/open-questions.md`: unresolved questions
+- `docs/research/discoveries.md`: confirmed discoveries
+- `docs/research/hypotheses.md`: current hypotheses
+- `docs/research/open-questions.md`: unresolved questions
 - `reverse-engineering/`: technical documentation
 
 ## Workflow

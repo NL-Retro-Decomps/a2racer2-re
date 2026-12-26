@@ -9,7 +9,7 @@
  * pair: the moving object's corners into the other box, and the other's
  * corners into the moving box against the move, and keeps the earlier hit;
  * 0x44b860 gives the crossed side's outward normal.  Checked against the
- * original under Unicorn (reverse-engineering/tools/fit_contact.py).
+ * original under Unicorn (tools/fit_contact.py).
  */
 #ifndef A2_CONTACT_H
 #define A2_CONTACT_H
