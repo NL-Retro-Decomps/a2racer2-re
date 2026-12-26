@@ -9212,5 +9212,15 @@ the pair 0x450e70 and 0x450ef0 (they ask for different counts, so a function bet
   orders the terms by the variables' declarations, so one pair of variables always comes out the same way; two orders mean two
   different operands. Here the first one reads `t->width` itself. Declaring `i` before `y` fixed `y + i`.
 - CONFIRMED (0x46a900, byte-identical): `text_width` in sprite.cpp needs `<io.h>`. That function lies in the window library
-  (0x465000-0x470080), which thus is not out of reach as was thought. Only `ds_error` (0x4669f0) still points to another build
-  of the compiler: it pads its jump table with other bytes.
+  (0x465000-0x470080), which thus is not out of reach as was thought. Only `ds_error` (0x4669f0) and 0x46c6b0 still point to another build
+  of the compiler: they pad their jump tables with other bytes.
+
+## Session 61: argument types, loops in inline functions, and the block of a local
+
+- CONFIRMED (0x468db0, byte-identical): `clip_blit` takes `int mode`, not `unsigned char`. With the wrong type the stack slots
+  of the other arguments moved. It also needs both `<windows.h>` and `<stdio.h>`; one of the two is not enough.
+- CONFIRMED (0x4076b0, byte-identical): `handle_basic_ai` matches when the loop that looks ahead is an inline function
+  (`waypoint_ahead`, our name). A start value stored and reloaded from the same slot points to such an inlined argument.
+- CONFIRMED (0x46b0b0, byte-identical): `load_pcx_screen` depends on the block in which locals are declared. `c` stands in the
+  loop, `colour` at the top of the function. The order and the names of the locals made no difference to their stack slots.
+- LIKELY (0x4404a0, 5 instructions differ): `Vehicle::integrate` uses one vector for the step and for the turned speed.
