@@ -110,20 +110,27 @@ void exit_progress()
 // FUNCTION: SPEL 0x41c4c0
 void draw_progress(int percent)
 {
-    int x = screen_items[!lores][14].x;
-    int y = screen_items[!lores][14].y;
-    Sprite *s = &track_data[anim_frame_index("C:\\work\\A2racII\\Game\\gfx_pbar.cpp", 278, screen_items[!lores][14].anim, 0)];
-    int from = s->surface;
-    int width = s->width;
-    int height = s->height;
-    int w = width * percent / 100;
+    int index;
+    int from;
+    int width;
+    int height;
+    int w;
+    int x;
+    int y;
+    x = screen_items[!lores][14].x;
+    y = screen_items[!lores][14].y;
+    index = anim_frame_index("C:\\work\\A2racII\\Game\\gfx_pbar.cpp", 278, screen_items[!lores][14].anim, 0);
+    from = track_data[index].surface;
+    width = track_data[index].width;
+    height = track_data[index].height;
+    w = width * percent / 100;
     if (w <= 1)
         w = 2;
     if (w > width)
         w = width;
     fn_41bde0(1, etappe);
     if (percent > 0)
-        blit_surface(from, front_buffer, 0, 0, w, height - 1, x, y, x + w, y + height - 1, 0);
+        blit_surface(from, front_buffer, 0, 0, w, height - 1, x, y, w + x, y + height - 1, 0);
     flip();
 }
 

@@ -42,6 +42,9 @@ public:
     int f7c;                 // +0x7c
     char pad80[0xe0];
 };
+// Must stand before cameras: the place decides the order of the terms of a sum in first_visible_chunk.
+// GLOBAL: SPEL 0x4d9a8c
+extern int chunks_visible;
 // GLOBAL: SPEL 0x4e66a0
 extern T_ARRAY<c_camera> cameras;
 // The race's cameras. One structure: CONFIRMED by the loop of init_all_cameras (0x413ed0), which VC 5.0
@@ -376,8 +379,6 @@ void follow_with_path_camera()
 
 // GLOBAL: SPEL 0x4e5d30
 extern int chunk_count;
-// GLOBAL: SPEL 0x4d9a8c
-extern int chunks_visible;
 inline float dot(const D3DVECTOR &a, const D3DVECTOR &b) { return a.x * b.x + a.y * b.y + a.z * b.z; }
 
 // The first chunk that is drawn: by the way the camera looks along the road.
@@ -387,8 +388,8 @@ int first_visible_chunk(int behind)
     int first;
     D3DVECTOR road = chunks[game_cameras.view_chunk].forward;
     c_camera &c = cameras[game_cameras.ids[game_cameras.active]];
-    D3DVECTOR view = c.target - c.position;
     road = Normalize(road);
+    D3DVECTOR view = c.target - c.position;
     view = Normalize(view);
     float a = dot(view, road);
     if (a > 0.0f) {
