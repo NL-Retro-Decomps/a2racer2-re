@@ -34,20 +34,18 @@ void add_vertices_to(int to, int a, int b)
     d3d_vertices[to].z = d3d_vertices[a].z + d3d_vertices[b].z;
 }
 
-// Not matching yet.
 // FUNCTION: SPEL 0x4517e0
 void subtract_vertices(Vec *to, int a, int b)
 {
-    to->x = d3d_vertices[a].x - d3d_vertices[b].x;
-    to->y = d3d_vertices[a].y - d3d_vertices[b].y;
-    to->z = d3d_vertices[a].z - d3d_vertices[b].z;
+    to->x = ((d3d_vertices[a].x) - (d3d_vertices[b].x));
+    to->y = ((d3d_vertices[a].y) - (d3d_vertices[b].y));
+    to->z = ((d3d_vertices[a].z) - (d3d_vertices[b].z));
 }
 
-// Not matching yet.
 // FUNCTION: SPEL 0x451b60
 void subtract_vertices_to(int to, int a, int b)
 {
-    d3d_vertices[to].x = d3d_vertices[a].x - d3d_vertices[b].x;
-    d3d_vertices[to].y = d3d_vertices[a].y - d3d_vertices[b].y;
-    d3d_vertices[to].z = d3d_vertices[a].z - d3d_vertices[b].z;
+    d3d_vertices[to].x = ((d3d_vertices[a].x) - (d3d_vertices[b].x));
+    d3d_vertices[to].y = ((d3d_vertices[a].y) - (d3d_vertices[b].y));
+    d3d_vertices[to].z = ((d3d_vertices[a].z) - (d3d_vertices[b].z));
 }

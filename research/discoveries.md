@@ -9161,3 +9161,11 @@ the pair 0x450e70 and 0x450ef0 (they ask for different counts, so a function bet
   (session 33). With 0 to 47 extra names at the top of `math3d.cpp`, `mat_multiply` matches with 1 only, `mat_multiply3` with
   the even numbers up to 12, `vec_dot` mostly with multiples of 4 and `vec_add` with even numbers. So the game's source had
   one name more before `mat_multiply` than we had, and three more after it. Which names is not known; four class names stand in.
+
+## Session 56: the vertex sums are a macro
+
+- CONFIRMED (0x4517e0, 0x451b60, byte-identical): the two functions that subtract vertices match when every line is written
+  `((a) - (b))`, with those brackets. LIKELY the source had a macro for it, whose text would leave exactly these brackets.
+  The two that add (0x451070, 0x4513f0) do not match with it yet; the order of the operands of `+` differs there.
+- CONFIRMED (0x429a20, 0x42a460, byte-identical): `find_finish_chunk` and `find_start_chunk` read the chunk's number into two
+  locals before one test with `||`. With one local, or with two separate tests, the compiler computes the chunk's address once.
