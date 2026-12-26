@@ -1,5 +1,6 @@
 // gfx_wolk.cpp: the clouds. The file is named by its __FILE__; the names are ours.
 #include <stdlib.h>
+#include <windows.h>   // move_cloud does not match without it
 #include "spel.h"
 
 // FUNCTION: SPEL 0x41f6a0

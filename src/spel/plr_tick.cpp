@@ -153,13 +153,15 @@ inline void joystick_axes(int *x, int *y, int *z)
 }
 
 // The tick of the player: its place, lights, sounds and driving, and the push of a steering wheel.
-// Not matching yet.
 // FUNCTION: SPEL 0x425e20
 int player_tick(int object)
 {
     if (vehicles[object].chunk != vehicles[object].prev_chunk) {
         if (chunk_after(vehicles[object].chunk, vehicles[object].prev_chunk) == 1)
-            player_progress += chunk_distance(vehicles[object].chunk, vehicles[object].prev_chunk);
+        {
+            int before = vehicles[object].prev_chunk;
+            player_progress += chunk_distance(vehicles[object].chunk, before);
+        }
         else
             player_progress -= chunk_distance(vehicles[object].chunk, vehicles[object].prev_chunk);
     }
@@ -246,9 +248,9 @@ int player_tick(int object)
         } else {
             float steer, gas;
             int speed = abs((int)vehicles[object].speed);
-            steer = power(2.71828f, -(speed * (steer_power / player_top_speed)));
+            steer = (power(2.71828f, -(speed * (steer_power / player_top_speed))));
             steer = (steering - 30.0f) * ((steer_most - steer_help) * steer + steer_help) * 0.00058177643f;
-            gas = (throttle - 20.0f) * 0.05f;
+            gas = ((throttle - 20.0f) * 0.05f);
             draw_font_text(0, 10, 430, "%3.3f", steer);
             drive_player_2(object, steer, gas);
         }
@@ -260,10 +262,9 @@ int player_tick(int object)
                 float push = x;
                 float size = size_of(push);
                 if (size > 50.0)
-                    force = (size - 50.0f) * 0.0010526315f - -1.0f;
+                    force = ((size - 50.0f) / 950.0f) * 4000.0f + 4000.0f;
                 else
-                    force = size * 0.02f;
-                force *= 4000.0f;
+                    force = (float)(size / 50.0f) * 4000.0f;
                 if (push < 0.0f)
                     di_effects[steer_effect_x]->set_direction(1, 0, 0);
                 else
@@ -277,9 +278,9 @@ int player_tick(int object)
                 float push = y;
                 float size = size_of(push);
                 if (size > 50.0)
-                    force = 3000.0f + (size - 50.0f) * 0.0010526315f * 5000.0f;
+                    force = ((size - 50.0f) / 950.0f) * 5000.0f + 3000.0f;
                 else
-                    force = size * 0.02f * 3000.0f;
+                    force = (float)(size / 50.0f) * 3000.0f;
                 if (push < 0.0f)
                     di_effects[steer_effect_z]->set_direction(0, 1, 0);
                 else
