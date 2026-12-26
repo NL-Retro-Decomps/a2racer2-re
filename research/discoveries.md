@@ -9112,6 +9112,9 @@ the pair 0x450e70 and 0x450ef0 (they ask for different counts, so a function bet
   which are one register or the order of one load. Not shown: only the padding proves another compiler.
 - So the near misses in `winlib` can wait until that compiler is found. Options tried on `winsmall.cpp`, none of which makes `ds_error`
   match: `/G3` to `/G6`, `/Ox`, `/O1`, `/Gy`, `/Zi`, `/Op`, `/Oa`, `/Ow`, `/GF`, `/MD`, `/Zp`.
+- CONFIRMED: it is not VC 4.2 or VC 6.0 (as released, and Service Pack 5) with the options of the other files, nor with `/G4`
+  or `/G5`. VC 5.0 as released matches 24 functions of `winsmall.cpp` and 11 of `sprite.cpp`; VC 4.2 matches 5 and 0, VC 6.0
+  22 or 23 and 1. LIKELY an update of VC 5.0 then (a service pack of Visual Studio 97). None was at hand to test.
 
 ## Session 53: functions inside the class, and the order of assignments
 
@@ -9125,3 +9128,8 @@ the pair 0x450e70 and 0x450ef0 (they ask for different counts, so a function bet
 - CONFIRMED (0x417140, byte-identical): `new_text3d`. It needs one pair of brackets more in the length that `Normalize`
   divides by. With that in the shared header six other functions no longer match, so it is in this file only; what the
   game had there is not known.
+- CONFIRMED (0x44cfb0, byte-identical): `ball_in_frustum` keeps the result of its last test in a local before it tests it,
+  as `new_damage` does.
+- CONFIRMED (0x41b330, byte-identical): `init_object_lights` keeps the test of the alpha modes in a local too, and sets the
+  object's kind through a member function: the whole address is computed first, `[eax + 0x95]`, where a plain assignment
+  gives `[eax + edx + 0x95]`. `gfx_lght.cpp` has no near miss left.

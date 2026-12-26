@@ -42,7 +42,7 @@ extern int f_4d9b18;
 // FUNCTION: SPEL 0x458fc0
 int fn_458fc0();
 // FUNCTION: SPEL 0x457d40
-int new_object3d(int a, int b, int (*tick)());
+int new_anim_object3d(int anim, int frame, int (*tick)());
 
 inline C3dObject &light_object(int i) { return d3d_objects[object_light_rows[i].object]; }
 
@@ -51,16 +51,17 @@ void init_object_lights()
 {
     if (object_lights_on) {
         if (f_4d9aac) {
-            if (!(alpha_source_caps & 16) || !(alpha_dest_caps & 32) || !f_4d9b18) {
+            int no_alpha = !(alpha_source_caps & 16) || !(alpha_dest_caps & 32) || !f_4d9b18;
+            if (no_alpha) {
                 trace("Object lights disabled: Hardware doesn't support used alpha modes\n");
                 object_lights_on = 0;
                 return;
             }
             for (int i = 0; i < 20; i++) {
-                object_light_rows[i].object = new_object3d(0, 0, fn_458fc0);
+                object_light_rows[i].object = new_anim_object3d(0, 0, fn_458fc0);
                 if (object_light_rows[i].object < 0)
                     fatal_error("%s(%d) Couldn't create light object %d!\n", "C:\\work\\A2racII\\Game\\gfx_lght.cpp", 127, i);
-                light_object(i).f95 = 2;
+                light_object(i).set_kind(2);
                 object_light_rows[i].f00 = 0;
                 object_light_rows[i].on = 0;
             }
