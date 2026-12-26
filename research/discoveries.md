@@ -9205,3 +9205,12 @@ the pair 0x450e70 and 0x450ef0 (they ask for different counts, so a function bet
   `* 5000 + 3000`; below 50 it is `(float)(size / 50) * 4000` and `* 3000`. Without the cast the compiler makes one constant
   of the division and the factor (50 and 3000 give exactly 60).
 - LIKELY every game file included `<windows.h>` in some way. For most functions it makes no difference to the bytes.
+
+## Session 60: the same sum with its terms in the opposite order
+
+- CONFIRMED (0x415e80, byte-identical): `draw_over_text` has `left + width` twice, once with either operand first. The compiler
+  orders the terms by the variables' declarations, so one pair of variables always comes out the same way; two orders mean two
+  different operands. Here the first one reads `t->width` itself. Declaring `i` before `y` fixed `y + i`.
+- CONFIRMED (0x46a900, byte-identical): `text_width` in sprite.cpp needs `<io.h>`. That function lies in the window library
+  (0x465000-0x470080), which thus is not out of reach as was thought. Only `ds_error` (0x4669f0) still points to another build
+  of the compiler: it pads its jump table with other bytes.
