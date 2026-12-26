@@ -79,10 +79,10 @@ void move_wheels(int object)
     d3d_objects[vehicles[object].sub_object(0)].yaw = angle_units * (30.0f / 360.0f) * (steering * -0.01f);
     d3d_objects[vehicles[object].sub_object(1)].yaw = angle_units * (30.0f / 360.0f) * (steering * -0.01f);
     float height = road_under(object) - d3d_objects[vehicles[object].d3d].pos.y;
-    if (height > 1.05f)
-        height = 1.05f;
-    if (height < -1.05f)
-        height = -1.05f;
+    if (height > 1.0500001f)
+        height = 1.0500001f;
+    if (height < -1.0500001f)
+        height = -1.0500001f;
     d3d_objects[vehicles[object].sub_object(0)].pos.y = height - -3.5f;
     d3d_objects[vehicles[object].sub_object(1)].pos.y = height - -3.5f;
     d3d_objects[vehicles[object].sub_object(2)].pos.y = height - -3.5f;
@@ -110,10 +110,10 @@ void move_racer_wheels(int object)
     d3d_objects[vehicles[object].sub_object(0)].yaw = yaw;
     d3d_objects[vehicles[object].sub_object(1)].yaw = yaw;
     float height = road_under(object) - d3d_objects[vehicles[object].d3d].pos.y;
-    if (height > 1.05f)
-        height = 1.05f;
-    if (height < -1.05f)
-        height = -1.05f;
+    if (height > 1.0500001f)
+        height = 1.0500001f;
+    if (height < -1.0500001f)
+        height = -1.0500001f;
     d3d_objects[vehicles[object].sub_object(0)].pos.y = height - -3.5f;
     d3d_objects[vehicles[object].sub_object(1)].pos.y = height - -3.5f;
     d3d_objects[vehicles[object].sub_object(2)].pos.y = height - -3.5f;

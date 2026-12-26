@@ -242,25 +242,28 @@ void Vehicle::integrate(float dt, float t, int hit, int moved, const D3DVECTOR *
         d = *v * 10.0f * dt;
     else
         d = (D3DVECTOR &)lateral * t * 10.0f * dt;
-    float z = round4(cos_table[angle & angle_mask] * d.z + sin_table[angle & angle_mask] * d.x);
-    float x = round4(cos_table[angle & angle_mask] * d.x - sin_table[angle & angle_mask] * d.z);
+    float sine = sin_table[angle & angle_mask];
+    float cosine = cos_table[angle & angle_mask];
+    float z = (round4(sine * d.x + cosine * d.z));
+    float x = (round4(d.x * (cos_table[angle & angle_mask]) - (sin_table[angle & angle_mask]) * d.z));
+    float spin = dt * yaw_rate;
     D3DVECTOR &pos = d3d_objects[d3d].pos;
-    pos.x += x;
-    pos.y = pos.y;
-    pos.z += z;
-    float turn = dt * yaw_rate * angle_units / two_pi;
+    D3DVECTOR *from = &pos;
+    pos.x = from->x + x;
+    pos.y = from->y;
+    pos.z = from->z + z;
+    float turn = spin * angle_units / two_pi;
     if (!hit)
         d3d_objects[d3d].yaw += turn;
     if (!f38) {
         int a = (int)-turn;
-        D3DVECTOR r;
-        r.x = cos_table[a & angle_mask] * lateral - sin_table[a & angle_mask] * speed;
-        r.y = f70;
-        r.z = sin_table[a & angle_mask] * lateral + cos_table[a & angle_mask] * speed;
-        (D3DVECTOR &)lateral = r;
+        d.x = ((cos_table[a & angle_mask]) * lateral - (sin_table[a & angle_mask]) * speed);
+        d.y = f70;
+        d.z = ((cos_table[a & angle_mask]) * speed + (sin_table[a & angle_mask]) * lateral);
+        (D3DVECTOR &)lateral = d;
     }
     (D3DVECTOR &)lateral += force * inverse_mass * dt;
-    yaw_rate += torque * inverse_inertia * dt;
+    yaw_rate += (torque) * inverse_inertia * dt;
 }
 
 void update_physics(int chunk, int n, int player);
