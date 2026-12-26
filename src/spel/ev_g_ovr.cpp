@@ -256,7 +256,8 @@ int draw_over_text(OverText *t)
                 blit_surface(t->surface, t->target, from, i, from + width, i + 1, left, y + i, left + width, y + i + 1, 8);
             }
         }
-        if (!t->leaves) {
+        int leaves = t->leaves;
+        if (!leaves) {
             t->step++;
             if (t->step >= t->steps) {
                 t->step = t->steps - 1;

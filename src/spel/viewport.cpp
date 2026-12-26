@@ -440,7 +440,8 @@ int ball_in_frustum(const Frustum *f, const Vec *p, float radius)
     if (!in_front(p, &f->front, &f->front_point))
         return 0;
     point_behind(&q, &f->back, p, radius);
-    if (!in_front(p, &f->back, &f->back_point))
+    int inside = in_front(p, &f->back, &f->back_point);
+    if (!inside)
         return 0;
     return 1;
 }
