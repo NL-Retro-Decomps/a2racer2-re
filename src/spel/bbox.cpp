@@ -2,6 +2,7 @@
 // its __FILE__; the names are ours.
 // COMPILED WITH: /Ox /Ob2 /Gy
 #include <ddraw.h>   // may_touch and 0x44aef0 do not match without it
+#include <malloc.h>  // side_normal does not match without it
 #include <math.h>
 #include "rail.h"
 #include "bbox.h"
@@ -410,11 +411,11 @@ void side_normal(D3DVECTOR *to, int side, const Candidate *c, int angle)
         fatal_error("%s[%d] : Division by zero\n", "bbox.cpp", 971);
     d.x /= length;
     d.z /= length;
-    float x = cosine(angle) * d.x - sine(angle) * d.z;
-    float z = sine(angle) * d.x + cosine(angle) * d.z;
-    to->x = z;
+    D3DVECTOR turned;
+    turned.x = cosine(angle) * d.x - sine(angle) * d.z;
+    to->x = (sine(angle) * d.x + cosine(angle) * d.z);
     to->y = 0.0f;
-    to->z = -x;
+    to->z = -turned.x;
 }
 
 // The speed of a point of something that turns.

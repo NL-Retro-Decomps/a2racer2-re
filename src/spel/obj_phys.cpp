@@ -390,15 +390,16 @@ inline float dot(const D3DVECTOR &a, const D3DVECTOR &b) { return a.x * b.x + a.
 // FUNCTION: SPEL 0x441490
 int bounce(int object, float dt, D3DVECTOR *v, float t, int *hit)
 {
+    Contact old_contact;
+    D3DVECTOR normal;
     if (t != 0.0f && get_contact()) {
-        Contact old_contact = contact_record;
-        D3DVECTOR &velocity = (D3DVECTOR &)vehicles[object].lateral;
-        D3DVECTOR old = velocity;
-        D3DVECTOR normal = contact_record.normal;
-        float d = dot(normal, old);
-        if (d > 0.0f)
+        old_contact = contact_record;
+        D3DVECTOR old;
+        old = (D3DVECTOR &)vehicles[object].lateral;
+        normal = contact_record.normal;
+        if ((dot(normal, old)) > 0.0f)
             return 0;
-        velocity += normal * -(d - 10.0f);
+        (D3DVECTOR &)vehicles[object].lateral += normal * -((dot(normal, old)) - 10.0f);
         int again;
         t = move_until_hit(object, &again, dt);
         if (again == 1)

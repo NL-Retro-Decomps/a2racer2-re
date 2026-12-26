@@ -393,16 +393,15 @@ void mat_position(Vec *to, int unused, const float *m)
     to->z = m[14];
 }
 
-// Not used by the code we have; its names are needed for vec_dot and vec_add (the compiler orders
-// operands by how many names came before). That the game had a helper here is not known.
-inline float square_of(float a) { return a * a; }
-
 // FUNCTION: SPEL 0x450f80
 void vec_cross(Vec *to, const Vec *a, const Vec *b)
 {
-    to->x = a->y * b->z - a->z * b->y;
-    to->y = a->z * b->x - a->x * b->z;
-    to->z = a->x * b->y - a->y * b->x;
+    float bz0 = b->z;
+    to->x = ((a->y) * bz0 - (a->z) * (b->y));
+    float bz1 = b->z;
+    float az1 = a->z;
+    to->y = (az1 * (b->x) - (a->x) * bz1);
+    to->z = ((a->x) * (b->y) - (a->y) * (b->x));
 }
 
 // FUNCTION: SPEL 0x450fd0

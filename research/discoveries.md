@@ -9248,3 +9248,15 @@ the pair 0x450e70 and 0x450ef0 (they ask for different counts, so a function bet
   no longer match.
 - Method: forty variants of a function, each under another name, in one source file compile about as fast as a single one, and nearly
   always come out the same as alone. A match found that way must be confirmed on its own.
+
+## Session 64: where a value lives
+
+- CONFIRMED (0x44b860, byte-identical): `side_normal` keeps the turned x in a `D3DVECTOR` of its own, not in a `float`. A loose `float`
+  shares its stack slot with other loose locals; a member of a vector does not. That was the only difference left.
+- CONFIRMED (0x46f740, byte-identical): `open_mixer` first puts the result of `mixerGetLineControlsA` in a local, then tests it.
+- CONFIRMED (0x441490, byte-identical): `bounce` writes `dot(normal, old)` twice, in brackets. LIKELY a macro.
+- CONFIRMED (0x40ee80, byte-identical): `height_spring` reads both tables anew for each of its two sums. The second, `(sin + cos) * z`,
+  is a bug of the game: its code adds the two table values before it multiplies.
+- CONFIRMED (0x450f80, byte-identical): `vec_cross` reads `b->z` twice through locals. The filler function that stood before it is gone;
+  no other function of math3d.cpp needs it now.
+- CONFIRMED (bbox.cpp): `side_normal` matches with `<malloc.h>` on top of the file, and nothing else is lost by it.

@@ -575,7 +575,6 @@ extern char sliding;
 
 // The body's height: a damped spring on the road under the place where the car will be 10 steps
 // further on. The game multiplies the sum of the sine and the cosine for that place's z.
-// Not matching yet.
 // FUNCTION: SPEL 0x40ee80
 void height_spring(int object)
 {
@@ -583,15 +582,19 @@ void height_spring(int object)
     float factor = suspension_tweaks[player_car].height_factor;
     D3DVECTOR pos = d3d_objects[vehicles[object].d3d].pos;
     D3DVECTOR v = *(D3DVECTOR *)&vehicles[object].lateral;
-    int angle = (int)d3d_objects[vehicles[object].d3d].yaw & angle_mask;
     D3DVECTOR w;
-    w.x = cos_table[angle] * v.x - sin_table[angle] * v.z;
-    w.z = (sin_table[angle] + cos_table[angle]) * v.z;
+    float c = cos_table[(int)d3d_objects[vehicles[object].d3d].yaw & angle_mask];
+    float s = sin_table[(int)d3d_objects[vehicles[object].d3d].yaw & angle_mask];
+    w.x = (c * v.x - s * v.z);
+    float s1 = sin_table[(int)d3d_objects[vehicles[object].d3d].yaw & angle_mask];
+    float c1 = cos_table[(int)d3d_objects[vehicles[object].d3d].yaw & angle_mask];
+    w.z = (s1 + c1) * v.z;
     pos.x -= game_timer.get_dt() * w.x * -10.0f;
     pos.z -= game_timer.get_dt() * w.z * -10.0f;
     int chunk = chunk_map[road_engine.find_chunk(vehicles[object].chunk, pos)];
     float height = chunks[chunk].height(pos.x, pos.z);
-    float force = -(damping * vehicles[object].f70) - (pos.y - height) * factor;
+    float above = pos.y - height;
+    float force = -(damping * vehicles[object].f70) - above * factor;
     vehicles[object].f70 += game_timer.get_dt() * force;
     d3d_objects[vehicles[object].d3d].pos.y += vehicles[object].f70 * game_timer.get_dt();
     if (pos.y < height - 0.5f) {
