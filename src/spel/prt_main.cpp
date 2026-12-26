@@ -57,7 +57,7 @@ inline int centred_rand()
     r -= 16383;
     return r;
 }
-#define random_part() (centred_rand() * 6.10389e-05f)
+#define random_part() (centred_rand() / 16383.0f)
 
 // GLOBAL: SPEL 0x4e057c
 extern Particle *free_particles;

@@ -174,8 +174,11 @@ void Chunk::set_angles()
     f.x = (f.x / length);
     f.z /= length;
     heading = (int)(((atan2(f.z, f.x) - pi * 0.5f) * angle_units) / two_pi);
-    float level = sqrt(forward.x * forward.x + (forward.z * forward.z));
-    float pitch = atan2(forward.y, level);
+    float x = forward.x;
+    float y = forward.y;
+    float z = forward.z;
+    float level = sqrt((x * x) + (z * z));
+    float pitch = atan2(y, level);
     float yaw = atan2(f.x, f.z);
     slope = (int)((pitch * angle_units) / two_pi);
     Matrix back, there, tilt;

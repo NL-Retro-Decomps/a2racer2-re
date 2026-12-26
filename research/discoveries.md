@@ -9182,3 +9182,16 @@ the pair 0x450e70 and 0x450ef0 (they ask for different counts, so a function bet
   before `y`. Here too the order of the declarations decides `x + w`, not the order in the sum.
 - CONFIRMED (0x4084b0, 0x459250, byte-identical): `check_collision` adds the time into a `double` of its own before storing it;
   the constructor of `c_3dobject` sets `kind` and `has_lod` before the three vectors.
+
+## Session 58: system headers and rounded constants
+
+- CONFIRMED (0x432520, byte-identical): `move_emitter` matches with `#include <windows.h>` on top and not without it, although
+  it uses nothing of it. LIKELY more near misses are waiting for a header their file does not include yet.
+- CONFIRMED (0x4513f0, byte-identical, and still 0x451070): `<stdio.h>` on top of vertmath.cpp makes both sums match, so the
+  stand-in names of session 57 are gone again.
+- CONFIRMED (0x47f920): the factor of `random_part` is 1/16383 to the last bit, not 6.10389e-05: the source divided by
+  16383.0f. The compiler makes such a division a multiplication, but does not fold it with the next constant. A near miss can
+  thus have a wrong constant that the row count does not show, because it hides addresses. By their constants these divide
+  too: `drive_player_2` (/30), `tyre_forces` (/7) and `player_tick` (/950, /50).
+- CONFIRMED: the compiler writes `+ 1.0f` as a subtraction of -1.0f, so `- -1.0f` need not be in the source.
+- CONFIRMED (0x442fe0, byte-identical): `Chunk::set_angles` reads x, y and z of `forward` into three locals.
