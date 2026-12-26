@@ -1,6 +1,7 @@
 // bbox.cpp: the collision candidates and small helpers of the bounding boxes. The file is named by
 // its __FILE__; the names are ours.
 // COMPILED WITH: /Ox /Ob2 /Gy
+#include <ddraw.h>   // may_touch and 0x44aef0 do not match without it
 #include <math.h>
 #include "rail.h"
 #include "bbox.h"
@@ -241,7 +242,7 @@ int may_touch(const D3DVECTOR *a, const D3DVECTOR *b, const D3DVECTOR *move)
     }
     high.z += 1.0f;
     low.x -= 1.0f;
-    high.x += 1.0f;
+    high[0] += 1.0f;
     low.z -= 1.0f;
     if (high.x < a[0].x)
         return 0;

@@ -9195,3 +9195,13 @@ the pair 0x450e70 and 0x450ef0 (they ask for different counts, so a function bet
   too: `drive_player_2` (/30), `tyre_forces` (/7) and `player_tick` (/950, /50).
 - CONFIRMED: the compiler writes `+ 1.0f` as a subtraction of -1.0f, so `- -1.0f` need not be in the source.
 - CONFIRMED (0x442fe0, byte-identical): `Chunk::set_angles` reads x, y and z of `forward` into three locals.
+
+## Session 59: more headers, and brackets around a division
+
+- CONFIRMED (0x44ab40, 0x44aef0, byte-identical): bbox.cpp needs `<ddraw.h>`; `may_touch` also writes `high[0]`, not `high.x`.
+- CONFIRMED (0x4325b0, 0x41fae0, byte-identical): `fill_vertices` and `move_cloud` need `<windows.h>`; for `fill_vertices` the
+  parts of the colour have brackets around each value, as a macro leaves them.
+- CONFIRMED (0x425e20, byte-identical): `player_tick` scales the wheel's force by `((size - 50) / 950) * 4000 + 4000` and
+  `* 5000 + 3000`; below 50 it is `(float)(size / 50) * 4000` and `* 3000`. Without the cast the compiler makes one constant
+  of the division and the factor (50 and 3000 give exactly 60).
+- LIKELY every game file included `<windows.h>` in some way. For most functions it makes no difference to the bytes.

@@ -1,5 +1,6 @@
 // prt_main.cpp: the particles of an emitter: the smoke, and the rain round the camera. The file is
 // named by its __FILE__; the names are ours. Its other functions are in pth_objs.cpp.
+#include <windows.h>   // fill_vertices does not match without it
 #include "spel.h"
 #include <math.h>
 #include <stdlib.h>
@@ -217,11 +218,10 @@ int move_particle(Particle *p, Emitter *e)
 
 inline unsigned long pack_colour(const Colour3 &c)
 {
-    return ((int)(c.r * 255.0f) * 256 | (int)(c.g * 255.0f)) * 256 | (int)(c.b * 255.0f);
+    return ((((int)((c.r) * 255.0f)) << 8) | ((int)((c.g) * 255.0f))) << 8 | ((int)((c.b) * 255.0f));
 }
 
 // Each particle is a line from its last place to its new one.
-// Not matching yet.
 // FUNCTION: SPEL 0x4325b0
 int fill_vertices(Emitter *e, LVertex *v, int max)
 {
