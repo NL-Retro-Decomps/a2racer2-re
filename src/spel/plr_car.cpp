@@ -438,14 +438,16 @@ int is_key_down(int key);
 inline float size_of(float v) { return fabs(v); }
 
 // The keyboard: keys 1 and 2 steer, 4 is the gas, 8 the brake, 16 the turbo and 32 the coupling.
-// Not matching yet.
 // FUNCTION: SPEL 0x4265b0
 void drive_by_keyboard(int object)
 {
     int keys = read_input_keys();
     D3DVECTOR v = *(D3DVECTOR *)&vehicles[object].lateral;
     input_speed = v.z;
-    gear_button = (keys & 32) != 0;
+    if (keys & 32)
+        gear_button = 1;
+    else
+        gear_button = 0;
     if (keys & 16)
         use_turbo(object, 1);
     else

@@ -324,7 +324,11 @@ void mat_rotate_y(float *to, int angle, const float *m)
     to[15] = m[15];
 }
 
-// Not matching yet.
+// VC 5.0 orders the operands of + and * partly by the number a name gets (math3d.h). mat_multiply needs one
+// name more before it than the functions above, and those below three more again. Which names the game's
+// source had there is not known; these stand in for them.
+struct Elem32;
+
 // FUNCTION: SPEL 0x450a70
 void mat_multiply(float *to, const float *a, const float *b)
 {
@@ -345,6 +349,10 @@ void mat_multiply(float *to, const float *a, const float *b)
     to[14] = b[2] * a[12] + b[6] * a[13] + b[10] * a[14] + b[14] * a[15];
     to[15] = b[3] * a[12] + b[7] * a[13] + b[11] * a[14] + b[15] * a[15];
 }
+
+class c_mesh;
+class c_3dobject;
+class c_lod;
 
 // The rows' first three numbers only.
 // FUNCTION: SPEL 0x450d40

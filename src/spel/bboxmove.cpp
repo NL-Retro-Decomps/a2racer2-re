@@ -41,7 +41,6 @@ extern const float two_pi;
 
 // The part of its way in dt seconds that a vehicle can go before it hits something; and whether it is in
 // something at the end of it.
-// Not matching yet.
 // FUNCTION: SPEL 0x44a0f0
 float move_until_hit(int object, int *in, float dt)
 {
@@ -85,10 +84,13 @@ float move_until_hit(int object, int *in, float dt)
     D3DVECTOR move;
     rotate_point(&move, (D3DVECTOR *)&vehicles[object].lateral, box.heading);
     box.pos += move * (best * dt * 10.0f);
-    if (vehicles[object].yaw_rate > 0.0f)
-        box.heading += (int)ceil(dt * angle_units * vehicles[object].yaw_rate / two_pi);
-    else
-        box.heading += (int)floor(dt * angle_units * vehicles[object].yaw_rate / two_pi);
+    if (vehicles[object].yaw_rate > 0.0f) {
+        float rate = vehicles[object].yaw_rate;
+        box.heading += (int)ceil(dt * angle_units * rate / two_pi);
+    } else {
+        float rate = vehicles[object].yaw_rate;
+        box.heading += (int)floor(dt * angle_units * rate / two_pi);
+    }
     if (vehicles[object].yaw_rate != 0.0f) {
         for (i = 0; i < candidate_count; i++) {
             hit_record.hit = 0;
