@@ -62,7 +62,7 @@ if(SDL2_FOUND AND OPENGL_FOUND)
     src/pcx.c
     src/tga.c
   )
-  target_link_libraries(a2view PRIVATE a2core ${OPENGL_gl_LIBRARY} m)
+  target_link_libraries(a2view PRIVATE a2core OpenGL::GL m)
   if(TARGET SDL2::SDL2)
     target_link_libraries(a2view PRIVATE SDL2::SDL2)
   else()
