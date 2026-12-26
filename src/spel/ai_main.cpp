@@ -340,9 +340,16 @@ int chunk_after(int a, int b)
     return 0;
 }
 
+// The waypoint n steps on. handle_basic_ai does not match with the loop written out in it; the name is ours.
+inline int waypoint_ahead(int from, int n, int *mod)
+{
+    for (; n > 0; n--)
+        from = following_waypoint(from, mod);
+    return from;
+}
+
 // Drives a traffic car for one frame (discoveries "Traffic driving: handle_basic_ai"). The
 // names are the game's own.
-// Not matching yet. The game keeps the address of the t_ai_state for the progress.
 // FUNCTION: SPEL 0x4076b0
 int handle_basic_ai(int p_object)
 {
@@ -372,9 +379,7 @@ int handle_basic_ai(int p_object)
     int l_next = following_waypoint(l_waypoint, 0);
     trace("Next waypoint = %d.\n", l_next);
     int l_lane_modifier = 0;
-    int l_target = l_waypoint;
-    for (int i = ai_behaviours[l_behavior].look_ahead; i > 0; i--)
-        l_target = following_waypoint(l_target, &l_lane_modifier);
+    int l_target = waypoint_ahead(l_waypoint, ai_behaviours[l_behavior].look_ahead, &l_lane_modifier);
     trace("###\nai_chosen_lane(l_ai_index) = %d, l_lane_modifier = %d.\n###\n", ai_instances[l_ai_index].lane, l_lane_modifier);
     ai_instances[l_ai_index].lane += l_lane_modifier;
     trace("Target waypoint = %d.\n", l_target);
@@ -383,7 +388,8 @@ int handle_basic_ai(int p_object)
             vehicles[p_object].speed = bh_top_speed(l_behavior);
         vehicles[p_object].lateral = 0;
         vehicles[p_object].f70 = 0;
-        vehicles[p_object].speed += calc_speed(l_target, l_ai_index, p_object);
+        float l_speed = calc_speed(l_target, l_ai_index, p_object);
+        vehicles[p_object].speed += l_speed;
         if (vehicles[p_object].speed > bh_top_speed(l_behavior) * 4)
             vehicles[p_object].speed = bh_top_speed(l_behavior);
         vehicles[p_object].yaw_rate = yaw_rate_to(p_object, l_next, l_ai_index);
@@ -391,7 +397,7 @@ int handle_basic_ai(int p_object)
             vehicles[p_object].yaw_rate = 0;
         D3DVECTOR next = waypoints[l_next].pos;
         D3DVECTOR current = waypoints[ai_instances[l_ai_index].waypoint].pos;
-        float l_interval = Magnitude(current - next);
+        float l_interval = (Magnitude(current - next));
         if (check_for_new_target_waypoint(bh_range(l_behavior), l_next,
                                           &d3d_objects[vehicles[p_object].d3d].pos, l_interval) == 1) {
             ai_instances[l_ai_index].waypoint = l_next;
@@ -402,7 +408,8 @@ int handle_basic_ai(int p_object)
         trace("Braking, deceleration = %f.\n", ai_behaviours[l_behavior].deceleration);
         vehicles[p_object].lateral = 0;
         vehicles[p_object].f70 = 0;
-        vehicles[p_object].speed -= ai_behaviours[l_behavior].deceleration;
+        float l_deceleration = ai_behaviours[l_behavior].deceleration;
+        vehicles[p_object].speed -= l_deceleration;
         if (vehicles[p_object].speed < 0) {
             trace("Speed set to zero.\n");
             vehicles[p_object].speed = 0;

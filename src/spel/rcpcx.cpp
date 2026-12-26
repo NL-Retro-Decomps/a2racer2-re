@@ -361,7 +361,6 @@ void *lock_focus(int focus);
 void unlock_focus(int focus, void *data);
 
 // Shows a PCX picture: flag 1 the picture, 2 its palette, 4 (with 2) sets the palette of the screen.
-// Not matching yet.
 // FUNCTION: SPEL 0x46b0b0
 int load_pcx_screen(int focus, const char *name, int flags)
 {
@@ -369,7 +368,8 @@ int load_pcx_screen(int focus, const char *name, int flags)
     unsigned char colours[768];
     SurfaceC *surface;
     unsigned char *row;
-    unsigned char c;
+    int height;
+    unsigned long colour;
     int pitch;
     int x, y, i, n, rows, bytes, width;
     FILE *file = open_resource(name);
@@ -384,12 +384,13 @@ int load_pcx_screen(int focus, const char *name, int flags)
         return 1001;
     }
     if ((flags & 1) && header.maker == 10 && header.version == 5) {
-        rows = header.bottom - header.top + 1;
+        height = header.bottom - header.top + 1;
         width = header.right - header.left + 1;
-        if (rows > display_height)
-            rows = display_height;
+        if (height > display_height)
+            height = display_height;
         trace("bpl %d, width %d\n", header.bytes_per_line, width);
         bytes = header.bytes_per_line;
+        rows = height;
         if (rows >= display_height)
             rows = display_height;
         switch (focus) {
@@ -416,15 +417,15 @@ int load_pcx_screen(int focus, const char *name, int flags)
             for (y = 0; y < rows; y++) {
                 x = 0;
                 do {
-                    c = fgetc(file);
+                    unsigned char c = fgetc(file);
                     if ((c & 0xc0) == 0xc0) {
                         n = c & 0x3f;
                         c = fgetc(file);
-                        unsigned long colour = palette_color(c, 8);
+                        colour = palette_color(c, 8);
                         for (i = 0; i < n; i++)
                             ((Dot24 *)row)[x++] = *(Dot24 *)&colour;
                     } else {
-                        unsigned long colour = palette_color(c, 8);
+                        colour = palette_color(c, 8);
                         ((Dot24 *)row)[x++] = *(Dot24 *)&colour;
                     }
                 } while (x < bytes);
@@ -437,7 +438,7 @@ int load_pcx_screen(int focus, const char *name, int flags)
             for (y = 0; y < rows; y++) {
                 x = 0;
                 do {
-                    c = fgetc(file);
+                    unsigned char c = fgetc(file);
                     if ((c & 0xc0) == 0xc0) {
                         n = c & 0x3f;
                         c = fgetc(file);
@@ -445,7 +446,8 @@ int load_pcx_screen(int focus, const char *name, int flags)
                         for (i = 0; i < n; i++)
                             ((unsigned short *)row)[x++] = dot;
                     } else {
-                        ((unsigned short *)row)[x++] = palette_color(c, 8);
+                        int dot = palette_color(c, 8);
+                        ((unsigned short *)row)[x++] = dot;
                     }
                 } while (x < bytes);
                 row += pitch;
@@ -457,7 +459,7 @@ int load_pcx_screen(int focus, const char *name, int flags)
             for (y = 0; y < rows; y++) {
                 x = 0;
                 do {
-                    c = fgetc(file);
+                    unsigned char c = fgetc(file);
                     if ((c & 0xc0) == 0xc0) {
                         n = c & 0x3f;
                         c = fgetc(file);

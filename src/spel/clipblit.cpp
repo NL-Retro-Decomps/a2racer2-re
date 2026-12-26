@@ -1,4 +1,6 @@
 // Clipblit.cpp: the drawing limits. The file is named by its __FILE__; the names are ours.
+#include <windows.h>  // clip_blit does not match without these two
+#include <stdio.h>
 
 // FUNCTION: SPEL 0x464e50
 void fatal_error(const char *fmt, ...);
@@ -397,9 +399,8 @@ void sequence_none(void *screen, void *data, int x, int y, int w, int h, int ski
 
 // Draws a picture within the limits. Mode 1: clip a picture in memory; 2: the place is of its corner
 // and not of its middle; 4: with its transparent colour.
-// Not matching yet.
 // FUNCTION: SPEL 0x468db0
-void clip_blit(int focus, int index, int x, int y, unsigned char mode)
+void clip_blit(int focus, int index, int x, int y, int mode)
 {
     ClipRect from, to;
     int w, h, u, v, pitch, skip;
