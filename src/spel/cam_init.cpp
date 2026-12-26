@@ -186,11 +186,11 @@ void change_active_camera(int camera)
     }
 }
 
-// Not matching yet.
 // FUNCTION: SPEL 0x4147f0
 void init_player_camera()
 {
-    game_cameras.ids[0] = new_camera();
+    int camera = new_camera();
+    game_cameras.ids[0] = camera;
     followed_object = player_object;
     D3DVECTOR above = d3d_objects[vehicles[followed_object].d3d].pos;
     above.y += 15.0f;
