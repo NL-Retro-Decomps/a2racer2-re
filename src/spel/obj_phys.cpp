@@ -323,13 +323,14 @@ void set_on_slope(int object);
 // FUNCTION: SPEL 0x440ea0
 void update_physics(int chunk, int n, int player)
 {
+    int i;
     int hit = 0;
     D3DVECTOR v;
     int from, to, from2, to2;
     float dt;
-    dt = game_timer.get_dt();
+    dt = (game_timer.get_dt());
     int wrapped = chunks_around(chunk, n, &from, &to, &from2, &to2);
-    for (int i = 0; i < 500; i++) {
+    for (i = 0; i < 500; i++) {
         if (physics_list[i].used) {
             int object = physics_list[i].object;
             float t = 1.0f;

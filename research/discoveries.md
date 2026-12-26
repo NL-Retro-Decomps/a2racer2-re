@@ -9236,3 +9236,15 @@ the pair 0x450e70 and 0x450ef0 (they ask for different counts, so a function bet
 - LIKELY (0x448e30, not matching yet): `rotate_around_y` changes its argument and returns it.
 - LIKELY (0x46a2d0, not matching yet): `load_font` reads its four numbers into one block, in the order 2, 3, 1, 0.
 - CONFIRMED by the constants in the game: `move_wheels` and `move_racer_wheels` limit to 1.05000007, not to 1.05.
+
+## Session 63: brackets that look redundant are part of the code
+
+- CONFIRMED (byte-identical): `update_physics` 0x440ea0, `keep_above_road` 0x40ede0, `swap_contact` 0x427730 and `divide_weight`
+  0x40d5d0 needed only brackets around a whole value: `dt = (game_timer.get_dt());`, `height = (road_under(object));`,
+  `(d3d_objects[vehicles[c->a].d3d].yaw)`. Version 5.0 of the compiler orders its work differently with them. LIKELY the original
+  had macros there, whose text stands in brackets.
+- CONFIRMED (0x44ae10, byte-identical): `rotate_point` adds up its second sum in two steps.
+- CONFIRMED (plr_mot.cpp): the locals of `divide_weight` count for the functions after it. With fewer locals 0x40e7f0 and 0x40f0d0
+  no longer match.
+- Method: forty variants of a function, each under another name, in one source file compile about as fast as a single one, and nearly
+  always come out the same as alone. A match found that way must be confirmed on its own.

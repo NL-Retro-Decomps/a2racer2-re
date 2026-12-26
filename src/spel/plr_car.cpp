@@ -59,7 +59,6 @@ void damage_object(int object, Contact *c);
 D3DVECTOR rotate_around_y(D3DVECTOR v, int angle);
 
 // The hit with its cars exchanged: the place as the second car sees it. The name is ours.
-// Not matching yet.
 // FUNCTION: SPEL 0x427730
 void swap_contact(Contact *swapped, Contact *c)
 {
@@ -71,7 +70,7 @@ void swap_contact(Contact *swapped, Contact *c)
     D3DVECTOR r, v;
     v = c->at * 10.0f;
     trace("Source: point = (%f, %f, %f).\n", v.x, v.y, v.z);
-    trace("Object1 y-angle = %f.\n", d3d_objects[vehicles[c->a].d3d].yaw);
+    trace("Object1 y-angle = %f.\n", (d3d_objects[vehicles[c->a].d3d].yaw));
     v = rotate_around_y(v, (int)d3d_objects[vehicles[c->a].d3d].yaw);
     trace("Rotating: vector = (%f, %f, %f).\n", v.x, v.y, v.z);
     v += d3d_objects[vehicles[c->a].d3d].pos;
@@ -80,7 +79,7 @@ void swap_contact(Contact *swapped, Contact *c)
     v.y -= d3d_objects[vehicles[c->b].d3d].pos.y;
     v.z -= d3d_objects[vehicles[c->b].d3d].pos.z;
     trace("Translating: position2 = (%f, %f, %f), vector = (%f, %f, %f).\n", d3d_objects[vehicles[c->b].d3d].pos.x, d3d_objects[vehicles[c->b].d3d].pos.y, d3d_objects[vehicles[c->b].d3d].pos.z, v.x, v.y, v.z);
-    r = rotate_around_y(v, (int)-d3d_objects[vehicles[c->b].d3d].yaw);
+    r = rotate_around_y(v, (int)-(d3d_objects[vehicles[c->b].d3d].yaw));
     trace("Rotating: angle = %f, vector = (%f, %f, %f).\n", -d3d_objects[vehicles[c->b].d3d].yaw, v.x, v.y, v.z);
     swapped->at = r * 0.1f;
 }
