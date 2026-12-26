@@ -167,9 +167,9 @@ int blink_object(int object)
 int find_finish_chunk()
 {
     for (int i = 0; i < chunk_list.count; i++) {
-        if (chunks[chunk_list[i]].trigger[0] == 14)
-            return wrap_chunk(i);
-        if (chunks[chunk_list[i]].trigger[1] == 14)
+        int chunk = chunk_list[i];
+        int chunk2 = chunk_list[i];
+        if (chunks[chunk].trigger[0] == 14 || chunks[chunk2].trigger[1] == 14)
             return wrap_chunk(i);
     }
     fatal_error("(trigger_find_start_position) unable to find finish trigger in map");
@@ -206,9 +206,9 @@ void trigger_speed_camera(int object)
 int find_start_chunk()
 {
     for (int i = 0; i < chunk_list.count; i++) {
-        if (chunks[chunk_list[i]].trigger[0] == 13)
-            return wrap_chunk(i - 1);
-        if (chunks[chunk_list[i]].trigger[1] == 13)
+        int chunk = chunk_list[i];
+        int chunk2 = chunk_list[i];
+        if (chunks[chunk].trigger[0] == 13 || chunks[chunk2].trigger[1] == 13)
             return wrap_chunk(i - 1);
     }
     return 0;
