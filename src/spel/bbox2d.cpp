@@ -83,7 +83,9 @@ void rotate_point(D3DVECTOR *to, const D3DVECTOR *from, int angle)
 {
     to->x = cosine(angle) * from->x - sine(angle) * from->z;
     to->y = 0.0f;
-    to->z = sine(angle) * from->x + cosine(angle) * from->z;
+    float x = sine(angle) * from->x;
+    float sum = x + cosine(angle) * from->z;
+    to->z = sum;
 }
 
 // FUNCTION: SPEL 0x44ae80

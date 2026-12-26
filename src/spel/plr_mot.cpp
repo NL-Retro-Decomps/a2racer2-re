@@ -23,22 +23,21 @@ inline float tuning(int i)
 }
 
 // The weight on the front and the rear wheels on a slope.
-// Not matching yet.
 // FUNCTION: SPEL 0x40d5d0
 void divide_weight(int object, float slope, D3DVECTOR *front, D3DVECTOR *rear)
 {
     double s = sin(slope);
     float height = tuning(6);
     float front_length = tuning(4);
-    float mass = tuning(11);
-    double c = cos(slope);
     float gravity = tuning(1);
-    float weight = gravity * mass;
+    float mass = tuning(11);
     float rear_length = tuning(5);
-    float length = rear_length + front_length;
-    float front_y = -((rear_length * c - s * height) * weight / length);
-    float rear_y = -((front_length * c + s * height) * weight / length);
-    float along = weight * s * -0.5;
+    double c = cos(slope);
+    float weight = (mass * gravity);
+    float length = (rear_length + front_length);
+    double front_y = (-((rear_length * c - s * height) * weight / length));
+    double rear_y = (-(weight * (front_length * c + s * height) / length));
+    float along = (weight * s * -0.5);
     front->y = front_y;
     rear->y = rear_y;
     front->z = along;
@@ -160,11 +159,10 @@ inline float road_under(int object)
 }
 
 // Keeps a car above the road; the road's height.
-// Not matching yet.
 // FUNCTION: SPEL 0x40ede0
 float keep_above_road(int object)
 {
-    float height = road_under(object);
+    float height = (road_under(object));
     if (height - 1.0f > d3d_objects[vehicles[object].d3d].pos.y) {
         d3d_objects[vehicles[object].d3d].pos.y = height - 1.0f;
         vehicles[object].f70 = -vehicles[object].f70;
