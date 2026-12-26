@@ -378,7 +378,6 @@ int move_object3d(int i)
     return 0;
 }
 
-// Not matching yet.
 // FUNCTION: SPEL 0x459250
 c_3dobject::c_3dobject()
 {
@@ -388,10 +387,10 @@ c_3dobject::c_3dobject()
     every = -1;
     frame = -1;
     anim = -1;
-    pos = Vec3(0.0f, 0.0f, 0.0f);
-    angles = Vec3(0.0f, 0.0f, 0.0f);
     kind = 2;
     has_lod = 1;
+    pos = Vec3(0.0f, 0.0f, 0.0f);
+    angles = Vec3(0.0f, 0.0f, 0.0f);
     speed = Vec3(0.0f, 0.0f, 0.0f);
     matrix = identity;
     tick = fn_458fc0;

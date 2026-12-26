@@ -33,7 +33,6 @@ inline void finish_collision(int object)
 
 // A car that hit something slows down, and is put back on its lane after half a second. When that
 // goes on more than five times it drives back first.
-// Not matching yet.
 // FUNCTION: SPEL 0x4084b0
 void check_collision(int object)
 {
@@ -44,7 +43,8 @@ void check_collision(int object)
         trace("AI Collision (object %d) is true.\n", object);
         trace("Ontrack = %d.\n", vehicles[object].f38);
         if (ai_instances[ai].collisions == -1) {
-            ai_instances[ai].stuck_time = ai_instances[ai].stuck_time + game_timer.get_dt();
+            double stuck = ai_instances[ai].stuck_time + game_timer.get_dt();
+            ai_instances[ai].stuck_time = stuck;
             if (ai_instances[ai].stuck_time > 5.0f) {
                 ai_instances[ai].collisions = 0;
                 finish_collision(object);

@@ -9169,3 +9169,16 @@ the pair 0x450e70 and 0x450ef0 (they ask for different counts, so a function bet
   The two that add (0x451070, 0x4513f0) do not match with it yet; the order of the operands of `+` differs there.
 - CONFIRMED (0x429a20, 0x42a460, byte-identical): `find_finish_chunk` and `find_start_chunk` read the chunk's number into two
   locals before one test with `||`. With one local, or with two separate tests, the compiler computes the chunk's address once.
+
+## Session 57: what stands above a function decides the order of a sum
+
+- CONFIRMED (0x4252b0, byte-identical): `first_visible_chunk` matches only when `chunks_visible` is declared before `cameras`.
+  The compiler puts the terms of `view_chunk + behind - chunks_visible` in an order of its own, whatever order is written, and
+  that order follows the place of the declarations.
+- CONFIRMED (0x451070, byte-identical): `add_vertices` has the same `((a) + (b))` lines as the subtractions, and matches when
+  2 to 5 names are declared above the headers (tested up to 71 names: nearly always the same again every 8). Names between
+  the headers and the function did not do it, so both places have to be tried. Which names the original had there is unknown.
+- CONFIRMED (0x41c4c0, byte-identical): `draw_progress` matches with its locals declared first, `w` before `x` and `height`
+  before `y`. Here too the order of the declarations decides `x + w`, not the order in the sum.
+- CONFIRMED (0x4084b0, 0x459250, byte-identical): `check_collision` adds the time into a `double` of its own before storing it;
+  the constructor of `c_3dobject` sets `kind` and `has_lod` before the three vectors.
