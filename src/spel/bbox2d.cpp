@@ -187,11 +187,10 @@ D3DVECTOR rotate_around_y(D3DVECTOR v, int angle)
 {
     float s = sin_table[angle & angle_mask];
     float c = cos_table[angle & angle_mask];
-    D3DVECTOR r;
-    r.x = v.x * c - v.z * s;
-    r.y = v.y;
-    r.z = v.x * s + v.z * c;
-    return r;
+    float x = v.x * c - v.z * s;
+    v.z = s * v.x + c * v.z;
+    v.x = x;
+    return v;
 }
 
 // GLOBAL: SPEL 0x4e6760

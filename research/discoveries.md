@@ -9224,3 +9224,15 @@ the pair 0x450e70 and 0x450ef0 (they ask for different counts, so a function bet
 - CONFIRMED (0x46b0b0, byte-identical): `load_pcx_screen` depends on the block in which locals are declared. `c` stands in the
   loop, `colour` at the top of the function. The order and the names of the locals made no difference to their stack slots.
 - LIKELY (0x4404a0, 5 instructions differ): `Vehicle::integrate` uses one vector for the step and for the turned speed.
+
+## Session 62: macros in brackets, and a second route to the same data
+
+- CONFIRMED (0x4404a0, byte-identical): `Vehicle::integrate`. What it took:
+  - The table lookups stand in brackets, `(cos_table[a & angle_mask])`; without them it does not match. LIKELY the original
+    used macros for the sine and cosine.
+  - The new position is read through a second pointer to the same vector (`from`). Then the copy `pos.y = from->y` stays in the
+    code; `pos.y = pos.y` is dropped by the compiler. LIKELY an inline function with two references in the original.
+  - One vector `d` for the step and for the turned speed, and `dt * yaw_rate` as a value of its own.
+- LIKELY (0x448e30, not matching yet): `rotate_around_y` changes its argument and returns it.
+- LIKELY (0x46a2d0, not matching yet): `load_font` reads its four numbers into one block, in the order 2, 3, 1, 0.
+- CONFIRMED by the constants in the game: `move_wheels` and `move_racer_wheels` limit to 1.05000007, not to 1.05.
