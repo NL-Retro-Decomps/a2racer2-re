@@ -14,7 +14,8 @@ libmatch.py against VC 5.0's LIBC.LIB.
 
 It also writes docs/progress/SPELPROGRESS.HTML (every function, searchable and filterable, with its
 instruction diff against the game; the layout of wacky-re's and redcat-rrr-re's reports,
-template progress.html next to this file) and docs/progress/SPELPROGRESS.SVG (the README's badge).
+template progress.html next to this file) and docs/progress/SPELPROGRESS.SVG (the README's badge),
+and puts the count in the README's status block.
 """
 import base64
 import io
@@ -112,6 +113,17 @@ def write_svg(path, done, total):
         'fill="#ffffff">%.1f%%</text></g>\n'
         '</svg>\n') % (logo_png(), w, pct, pct)
     open(path, 'w').write(svg)
+
+
+
+def write_readme(path, done, total):
+    """The count in the README's status block."""
+    t = open(path).read()
+    t, n = re.subn(r'(<!-- status -->.*?)\d+ of \d+ functions \([\d.]+%\)',
+                   lambda m: '%s%d of %d functions (%.1f%%)' % (m.group(1), done, total, 100.0 * done / total), t, flags=re.S)
+    if n != 1:
+        sys.exit('progress.py: no count in the status block of README.md')
+    open(path, 'w').write(t)
 
 
 def main():
@@ -254,6 +266,7 @@ def main():
     os.makedirs(os.path.join(ROOT, 'docs', 'progress'), exist_ok=True)
     write_html(os.path.join(ROOT, 'docs', 'progress', 'SPELPROGRESS.HTML'), allf, order, al, head)
     write_svg(os.path.join(ROOT, 'docs', 'progress', 'SPELPROGRESS.SVG'), done, total)
+    write_readme(os.path.join(ROOT, 'README.md'), done, total)
     print('%s: %d of %d byte-identical (%s), %d near misses, %d not written'
           % (os.path.relpath(out, ROOT), done, total, pct(done, total), near, unwritten))
 

@@ -1,19 +1,24 @@
-# A2 Racer II: reverse engineering and port
+# A2 Racer II
+
+<!-- status -->
+| Matching | Port | Progress |
+|---|---|---|
+| 1577 of 1662 functions (94.9%) of the race program | [Play in the browser](https://a2racer2.beroports.nl/) | [All functions](https://nl-retro-decomps.github.io/a2racer2/progress/SPELPROGRESS.HTML) |
+<!-- /status -->
+
+**The game is not included.** You need your own copy of A2 Racer II. Nothing here changes or redistributes the original files.
 
 <img src="docs/media/cover.jpg" align="right" width="200" alt="The original Dutch box cover of A2 Racer II">
 
-A study of the 1998 Windows racing game **A2 Racer II** (the Dutch release,
-v1.01), and a reimplementation in C that plays it on Linux and in the browser.
+A study of the 1998 Windows racing game **A2 Racer II** (Davilex; the Dutch release, v1.01): its race program in C++, rebuilt to the same
+bytes, and a port in C that plays the whole game on Linux and in the browser.
 
 ![The port: at 160 km/h into a police car parked under a bridge, then the racers pass and the police go after them](docs/media/police.gif)
 
-The research half is notes on how the original works, worked out from its
-binaries (mainly `spel.dat`, the renamed game executable) and from experiments
-with it running under Wine. Each finding records the code addresses it rests on
-and how sure it is.
+The matching half rebuilds the C++ of `spel.dat`, the renamed race program, function by function. The research notes say how the original
+works, from its binaries and from running it under Wine.
 
-The port is a new engine in C (SDL2, OpenGL) that reads the original game data
-unchanged. It runs the whole game: the intro video, the menu, the races, the
+The port is a new engine in C (SDL2, OpenGL) that reads the original game data unchanged. It has the intro video, the menu, the races, the
 results and the ending. The same sources build for the web with Emscripten.
 
 <p>
@@ -22,15 +27,9 @@ results and the ending. The same sources build for the web with Emscripten.
   <img src="docs/media/plane.jpg" width="32%" alt="A KLM jumbo crossing the motorway">
 </p>
 
-All of these are the port, captured on the first stage, Amsterdam - Den Haag.
+All of these are the port, on the first stage, Amsterdam - Den Haag.
 
-**The game itself is not included.** You need your own copy of A2 Racer II.
-Nothing here changes or redistributes the original files. The research is done
-on the Redump disc image *A2 Racer II (Netherlands) (v1.01)*, which the
-Internet Archive keeps at
-[archive.org/details/Redump.org14618](https://archive.org/details/Redump.org14618).
-
-## Playing
+## Play
 
 You need CMake, a C compiler, SDL2 and OpenGL. Point the launcher at the game's
 data directory (the installed game, or the `data` folder of the CD or the
@@ -48,6 +47,8 @@ which also keeps your careers between runs.
 
 ### In the browser
 
+Play it at <https://a2racer2.beroports.nl/>, with your own copy of the game, or build the page yourself:
+
 ```sh
 port/web/build.sh    # needs Emscripten (emcc)
 port/web/serve.sh    # then open http://localhost:8080/a2racer2.html
@@ -58,75 +59,73 @@ in the browser's storage.
 
 ## Matching decompilation
 
-<a href="https://nl-retro-decomps.github.io/a2racer2-re/SPELPROGRESS.HTML"><img src="docs/progress/SPELPROGRESS.SVG" width="40%" alt="spel.dat: the share of the game's own functions that compile to the original's bytes"></a>
+<a href="https://nl-retro-decomps.github.io/a2racer2/progress/SPELPROGRESS.HTML"><img src="docs/progress/SPELPROGRESS.SVG" width="40%" alt="spel.dat: the share of the game's own functions that compile to the original's bytes"></a>
 
-Next to the port, the original's C++ is being rebuilt function by function so
-that it compiles to the same bytes, with the game's own compiler: Visual C++
-5.0, `cl /GX /O2 /Ob2 /ML`, under Wine. It starts with `spel.dat`, the race.
-[`docs/progress/SPELPROGRESS.HTML`](https://nl-retro-decomps.github.io/a2racer2-re/SPELPROGRESS.HTML) lists every function: search
-it, filter it by source file, and click a near miss to see its instruction
-diff against the game. [`PROGRESS.md`](PROGRESS.md) has the same numbers as
-tables. `tools/msvc/progress.py` writes all three from a
-fresh build. The workflow is in [`MATCHING.md`](MATCHING.md), the compiler
-set-up in [`docs/COMPILER.md`](docs/COMPILER.md).
+The original's C++ is rebuilt function by function until it compiles to the same bytes with the game's own compiler: Visual C++ 5.0,
+`cl /GX /O2 /Ob2 /ML`, under Wine. The work is on `spel.dat`, the race; `menu.dat`, the menus, comes after it.
+
+The [progress page](https://nl-retro-decomps.github.io/a2racer2/progress/SPELPROGRESS.HTML) lists every function: search it, filter it by
+source file, and click a near miss to see its instruction diff against the game. [`PROGRESS.md`](docs/progress/PROGRESS.md) has the same
+numbers as tables. [`docs/MATCHING.md`](docs/MATCHING.md) describes the workflow and [`docs/COMPILER.md`](docs/COMPILER.md) the compiler.
 
 ```sh
-src/check.sh                                                 # compile src/spel/*.cpp, compare every annotated function
-.work/venv/bin/python tools/msvc/progress.py   # rewrite PROGRESS.md and docs/progress/SPELPROGRESS.*
+tools/check.sh                                       # compile everything, and name each function that no longer matches
+src/check.sh -v                                      # the result of every function
+.work/venv/bin/python tools/msvc/progress.py         # rewrite the progress pages and the number above
 ```
+
+## Setup
+
+For the port you need CMake, a C compiler, SDL2 and OpenGL, and nothing below.
+
+To compile and compare the original program you also need Wine, Python 3, your own disc and Visual C++ 5.0, which is not included
+([`docs/COMPILER.md`](docs/COMPILER.md) says how to put it in `.work/toolchains/vc50/`). From the root of the repository:
+
+```sh
+mkdir -p .work && cp -r "<the CD's data folder>" .work/game
+python3 -m venv .work/venv && .work/venv/bin/pip install capstone pillow
+tools/setup.sh      # says what is still missing, and checks that your version of the game is ours
+```
+
+The research was done on the Redump disc image *A2 Racer II (Netherlands) (v1.01)*. Some of the research tools also need `pefile`,
+`unicorn` or `numpy`, and some run inside gdb. The original runs under Wine without the CD, which makes side-by-side comparisons possible:
+see [`docs/reference/runtime-wine.md`](docs/reference/runtime-wine.md).
 
 ## Layout
 
 | Path | Contents |
 |---|---|
-| `docs/research/discoveries.md` | What has been established, with evidence |
-| `docs/research/hypotheses.md` | Ideas that are not settled yet |
-| `docs/research/open-questions.md` | Open and resolved questions |
-| `reverse-engineering/` | Reference docs: executables, file formats, game and menu architecture, running the original under Wine |
-| `tools/` | Disassembly helpers, Unicorn emulation harnesses and gdb scripts used to check findings |
-| `data/` | Function lists, source-file map and annotations taken from the binaries |
-| `src/spel/` | The matching decompilation of spel.dat (C++, one file per original source file) |
-| `tools/msvc/` | The matching tools: COFF reader, function finder, library matcher, compare, diff, progress report |
+| `src/spel/` | The matching decompilation of `spel.dat`, one file per original source file |
+| `src/win3ddp/` | A header of the 3D library, which the game compiled from its own directory |
 | `port/` | The C port; [`port/README.md`](port/README.md) is its detailed manual |
 | `port/web/` | The WebAssembly build |
 | `port/a2tools/` | Python tools for the game's archives, images, sprites and car data |
+| `tools/` | Setup and checks, disassembly helpers, emulation and gdb scripts; `msvc/` compiles, compares and reports |
+| `data/` | Function lists, source-file map, checksums, CD inventory; `captures/` has recordings of the original |
+| `docs/` | [The plan](docs/PLAN.md), [matching](docs/MATCHING.md) and [the compiler](docs/COMPILER.md) |
+| `docs/research/` | [Discoveries](docs/research/discoveries.md) with their evidence, [hypotheses](docs/research/hypotheses.md), [open questions](docs/research/open-questions.md) |
+| `docs/reference/` | File formats, architecture, the executables, the menu, running the original |
+| `docs/progress/` | The generated progress pages |
 
-## How the research works
+## Contributing
 
-Each finding carries a label: CONFIRMED, STRONGLY SUPPORTED, LIKELY or
-SPECULATIVE. The notes never present an inference as fact. Evidence from
-the binaries and from runtime experiments comes before outside documentation.
-Where the port's behaviour comes from the original, its source comments name
-the address it was taken from, for example `0x4190d0` for the sky. Where the
-port deliberately differs, `port/README.md` says so. The working rules are in
-[`AGENTS.md`](AGENTS.md).
+[`CONTRIBUTING.md`](CONTRIBUTING.md) says how to help, and [`docs/PLAN.md`](docs/PLAN.md) what is left.
 
-The original runs under Wine without the CD (it honours a `NOCD` environment
-variable), which makes side-by-side comparisons possible; see
-[`docs/reference/runtime-wine.md`](docs/reference/runtime-wine.md).
+Each finding in the notes is labelled CONFIRMED, STRONGLY SUPPORTED, LIKELY or SPECULATIVE. An inference is never presented as fact. Where
+the port's behaviour comes from the original, its source comments name the address, for example `0x4190d0` for the sky.
 
-Some tools in `tools/` need Python 3 with `capstone`,
-`pefile` and `unicorn`, and some run inside gdb.
+## Credits
 
-## Status
-
-The full game is playable from start to finish. The remaining differences
-from the original are listed under "Known gaps" in `port/README.md`, and the
-unanswered questions are in `docs/research/open-questions.md`.
+- The game: Davilex, 1998. The cover image is from IGDB.
+- [jaenster/a2racer2-decomp](https://github.com/jaenster/a2racer2-decomp), a Ghidra reconstruction, helped to place functions in their source
+  files ([`docs/MATCHING.md`](docs/MATCHING.md), section 7).
+- [Capstone](https://www.capstone-engine.org) and [Unicorn](https://www.unicorn-engine.org) disassemble and run the original's code.
+- The page uses the fonts [Barlow](https://github.com/jpt/barlow) and [Bungee](https://github.com/djrrb/Bungee).
 
 ## License
 
-Copyright (C) 2026 Berobloom
+Our code and notes are under the [MIT license](LICENSE). Versions before 26 December 2026 were published under the GPL, version 3 or later.
+The fonts in `port/web/site/fonts/` keep their SIL Open Font License.
 
-This program is free software: you can redistribute it and/or modify it under
-the terms of the GNU General Public License as published by the Free Software
-Foundation, either version 3 of the License, or (at your option) any later
-version. It comes WITHOUT ANY WARRANTY. The full text is in [LICENSE](LICENSE).
-
-It covers this project's own code and notes, not the game.
-
-## Legal
-
-A2 Racer II, its data and its box art (Davilex, 1998; the cover image is from
-IGDB) are the property of their rights holders. This
-project contains no game data and is meant for people who own the game.
+The license does not cover the game. A2 Racer II, its data and its box art are the property of their rights holders. This repository
+contains no game data and is meant for people who own the game. It is a fan project, not affiliated with Davilex or its successors.

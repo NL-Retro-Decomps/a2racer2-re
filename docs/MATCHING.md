@@ -141,7 +141,8 @@ Tested both ways: a wrong string, a wrong call target and a wrong float constant
 3. `src/check.sh -v`. For a near miss:
    `.work/venv/bin/python -I tools/msvc/fndiff.py spel .work/src/spel/FILE.obj NAME`
    aligns the game's instructions (left) with ours (right).
-4. When it matches, rerun `tools/msvc/progress.py`.
+4. When it matches, run `tools/check.sh` (it names every function that was lost) and rerun
+   `tools/msvc/progress.py`.
 
 The other tools:
 
@@ -296,6 +297,4 @@ winlib addresses can be menu.dat's.
 
 ## 8. What is left
 
-Most of spel.dat and all of menu.dat; the numbers are in PROGRESS.md. Next: a source file at a
-time in address order, starting with the files the module map already places (`ai_cfun.cpp`,
-`ai_cops.cpp`, ...), and the options still open (question 62).
+[PLAN.md](PLAN.md) says what is left, and [progress/PROGRESS.md](progress/PROGRESS.md) has the numbers.
