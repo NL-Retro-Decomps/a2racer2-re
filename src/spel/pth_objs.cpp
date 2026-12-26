@@ -1,5 +1,6 @@
 // pth_objs.cpp: the smoke emitter and the objects that follow a path. The file's name is not known
 // (pth_main.cpp follows); this one and the functions' names are ours.
+#include <windows.h>   // move_emitter does not match without it
 #include "spel.h"
 #include <stdlib.h>
 
@@ -25,7 +26,7 @@ inline int centred_rand()
     r -= 16383;
     return r;
 }
-#define random_part() (centred_rand() * 6.10389e-05f)
+#define random_part() (centred_rand() / 16383.0f)
 
 struct PathObject {
     char pad00[0x10];
@@ -153,7 +154,6 @@ void move_particle(Particle *p, Emitter *e);
 // FUNCTION: SPEL 0x432150
 void add_particle(Emitter *e);
 
-// Not matching yet.
 // FUNCTION: SPEL 0x432520
 int move_emitter(Emitter *e)
 {
