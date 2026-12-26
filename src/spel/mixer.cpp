@@ -201,7 +201,8 @@ int open_mixer(int device, int kind)
                     mixer_controls.count = 1;
                     mixer_controls.control_size = sizeof(mixer_control);
                     mixer_controls.control = &mixer_control;
-                    if (mixerGetLineControlsA(mixer, &mixer_controls, 2) == 0) {
+                    int controls = mixerGetLineControlsA(mixer, &mixer_controls, 2);
+                    if (controls == 0) {
                         memset(&mixer_details, 0, sizeof(mixer_details));
                         mixer_value = 0;
                         mixer_details.size = sizeof(mixer_details);
