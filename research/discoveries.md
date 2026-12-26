@@ -9146,3 +9146,18 @@ the pair 0x450e70 and 0x450ef0 (they ask for different counts, so a function bet
 - CONFIRMED (0x42a530, 0x4147f0, byte-identical): `time_check` keeps the timer's value in a local before it adds the bonus,
   and `init_player_camera` the new camera's number before it stores it. A call's result in a local of its own is worth
   trying for every call inside an expression.
+
+## Session 55: values that stand in a local of their own
+
+- CONFIRMED (0x449c10, 0x44a0f0, byte-identical): `add_rail_candidate` and `move_until_hit` round an angle away from zero with
+  `ceil` or `floor`. In both ways of the `if` the value is read into a local again before the call.
+- CONFIRMED (0x44a6a0, byte-identical): `turns_into`. The angles of the own corners are `atan2(z, x) - pi / 2`; the near miss
+  had them the other way round, which changed one instruction only. So a near miss can still be wrong in what it does.
+- CONFIRMED (0x4265b0, byte-identical): `drive_by_keyboard` sets `gear_button` to 1 or 0 with an `if` and `else`. `(keys & 32) != 0`
+  gives a shift and a mask instead.
+- A way of working that found these: put every part of every expression into a local in turn, at one place or at all places
+  where it stands, and keep the form with the fewest differing instructions.
+- CONFIRMED (0x450a70, byte-identical): `mat_multiply`. The number of names before a function decides the order of its operands
+  (session 33). With 0 to 47 extra names at the top of `math3d.cpp`, `mat_multiply` matches with 1 only, `mat_multiply3` with
+  the even numbers up to 12, `vec_dot` mostly with multiples of 4 and `vec_add` with even numbers. So the game's source had
+  one name more before `mat_multiply` than we had, and three more after it. Which names is not known; four class names stand in.

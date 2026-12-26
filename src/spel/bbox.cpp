@@ -131,10 +131,13 @@ void add_rail_candidate(int chunk, int i)
     candidates[candidate_count].corners[2] = D3DVECTOR(0.0f, 0.0f, length + 1.0f);
     candidates[candidate_count].corners[3] = D3DVECTOR(-10.0f, 0.0f, length + 1.0f);
     candidates[candidate_count].pos = g_rails[rail].pos;
-    if (g_rails[rail].heading > 0.0f)
-        candidates[candidate_count].heading = (int)ceil(g_rails[rail].heading);
-    else
-        candidates[candidate_count].heading = (int)floor(g_rails[rail].heading);
+    if (g_rails[rail].heading > 0.0f) {
+        float heading = g_rails[rail].heading;
+        candidates[candidate_count].heading = (int)ceil(heading);
+    } else {
+        float heading = g_rails[rail].heading;
+        candidates[candidate_count].heading = (int)floor(heading);
+    }
     candidates[candidate_count].radius = 0.0f;
     candidates[candidate_count].object = -1;
     candidates[candidate_count].moving = 0;
@@ -451,7 +454,6 @@ extern const float two_pi;
 extern float angle_units;
 
 // Does box b, turned by an angle, run a corner into a side of box a? The turned corners are not used.
-// Not matching yet.
 // FUNCTION: SPEL 0x44a6a0
 int turns_into(const Candidate *a, const Candidate *b, float turned)
 {
@@ -461,7 +463,7 @@ int turns_into(const Candidate *a, const Candidate *b, float turned)
     int hit = 0;
     copy_corners(own, b->corners);
     for (int i = 0; i < 4; i++)
-        angles[i] = (int)((pi * 0.5f - atan2(own[i].z, own[i].x)) * angle_units / two_pi) & angle_mask;
+        angles[i] = (int)((atan2(own[i].z, own[i].x) - pi * 0.5f) * angle_units / two_pi) & angle_mask;
     copy_corners(corners, a->corners);
     rotated_corners(turned_box, b);
     move = b->pos - a->pos;
@@ -469,9 +471,11 @@ int turns_into(const Candidate *a, const Candidate *b, float turned)
     rotate_corners(turned_box, -a->heading);
     int turn = b->heading - a->heading;
     rotate_point(&rotated, &move, -a->heading);
-    float front = rotated.z - corners[0].z;
+    double z = rotated.z;
+    float front = z - corners[0].z;
     float right = rotated.x - corners[1].x;
-    float back = rotated.z - corners[2].z;
+    double z2 = rotated.z;
+    float back = z2 - corners[2].z;
     float left = rotated.x - corners[0].x;
     float reach = b->radius * 1.2f;
     float reach2;
